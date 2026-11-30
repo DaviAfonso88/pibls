@@ -31,16 +31,25 @@ class LocalDevelopmentSeeder extends Seeder
         'PASTORAL' => ['email' => 'pastoral@pibls.test', 'name' => 'Teste Pastoral'],
         'LIDER_MINISTERIO' => ['email' => 'lider@pibls.test', 'name' => 'Teste Líder de Ministério'],
         'ADMIN_TECNICO' => ['email' => 'admin@pibls.test', 'name' => 'Teste Administrador Técnico'],
+        'ALMOXARIFADO' => ['email' => 'almoxarifado@pibls.test', 'name' => 'Teste Almoxarifado'],
     ];
 
     /**
      * Usuário só dos testes de ponta a ponta da redefinição de senha: muda a senha duas vezes e a devolve ao valor
-     * original, sem nunca tocar nos sete usuários de papel (que os outros testes usam). Fora do domínio `@pibls.test`.
+     * original, sem nunca tocar nos usuários de papel (que os outros testes usam). Fora do domínio `@pibls.test`.
      */
     private const PASSWORD_RESET_USER = [
         'email' => 'redefinicao@pibls.example',
         'name' => 'Teste Redefinição de Senha',
         'role' => 'ORACAO',
+    ];
+
+    /** Quem só consulta o estoque: uma permissão do papel, sem o papel inteiro (ADR-029; `role_code` é só rótulo). */
+    private const INVENTORY_READER = [
+        'email' => 'consulta-estoque@pibls.test',
+        'name' => 'Teste Consulta do Estoque',
+        'role' => 'TESTE',
+        'permission' => 'estoque.read',
     ];
 
     public function run(): void
@@ -63,14 +72,8 @@ class LocalDevelopmentSeeder extends Seeder
         $accounts[] = [self::PASSWORD_RESET_USER['role'], self::PASSWORD_RESET_USER['email'], self::PASSWORD_RESET_USER['name']];
 
         foreach ($accounts as [$roleCode, $email, $name]) {
-            $user = User::query()->where('email', $email)->first()
-                ?? User::factory()->create([
-                    'email' => $email,
-                    'name' => $name,
-                    'password' => $password,
-                    // Só o líder de ministério usa permissões `.own`, que exigem ministério vinculado (BR-075)
-                    'ministry_id' => $roleCode === 'LIDER_MINISTERIO' ? $ministry->getKey() : null,
-                ]);
+            // Só o líder de ministério usa permissões `.own`, que exigem ministério vinculado (BR-075)
+            $user = $this->account($email, $name, $password, $roleCode === 'LIDER_MINISTERIO' ? $ministry->getKey() : null);
 
             // Mesma instrução do runbook de provisionamento; a aplicação em si nunca grava aqui (BR-077)
             DB::statement(
@@ -80,7 +83,25 @@ class LocalDevelopmentSeeder extends Seeder
             );
         }
 
+        $reader = $this->account(self::INVENTORY_READER['email'], self::INVENTORY_READER['name'], $password);
+        DB::statement(
+            'INSERT IGNORE INTO user_permissions (user_id, role_code, permission_key) VALUES (?, ?, ?)',
+            [$reader->getKey(), self::INVENTORY_READER['role'], self::INVENTORY_READER['permission']],
+        );
+
         $this->seedContent($ministry);
+    }
+
+    /** O usuário de teste com este e-mail, criado se ainda não existir. */
+    private function account(string $email, string $name, string $password, ?int $ministryId = null): User
+    {
+        return User::query()->where('email', $email)->first()
+            ?? User::factory()->create([
+                'email' => $email,
+                'name' => $name,
+                'password' => $password,
+                'ministry_id' => $ministryId,
+            ]);
     }
 
     private function seedContent(MinistryGroup $ministry): void

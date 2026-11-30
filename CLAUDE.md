@@ -12,7 +12,7 @@ Auto-generated from all feature plans. Last updated: 2026-11-30
 
 ```text
 frontend/   # React Router 7 (ssr:false + prerender), app/{routes,features,shared,content}
-backend/    # Laravel 13, app/Modules/{Access,Ministries,Content,Leads,Events,Platform}
+backend/    # Laravel 13, app/Modules/{Access,Ministries,Content,Leads,Events,Inventory,Platform}
 deploy/     # finalize.php, htaccess/, templates/
 e2e/        # Playwright
 load/       # k6

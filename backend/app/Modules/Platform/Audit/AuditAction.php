@@ -45,6 +45,12 @@ enum AuditAction: string
     case SettingUpdated = 'setting.updated';
     case PixUpdated = 'pix.updated';
 
+    case InventoryItemCreated = 'inventory_item.created';
+    case InventoryItemUpdated = 'inventory_item.updated';
+    case InventoryItemDeactivated = 'inventory_item.deactivated';
+    case InventoryItemReactivated = 'inventory_item.reactivated';
+    case InventoryExported = 'inventory.exported';
+
     case RetentionPurged = 'retention.purged';
 
     case ReleaseActivated = 'release.activated';

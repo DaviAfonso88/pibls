@@ -143,5 +143,5 @@ A própria pessoa usa **"Esqueci minha senha"** na tela de entrada. O link chega
 ## 7. O que nunca fazer
 
 - Nunca grave senha em texto puro: sempre o hash de `pibls:hash-password`.
-- Nunca edite `permissions` e `role_templates` pelo phpMyAdmin sem uma migration: o catálogo é do código (as 14 chaves estão no enum `PermissionKey`).
+- Nunca edite `permissions` e `role_templates` pelo phpMyAdmin sem uma migration: o catálogo é do código (as 16 chaves estão no enum `PermissionKey`).
 - Nunca compartilhe uma conta entre pessoas: a auditoria perde o sentido.

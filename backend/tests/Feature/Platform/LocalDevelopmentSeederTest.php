@@ -18,9 +18,12 @@ beforeEach(function () {
 it('cria um usuário por papel de referência com as permissões do papel', function () {
     seed(LocalDevelopmentSeeder::class);
 
-    expect(User::query()->where('email', 'like', '%@pibls.test')->count())->toBe(7);
+    // Um por papel e o que só consulta o estoque
+    expect(User::query()->where('email', 'like', '%@pibls.test')->count())->toBe(9);
 
-    $perRole = DB::table('user_permissions')->selectRaw('role_code, COUNT(DISTINCT permission_key) AS total')->groupBy('role_code')
+    // `TESTE` é rótulo de permissão avulsa, não papel de referência
+    $perRole = DB::table('user_permissions')->where('role_code', '!=', 'TESTE')
+        ->selectRaw('role_code, COUNT(DISTINCT permission_key) AS total')->groupBy('role_code')
         ->pluck('total', 'role_code')->all();
     $expected = DB::table('role_templates')->selectRaw('role_code, COUNT(*) AS total')->groupBy('role_code')
         ->pluck('total', 'role_code')->all();
@@ -35,7 +38,20 @@ it('cria um usuário por papel de referência com as permissões do papel', func
         ->and($secretaria->is_active)->toBeTrue();
 });
 
-it('cria também o usuário só dos testes de redefinição de senha, fora do domínio dos sete de papel', function () {
+it('cria o usuário que só consulta o estoque, sem o papel inteiro', function () {
+    seed(LocalDevelopmentSeeder::class);
+
+    $reader = User::query()->where('email', 'consulta-estoque@pibls.test')->firstOrFail();
+    $keeper = User::query()->where('email', 'almoxarifado@pibls.test')->firstOrFail();
+    $keys = fn (User $user) => DB::table('user_permissions')->where('user_id', $user->getKey())->pluck('permission_key')
+        ->sort()->values()->all();
+
+    expect($keys($reader))->toBe(['estoque.read'])
+        ->and(Hash::check('senha-de-teste-123', $reader->password))->toBeTrue()
+        ->and($keys($keeper))->toBe(['estoque.read', 'estoque.write']);
+});
+
+it('cria também o usuário só dos testes de redefinição de senha, fora do domínio dos usuários de papel', function () {
     seed(LocalDevelopmentSeeder::class);
 
     $reset = User::query()->where('email', 'redefinicao@pibls.example')->firstOrFail();
@@ -64,7 +80,7 @@ it('popula dados falsos e não duplica ao rodar de novo', function () {
         ->and($leads)->toBeGreaterThan(0)
         ->and(Bulletin::query()->count())->toBe($bulletins)
         ->and(Lead::query()->count())->toBe($leads)
-        ->and(User::query()->where('email', 'like', '%@pibls.test')->count())->toBe(7);
+        ->and(User::query()->where('email', 'like', '%@pibls.test')->count())->toBe(9);
 });
 
 it('exige TEST_USERS_PASSWORD', function () {

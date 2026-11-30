@@ -42,8 +42,10 @@ pest()->in('Arch');
 |--------------------------------------------------------------------------
 */
 
-/** Os 7 papéis de referência (`role_templates`). */
-const ROLE_CODES = ['COMUNICACAO', 'SECRETARIA', 'TESOURARIA', 'ORACAO', 'PASTORAL', 'LIDER_MINISTERIO', 'ADMIN_TECNICO'];
+/** Os 8 papéis de referência (`role_templates`). */
+const ROLE_CODES = [
+    'COMUNICACAO', 'SECRETARIA', 'TESOURARIA', 'ORACAO', 'PASTORAL', 'LIDER_MINISTERIO', 'ADMIN_TECNICO', 'ALMOXARIFADO',
+];
 
 /**
  * Cria um usuário ativo com as permissões do papel, copiadas de `role_templates` (a mesma instrução do runbook; a

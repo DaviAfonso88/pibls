@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\ValueObjects;
 
-use Illuminate\Support\Str;
+use App\Shared\Support\TextNormalizer;
 use Stringable;
 
 /**
@@ -52,7 +52,7 @@ final readonly class PersonName implements Stringable
     /** `José  da Conceição` → `jose da conceicao`. */
     public function normalized(): string
     {
-        return Str::of($this->value)->ascii()->lower()->squish()->toString();
+        return TextNormalizer::normalize($this->value);
     }
 
     public function equals(self $other): bool

@@ -186,11 +186,11 @@ it('a permissão que a rota exige (can:) é a da tabela da matriz', function () 
 
 // ───────────────────────────── Catálogo e Gates ─────────────────────────────
 
-it('o enum PermissionKey tem exatamente as 14 chaves do catálogo `permissions`', function () {
+it('o enum PermissionKey tem exatamente as 16 chaves do catálogo `permissions`', function () {
     $catalog = DB::table('permissions')->pluck('key')->sort()->values()->all();
     $enum = collect(PermissionKey::cases())->map->value->sort()->values()->all();
 
-    expect($catalog)->toHaveCount(14)->and($enum)->toBe($catalog);
+    expect($catalog)->toHaveCount(16)->and($enum)->toBe($catalog);
 });
 
 it('há um Gate para cada chave do catálogo', function () {
@@ -199,7 +199,7 @@ it('há um Gate para cada chave do catálogo', function () {
     }
 });
 
-it('ADR-028 os modelos dos 7 papéis existem e o administrador técnico só lê usuários e gerencia as configurações', function () {
+it('ADR-028 os modelos dos papéis de referência existem e o administrador técnico só lê usuários e gerencia as configurações', function () {
     $templates = roleTemplates();
 
     expect(array_keys($templates))->toEqualCanonicalizing(ROLE_CODES)

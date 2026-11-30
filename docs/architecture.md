@@ -557,6 +557,21 @@ Nome, telefone e e-mail aparecem conforme as chaves do evento (`asks_participant
 | `qr_image` | Imagem | Sim | PNG ou JPEG (MIME real); até 1 MB |
 | `copy_paste_code` | Texto | Não | Código EMV "Pix Copia e Cola"; até 512 caracteres; CRC16 válido |
 
+### CAP-21 — Gerenciar almoxarifado
+
+- **Ator**: operador. **Permissão**: `estoque.read` (consultar) ou `estoque.write` (gerenciar, que inclui a consulta). Especificação: `specs/002-controle-estoque-almoxarifado/` (ADR-029).
+
+**Item**: nome (único), categoria (lista fixa), tipo (`CONSUMO` ou `PATRIMONIO`), unidade (lista fixa), local, estoque mínimo, estado de conservação (só patrimônio), observações e a quantidade inicial. Quantidades são inteiras, até 999.999.
+
+**Fluxo principal**
+
+1. O operador cadastra o item. A quantidade inicial maior que zero vira a movimentação "Saldo inicial".
+2. A quantidade muda só por **entrada**, **saída** ou **ajuste de contagem** (com o motivo), e nunca fica negativa.
+3. Cada item guarda o histórico de quem cadastrou, alterou (valor anterior e novo) e movimentou, com data e hora. Nada nele é alterado ou apagado.
+4. O item sai de uso pela **desativação**, só com saldo zero; pode ser reativado. Não há exclusão.
+5. O que chegou ao estoque mínimo aparece como "Repor", na lista e no início do painel.
+6. Há a lista geral de movimentações, com filtros, e a exportação da lista de itens em CSV.
+
 ## Capacidades do sistema (agendadas)
 
 ### CAP-19 — Fila de e-mails com reenvio
@@ -590,6 +605,8 @@ Nome, telefone e e-mail aparecem conforme as chaves do evento (`asks_participant
 | `settings.write` | Gerenciar configurações gerais (CAP-17) |
 | `pix.write` | Gerenciar dados PIX (CAP-18) |
 | `users.read` | Ver o diretório de usuários (CAP-09) |
+| `estoque.read` | Consultar o estoque do almoxarifado: lista, itens, histórico, movimentações e exportação (CAP-21) |
+| `estoque.write` | Gerenciar o estoque do almoxarifado: cadastrar, editar, desativar, reativar e movimentar; inclui a consulta (CAP-21) |
 
 **Regras gerais**
 
@@ -600,24 +617,28 @@ Nome, telefone e e-mail aparecem conforme as chaves do evento (`asks_participant
 
 ### Papéis de referência (papel × permissão)
 
-| Permissão | COMUNICACAO | SECRETARIA | TESOURARIA | ORACAO | PASTORAL | LIDER_MINISTERIO | ADMIN_TECNICO |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| `boletins.write` | ✓ | ✓ | | | | | |
-| `mensagens.write` | ✓ | | | | ✓ | | |
-| `eventos.write` | ✓ | | | | | | |
-| `eventos.write.own` | | | | | | ✓ | |
-| `eventos.inscricoes.read` | ✓ | ✓ | | | | | |
-| `eventos.inscricoes.read.own` | | | | | | ✓ | |
-| `leads.read` | | ✓ | | | ✓ | | |
-| `leads.manage` | | ✓ | | | ✓ | | |
-| `leads.oracao.read` | | | | ✓ | ✓ | | |
-| `leads.oracao.manage` | | | | ✓ | ✓ | | |
-| `ministerios.write` | ✓ | ✓ | | | | | |
-| `settings.write` | ✓ | ✓ | | | | | ✓ |
-| `pix.write` | | | ✓ | | | | |
-| `users.read` | | | | | | | ✓ |
+| Permissão | COMUNICACAO | SECRETARIA | TESOURARIA | ORACAO | PASTORAL | LIDER_MINISTERIO | ADMIN_TECNICO | ALMOXARIFADO |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `boletins.write` | ✓ | ✓ | | | | | | |
+| `mensagens.write` | ✓ | | | | ✓ | | | |
+| `eventos.write` | ✓ | | | | | | | |
+| `eventos.write.own` | | | | | | ✓ | | |
+| `eventos.inscricoes.read` | ✓ | ✓ | | | | | | |
+| `eventos.inscricoes.read.own` | | | | | | ✓ | | |
+| `leads.read` | | ✓ | | | ✓ | | | |
+| `leads.manage` | | ✓ | | | ✓ | | | |
+| `leads.oracao.read` | | | | ✓ | ✓ | | | |
+| `leads.oracao.manage` | | | | ✓ | ✓ | | | |
+| `ministerios.write` | ✓ | ✓ | | | | | | |
+| `settings.write` | ✓ | ✓ | | | | | ✓ | |
+| `pix.write` | | | ✓ | | | | | |
+| `users.read` | | | | | | | ✓ | |
+| `estoque.read` | | | | | | | | ✓ |
+| `estoque.write` | | | | | | | | ✓ |
 
 > **ADMIN_TECNICO** tem só `users.read` e `settings.write` na aplicação (ADR-028), por menor privilégio. O acesso amplo desse papel acontece pelo cPanel/phpMyAdmin, fora da aplicação.
+>
+> **ALMOXARIFADO** (ADR-029) cuida só do estoque. Para quem apenas consulta, o administrador técnico concede só `estoque.read`.
 
 ## Fora da aplicação: provisionamento de usuários
 
@@ -823,12 +844,17 @@ Não há dados medidos de acesso do site atual (PRD Q-20). Por isso o projeto ad
 | **Ministério / Grupo / Célula de CL** | Item do catálogo institucional, distinguido pela categoria `MINISTERIO`, `GRUPO` ou `CELULA`. "Célula de CL" é o culto no lar, organizado por bairro. | `MinistryGroup` / `ministries_groups` | "PG", "pequeno grupo", "departamento" |
 | **Configurações do site** | Dados institucionais editáveis: horários, avisos, endereço, links, destinatários. | `SiteSetting` / `site_settings` | "parâmetros", "options" |
 | **Dados PIX** | Favorecido, chave (CNPJ), QR Code e código Copia e Cola. | `site_settings.key = 'pix'` | "conta bancária", "dados de doação" |
+| **Almoxarifado** | Área do painel que controla o material e o patrimônio da igreja. | módulo `Inventory` | "estoque" como nome da área, "depósito" |
+| **Item** (do almoxarifado) | Material de consumo ou bem do patrimônio, controlado por quantidade. | `InventoryItem` / `inventory_items` | "produto", "bem" (sozinho) |
+| **Movimentação** | Entrada, saída, ajuste de contagem ou saldo inicial de um item. É o único jeito de mudar a quantidade. | `InventoryHistoryKind` | "transação", "lançamento contábil" |
+| **Ajuste de contagem** | Correção do saldo para a quantidade contada, com o motivo obrigatório. | `AJUSTE` | "acerto", "estorno" |
+| **Histórico do item** | Registro só de inclusão de tudo o que aconteceu com o item, com autor e data. | `InventoryHistoryEntry` / `inventory_history` | "log" |
 | **Publicado / Agendado** | Boletim ou mensagem com `published_at` ≤ agora (publicado) ou no futuro (agendado). | derivado de `published_at` | "ativo", "online" |
 | **Rascunho** | Evento com `is_published = false`. | `is_published` | "inativo" |
 | **Notificação** | E-mail gerado pelo sistema e colocado na fila de envio. | job de fila (`jobs`) | "alerta" (exceto o alerta de PIX) |
 | **Consentimento** | Aceite da Política de Privacidade, gravado com data e versão. | `consent_at`, `consent_version` | "aceite dos termos" |
 | **Expurgo** | Exclusão automática de dados pessoais vencidos (CAP-20). | `RetentionPurge` | "limpeza", "arquivamento" |
-| **Registro de auditoria** | Registro imutável de uma ação relevante (quem, o quê, quando, de onde). | `AuditLog` / `audit_logs` | "histórico" (reservado ao registro de atendimento) |
+| **Registro de auditoria** | Registro imutável de uma ação relevante (quem, o quê, quando, de onde). | `AuditLog` / `audit_logs` | "histórico" (reservado ao registro de atendimento e ao histórico do item) |
 | **Release** | Versão implantada do backend e do frontend, identificada por um id. | `release_id` | "build", "versão do site" |
 
 **Siglas padronizadas**: PIBLS (Primeira Igreja Batista em Lagoa Santa); EBD (Escola Bíblica Dominical); CBB (Convenção Batista Brasileira); MCM e UMHBB (grupos de mulheres e de homens, conforme o Guia Institucional); Salt (juventude); Mini PIB (crianças); LGPD; RTO/RPO; PoC (prova de conceito). "CL" em "Célula de CL" é nome próprio usado pela igreja; não expandir.
@@ -846,6 +872,7 @@ Não há dados medidos de acesso do site atual (PRD Q-20). Por isso o projeto ad
 | **Content** (Conteúdo) | Boletins, mensagens Palavra Viva, configurações do site, dados PIX | Access, Platform |
 | **Leads** (Atendimento) | Contatos, histórico de atendimento, roteamento de notificações | Access, Ministries, Content (destinatários), Platform |
 | **Events** (Eventos) | Eventos, formulário de inscrição, inscrições, exportação | Access, Ministries, Platform |
+| **Inventory** (Almoxarifado) | Itens do almoxarifado, movimentações e histórico do estoque | Access, Platform |
 | **Platform** (Plataforma, transversal) | Fila de e-mails, auditoria, expurgo LGPD, arquivos, snapshots públicos, saúde, backup, release | — (não depende de módulos de negócio) |
 
 **Agregados e raízes**
@@ -860,6 +887,7 @@ Não há dados medidos de acesso do site atual (PRD Q-20). Por isso o projeto ad
 | `Lead` | `LeadActivity` (histórico) | Status, responsável e histórico mudam juntos e precisam ser consistentes. |
 | `Event` | `form_schema` (value object) | Define as regras de inscrição: prazo, vagas, menores e schema. |
 | `EventRegistration` | Respostas (value object) | **Agregado separado** do `Event`: carregar até 500 inscrições a cada nova inscrição seria caro. As invariantes que cruzam os dois (vagas e duplicidade) são garantidas por **bloqueio da linha do evento** (`SELECT … FOR UPDATE`) mais uma **constraint única** no banco (BR-021, BR-022). |
+| `InventoryItem` | `InventoryHistoryEntry` (só inclusão) | O saldo e o histórico mudam juntos, com a linha do item travada; o saldo é sempre a soma das movimentações. |
 | `AuditLog` | — | Só inclusão (*append-only*). |
 
 **Consistência entre contextos**
@@ -894,6 +922,10 @@ classDiagram
         class Event
         class EventRegistration
     }
+    namespace Inventory {
+        class InventoryItem
+        class InventoryHistoryEntry
+    }
     namespace Platform {
         class AuditLog
         class EmailJob
@@ -910,6 +942,9 @@ classDiagram
     PalavraVivaPost "0..*" --> "0..1" User : criado/alterado por
     SiteSetting "0..*" --> "0..1" User : alterado por
     AuditLog "0..*" --> "0..1" User : ator
+    InventoryItem "1" *-- "0..*" InventoryHistoryEntry : histórico do estoque
+    InventoryItem "0..*" --> "1" User : cadastrado/alterado por
+    InventoryHistoryEntry "0..*" --> "1" User : autor
     Lead ..> EmailJob : ContatoRecebido enfileira
     EventRegistration ..> EmailJob : InscriçãoRealizada enfileira
     SiteSetting ..> EmailJob : DadosPixAlterados enfileira
@@ -931,6 +966,8 @@ classDiagram
 | `LeadActivity` | N:1 `Lead` (cascata); N:1 `User` (autor) | — | Só inclusão; excluído junto com o contato | É o histórico |
 | `Event` | N:1 `MinistryGroup`; 1:N `EventRegistration` | Slug único; datas coerentes (BR-025, BR-026) | Rascunho → publicado → (inscrições encerradas, derivado) → realizado (derivado). **Exclusão definitiva só sem inscrições** (BR-028); com inscrições, apenas despublicar. | Criação, alteração, publicação e exclusão → `audit_logs` |
 | `EventRegistration` | N:1 `Event` | Única por (evento, telefone, nome normalizado) (BR-022) | Criada pelo público. **Cancelamento pelo painel = exclusão definitiva**, que libera a vaga (BR-034). Expurgo por retenção. | Cancelamento e exportação → `audit_logs` (sem dados pessoais) |
+| `InventoryItem` | N:1 `User` (cadastrou, alterou); 1:N `InventoryHistoryEntry` | Nome único (BR-090); saldo entre 0 e 999.999 (BR-093) | Cadastrado e editado no painel; desativado só com saldo zero (BR-096) e reativável; **nunca excluído** | Cadastro, alteração, desativação, reativação e exportação → `audit_logs` |
+| `InventoryHistoryEntry` | N:1 `InventoryItem`; N:1 `User` (autor) | Movimentação com saldo antes e depois; ocorrência de cadastro com os campos alterados | Só inclusão (BR-098); não expira | É o histórico |
 | `AuditLog` | N:1 `User` (ator, opcional) | — | Só inclusão; retenção na Etapa 14 | — |
 
 **Estados derivados (não gravados)**
@@ -944,6 +981,7 @@ classDiagram
 | | `INSCRICOES_ENCERRADAS` | Publicado e (prazo vencido, ou evento já começou, ou vagas esgotadas) |
 | | `REALIZADO` | `agora > coalesce(ends_at, starts_at)` |
 | `Lead` | "Aguardando há N dias" | `status = NOVO` e `created_at` há mais de 3 dias (BR-010) |
+| `InventoryItem` | "Repor" | Ativo, com estoque mínimo e `quantity <= minimum_quantity` (BR-099) |
 
 "Encerrar inscrições" no painel grava `registration_deadline = agora`; não existe estado gravado à parte.
 
@@ -975,8 +1013,13 @@ classDiagram
 | `MinistryCategory` | `MINISTERIO` (catálogo de ministérios), `GRUPO` (Homens, Mulheres, Salt, Mini PIB…), `CELULA` (Célula de CL) |
 | `FormFieldType` | `TEXT`, `TEXTAREA`, `NUMBER`, `DATE`, `SELECT`, `MULTISELECT`, `BOOLEAN` |
 | `SettingKey` | `schedule`, `campaign_notice`, `lords_supper_notice`, `address`, `map_links`, `whatsapp`, `youtube_links`, `social_links`, `notification_recipients` (privada), `pix` |
-| `RoleCode` (referência) | `COMUNICACAO`, `SECRETARIA`, `TESOURARIA`, `ORACAO`, `PASTORAL`, `LIDER_MINISTERIO`, `ADMIN_TECNICO` |
-| `PermissionKey` | As 14 chaves do catálogo (Requisitos Funcionais → Matriz de permissões) |
+| `InventoryCategory` | `ESCRITORIO`, `DESCARTAVEIS`, `COPA_COZINHA`, `LIMPEZA_HIGIENE`, `MOBILIARIO`, `SOM_VIDEO_ELETRONICOS`, `DECORACAO_EVENTOS`, `FERRAMENTAS_MANUTENCAO`, `OUTROS` |
+| `InventoryUnit` | `UNIDADE`, `PACOTE`, `CAIXA`, `RESMA`, `ROLO`, `FRASCO`, `GALAO`, `FARDO`, `PAR`, `JOGO`, `KIT` |
+| `InventoryItemKind` | `CONSUMO` (material de consumo), `PATRIMONIO` |
+| `ConservationState` | `NOVO`, `BOM`, `REGULAR`, `RUIM` (só para `PATRIMONIO`) |
+| `InventoryHistoryKind` | `CADASTRO`, `ALTERACAO`, `DESATIVACAO`, `REATIVACAO` (cadastro) e `SALDO_INICIAL`, `ENTRADA`, `SAIDA`, `AJUSTE` (movimentações) |
+| `RoleCode` (referência) | `COMUNICACAO`, `SECRETARIA`, `TESOURARIA`, `ORACAO`, `PASTORAL`, `LIDER_MINISTERIO`, `ADMIN_TECNICO`, `ALMOXARIFADO` |
+| `PermissionKey` | As 16 chaves do catálogo (Requisitos Funcionais → Matriz de permissões) |
 | `AuditAction` | Lista em Security → Audit logs |
 
 ### Eventos de domínio
@@ -1409,7 +1452,7 @@ pibls/
 │   │   │   ├── public/                # páginas públicas (pré-renderizadas)
 │   │   │   └── admin/                 # painel (lazy, não pré-renderizado)
 │   │   ├── features/                  # um diretório por bounded context
-│   │   │   ├── access/  ministries/  content/  leads/  events/
+│   │   │   ├── access/  ministries/  content/  leads/  events/  inventory/
 │   │   │   │   └── (api.ts, queries.ts, schemas.ts [zod], components/, hooks/)
 │   │   ├── shared/
 │   │   │   ├── ui/                    # componentes do shadcn/ui (gerados pelo CLI, versionados) + compostos do projeto
@@ -1425,7 +1468,7 @@ pibls/
 ├── backend/                           # Laravel 13
 │   ├── app/
 │   │   ├── Modules/
-│   │   │   ├── Access/   Ministries/   Content/   Leads/   Events/   Platform/
+│   │   │   ├── Access/   Ministries/   Content/   Leads/   Events/   Inventory/   Platform/
 │   │   │   │   ├── Http/Controllers/  Http/Requests/  Http/Resources/
 │   │   │   │   ├── Actions/           # um caso de uso por classe (ex.: SubmitLead, RegisterForEvent)
 │   │   │   │   ├── Models/            Policies/   DomainEvents/   Listeners/   Mail/
@@ -2032,6 +2075,14 @@ O site público é pré-renderizado e tem o JS inicial limitado a 160 KB gzip po
 
 **Decisão**: `SECRETARIA` ganha `boletins.write`; `PASTORAL` ganha `leads.manage` e `leads.oracao.manage` e perde `users.read`; `ADMIN_TECNICO` ganha `settings.write` (e mantém `users.read`). Muda só o modelo em `role_templates` (seed e migration `…_adjust_role_templates_*`, idempotente); o catálogo de 14 chaves não muda. Quem já existe mantém a cópia em `user_permissions` até o administrador técnico aplicar o SQL do runbook (BR-077). *Trade-off aceito*: a Pastoral passa a alterar status, responsável e anotações de contatos e de pedidos de oração, e deixa de ver o diretório de usuários.
 
+### ADR-029 — Almoxarifado: módulo `Inventory`, papel `ALMOXARIFADO` e histórico do estoque
+
+- **Status:** Aceita
+- **Data:** 2026-11-30 (pedido do responsável)
+- Texto completo em `docs/adr/0029-almoxarifado-modulo-inventory.md`.
+
+**Decisão**: o painel ganha o almoxarifado num módulo novo, `Inventory` (depende só de `Access` e `Platform`), com as permissões `estoque.read` e `estoque.write`, o papel `ALMOXARIFADO` e as tabelas `inventory_items` e `inventory_history` (só inclusão, sem expiração). O saldo muda sob bloqueio da linha do item; a edição dos dados é conferida por `version` (BR-090 a BR-100, CAP-21).
+
 # Technology Stack
 
 > **Regra de versões**: a tabela traz a **linha de versão** escolhida. A versão exata (patch) é fixada no início da implementação (tarefa F0-01) com a última estável disponível, e passa a ser a fonte de verdade em `composer.lock` e `package-lock.json`, ambos versionados. `engines` (package.json) e `config.platform.php` (composer.json) travam os runtimes. A compatibilidade com a hospedagem segue a página da HostGator (Links úteis).
@@ -2369,6 +2420,45 @@ SELECT :user_id, role_code, permission_key FROM role_templates WHERE role_code =
 
 Índices: `uq_event_registrations_person (event_id, phone, participant_name_normalized)`; `idx_event_registrations_event (event_id, created_at)`.
 
+### `inventory_items`
+
+| Coluna | Tipo | Nulo | Default | Descrição |
+|---|---|---|---|---|
+| `id` | BIGINT UNSIGNED | Não | AI | PK |
+| `name` | VARCHAR(120) | Não | — | Nome exibido; 2 a 120 caracteres |
+| `name_normalized` | VARCHAR(120) | Não | — | Minúsculas, sem acentos, espaços colapsados (BR-090) |
+| `category` | VARCHAR(30) | Não | — | `InventoryCategory` |
+| `kind` | VARCHAR(20) | Não | — | `InventoryItemKind` |
+| `unit` | VARCHAR(20) | Não | — | `InventoryUnit` |
+| `location` | VARCHAR(120) | Sim | NULL | Local de armazenamento |
+| `minimum_quantity` | INT UNSIGNED | Sim | NULL | NULL = sem mínimo (BR-099) |
+| `conservation_state` | VARCHAR(20) | Sim | NULL | Só com `kind = PATRIMONIO` (BR-100) |
+| `notes` | TEXT | Sim | NULL | Até 1.000 caracteres |
+| `quantity` | INT UNSIGNED | Não | 0 | Saldo atual; só muda por movimentação (BR-091) |
+| `is_active` | TINYINT(1) | Não | 1 | 0 = inativo |
+| `version` | INT UNSIGNED | Não | 1 | Sobe a cada alteração de dados, desativação ou reativação (BR-097) |
+| `last_movement_at` | DATETIME | Sim | NULL | Última movimentação |
+| `created_by`, `updated_by` | BIGINT UNSIGNED | Não | — | FK `fk_inventory_items_created_by` e `fk_inventory_items_updated_by` → `users.id ON DELETE RESTRICT` |
+| `created_at`, `updated_at` | DATETIME | Sim | NULL | A movimentação não altera `updated_at` nem `updated_by` |
+
+Índices: `uq_inventory_items_name (name_normalized)`; `idx_inventory_items_list (is_active, category, name_normalized)`; `idx_inventory_items_location (location)`.
+
+### `inventory_history` (só inclusão)
+
+| Coluna | Tipo | Nulo | Default | Descrição |
+|---|---|---|---|---|
+| `id` | BIGINT UNSIGNED | Não | AI | PK |
+| `item_id` | BIGINT UNSIGNED | Não | — | FK `fk_inventory_history_item → inventory_items.id ON DELETE RESTRICT` |
+| `kind` | VARCHAR(20) | Não | — | `InventoryHistoryKind` |
+| `quantity_delta` | INT | Sim | NULL | Só movimentação, com sinal |
+| `balance_before`, `balance_after` | INT UNSIGNED | Sim | NULL | Só movimentação |
+| `note` | VARCHAR(500) | Sim | NULL | Observação da movimentação (BR-094); nunca vai para log, Sentry ou auditoria |
+| `changes` | JSON | Sim | NULL | Só ocorrência de cadastro: `{campo: {before, after}}` |
+| `actor_user_id` | BIGINT UNSIGNED | Não | — | FK `fk_inventory_history_actor → users.id ON DELETE RESTRICT` |
+| `created_at` | DATETIME | Não | — | UTC |
+
+Índices: `idx_inventory_history_item (item_id, id)`; `idx_inventory_history_kind_date (kind, created_at)`; `idx_inventory_history_actor (actor_user_id, created_at)`; `idx_inventory_history_date (created_at)`.
+
 ### `audit_logs`
 
 | Coluna | Tipo | Nulo | Default | Descrição |
@@ -2414,6 +2504,9 @@ erDiagram
     users ||--o{ palavra_viva_posts : "cria/altera (created_by)"
     users ||--o{ site_settings : "altera (updated_by)"
     users ||--o{ audit_logs : "executa (actor_user_id)"
+    users ||--o{ inventory_items : "cadastra/altera (created_by)"
+    users ||--o{ inventory_history : "autor (actor_user_id)"
+    inventory_items ||--o{ inventory_history : "histórico (item_id)"
 ```
 
 ## Especificação — Migrations & Seed
@@ -2426,7 +2519,7 @@ erDiagram
 | Compatibilidade | **Expand/contract**: toda migration precisa funcionar com o código da release anterior (rollback de código sem rollback de schema). Remover ou renomear coluna leva duas releases: (1) parar de usar; (2) remover. |
 | Reversibilidade | `down()` implementado para uso local e no CI. Em produção as migrations são **só para frente**; a correção é uma nova migration |
 | Teste | O CI roda `migrate:fresh` + `migrate:rollback` + `migrate` no MySQL 5.7 e 8.0 |
-| Dados obrigatórios (seed de produção, por migration idempotente com `upsert`) | (1) `permissions`: as 14 chaves; (2) `role_templates`: a matriz de papéis; (3) `site_settings`: todas as chaves, com os valores iniciais do Guia Institucional (PRD, Apêndice A: horários, PIX CNPJ 20969119000184, links). Endereço pendente (PRD Q-03); (4) `ministries_groups`: ministérios, grupos e Células de CL do Apêndice A, depois da revisão da lista canônica (PRD Q-04) |
+| Dados obrigatórios (seed de produção, por migration idempotente com `upsert`) | (1) `permissions`: as 16 chaves; (2) `role_templates`: a matriz de papéis; (3) `site_settings`: todas as chaves, com os valores iniciais do Guia Institucional (PRD, Apêndice A: horários, PIX CNPJ 20969119000184, links). Endereço pendente (PRD Q-03); (4) `ministries_groups`: ministérios, grupos e Células de CL do Apêndice A, depois da revisão da lista canônica (PRD Q-04) |
 | Fonte dos dados iniciais | `database/data/initial_content.php` (array revisado pela Secretaria em homologação), lido pela migration de seed |
 | Dados falsos | `database/seeders` + factories com Faker `pt_BR`, **só em local e no CI**. Usuários de teste: um por papel de referência, senha definida no `.env` local |
 | Usuários reais | Nunca por migration: só phpMyAdmin (BG-4) |
@@ -2486,7 +2579,7 @@ erDiagram
 | 500 | Erro inesperado (detalhe só no log e no Sentry) | `INTERNAL_ERROR` |
 | 503 | Banco indisponível ou manutenção | `SERVICE_UNAVAILABLE` |
 
-**Códigos de regra de negócio (409)**: `REGISTRATION_CLOSED` (BR-020), `EVENT_FULL` (BR-021), `DUPLICATE_REGISTRATION` (BR-022), `INVALID_STATUS_TRANSITION` (BR-008), `SPOTS_BELOW_REGISTRATIONS` (BR-027), `EVENT_HAS_REGISTRATIONS` (BR-028), `SCHEMA_CHANGE_NEEDS_CONFIRMATION` (BR-029), `ITEM_IN_USE` (BR-047), `DUPLICATE_EDITION` (BR-040), `DUPLICATE_SLUG` (BR-032), `PIX_ALERT_NOT_CONFIGURED` (BR-063), `PASSWORD_CONFIRMATION_FAILED` (BR-060).
+**Códigos de regra de negócio (409)**: `REGISTRATION_CLOSED` (BR-020), `EVENT_FULL` (BR-021), `DUPLICATE_REGISTRATION` (BR-022), `INVALID_STATUS_TRANSITION` (BR-008), `SPOTS_BELOW_REGISTRATIONS` (BR-027), `EVENT_HAS_REGISTRATIONS` (BR-028), `SCHEMA_CHANGE_NEEDS_CONFIRMATION` (BR-029), `ITEM_IN_USE` (BR-047), `DUPLICATE_EDITION` (BR-040), `DUPLICATE_SLUG` (BR-032), `PIX_ALERT_NOT_CONFIGURED` (BR-063), `PASSWORD_CONFIRMATION_FAILED` (BR-060), `DUPLICATE_ITEM_NAME` (BR-090), `NOTHING_TO_ADJUST` (BR-092), `INSUFFICIENT_STOCK` e `STOCK_LIMIT_EXCEEDED` (BR-093), `ITEM_INACTIVE` (BR-095), `ITEM_HAS_STOCK` (BR-096), `EDIT_CONFLICT` (BR-097).
 
 ### Limites por rota (rate limiting)
 
@@ -2752,6 +2845,36 @@ erDiagram
 - **200**: os dados PIX novos. Auditoria com valor anterior e novo, e alerta enfileirado (CAP-18).
 - **409**: `PIX_ALERT_NOT_CONFIGURED` (BR-063). **422**: `PASSWORD_CONFIRMATION_FAILED` (BR-060), BR-061, BR-062, BR-045.
 
+### Painel — almoxarifado
+
+Leitura com `estoque.read` **ou** `estoque.write`; escrita só com `estoque.write`. Item inexistente: 404. Contrato de desenho em `specs/002-controle-estoque-almoxarifado/contracts/openapi.yaml`.
+
+#### `GET /api/admin/inventory/items` · `POST /api/admin/inventory/items`
+- **Query (GET)**: `q` (nome, sem diferenciar maiúsculas e acentos), `category`, `kind`, `location`, `status` (`active`, padrão), `below_minimum`, `page`, `per_page`. `meta.locations` traz os locais em uso.
+- **Body (POST)**: dados do item e `initial_quantity`. **201** com o item. **409**: `DUPLICATE_ITEM_NAME`. **422**: validação (BR-100).
+
+#### `GET /api/admin/inventory/items/{id}` · `PATCH /api/admin/inventory/items/{id}`
+- **PATCH**: só os campos enviados mais a `version` lida; a quantidade não é aceita. **409**: `EDIT_CONFLICT`, `DUPLICATE_ITEM_NAME`.
+
+#### `POST /api/admin/inventory/items/{id}/deactivate` · `/reactivate`
+- **200** com o item. **409**: `ITEM_HAS_STOCK` (desativação).
+
+#### `POST /api/admin/inventory/items/{id}/movements`
+- **Body**: `type` (`ENTRADA`, `SAIDA`, `AJUSTE`), `quantity` ou `counted_quantity`, `note`.
+- **201** com a movimentação e o item. **409**: `ITEM_INACTIVE`, `INSUFFICIENT_STOCK`, `STOCK_LIMIT_EXCEEDED`, `NOTHING_TO_ADJUST`.
+
+#### `GET /api/admin/inventory/items/{id}/history`
+- Do mais recente para o mais antigo, 25 por página.
+
+#### `GET /api/admin/inventory/movements`
+- **Query**: `from`, `to` (dia em `America/Sao_Paulo`), `type`, `item_id`, `actor_id`, `page`. `meta.actors` traz quem já movimentou.
+
+#### `GET /api/admin/inventory/summary`
+- **200**: `{ "data": { "below_minimum_count" } }`.
+
+#### `GET /api/admin/inventory/items/export.csv`
+- **Rate limit**: `admin-export`. Mesmos filtros da lista. `text/csv; charset=UTF-8` com BOM e `;`, arquivo `almoxarifado-AAAAMMDD.csv`. Auditoria `inventory.exported`.
+
 ### Rotas web do Laravel (não são API)
 
 | Rota | Resposta |
@@ -2826,6 +2949,9 @@ Atualização otimista: **não usada** (simplicidade; todas as mutações aguard
 | `/admin/eventos/novo` · `/admin/eventos/:id` | Evento e formulário de inscrição | `eventos.write` ou `.own` | — | ✓ |
 | `/admin/eventos/:id/inscritos` | Inscritos, CSV e PDF | `eventos.inscricoes.read` ou `.own` | — | ✓ |
 | `/admin/ministerios` (+ `/novo`, `/:id`) | Ministérios, grupos, células | `ministerios.write` | — | ✓ |
+| `/admin/almoxarifado` · `/admin/almoxarifado/:id` | Itens do almoxarifado e detalhe com histórico | `estoque.read` ou `estoque.write` | — | ✓ |
+| `/admin/almoxarifado/novo` · `/admin/almoxarifado/:id/editar` | Cadastro e edição de item | `estoque.write` | — | ✓ |
+| `/admin/almoxarifado/movimentacoes` | Movimentações do estoque | `estoque.read` ou `estoque.write` | — | ✓ |
 | `/admin/configuracoes` | Horários, avisos, endereço, links, destinatários | `settings.write` | — | ✓ |
 | `/admin/pix` | Dados PIX | `pix.write` | — | ✓ |
 | `/admin/usuarios` | Diretório (somente leitura) | `users.read` | — | ✓ |
@@ -2992,22 +3118,24 @@ A troca da identidade visual mexe só nas variáveis de `app/app.css` (ADR-018).
 
 **Matriz papel × recurso × ação** (derivada do catálogo de permissões; ✓ = permitido; "own" = só no próprio ministério)
 
-| Recurso / ação | COMUNICACAO | SECRETARIA | TESOURARIA | ORACAO | PASTORAL | LIDER_MINISTERIO | ADMIN_TECNICO |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| Boletins: criar/editar/excluir | ✓ | ✓ | | | | | |
-| Palavra Viva: criar/editar/excluir | ✓ | | | | ✓ | | |
-| Eventos: criar/editar/publicar/excluir | ✓ | | | | | own | |
-| Inscrições: ver/exportar | ✓ | ✓ | | | | own | |
-| Inscrições: cancelar/excluir | ✓ | | | | | own | |
-| Contatos gerais: ver | | ✓ | | | ✓ | | |
-| Contatos gerais: atender/excluir | | ✓ | | | ✓ | | |
-| Pedidos de oração: ver | | | | ✓ | ✓ | | |
-| Pedidos de oração: atender/excluir | | | | ✓ | ✓ | | |
-| Ministérios/grupos/células: gerenciar | ✓ | ✓ | | | | | |
-| Configurações: editar | ✓ | ✓ | | | | | ✓ |
-| PIX: editar | | | ✓ | | | | |
-| Usuários: ver diretório | | | | | | | ✓ |
-| Usuários e permissões: criar/alterar | — fora da aplicação (phpMyAdmin) — |||||||
+| Recurso / ação | COMUNICACAO | SECRETARIA | TESOURARIA | ORACAO | PASTORAL | LIDER_MINISTERIO | ADMIN_TECNICO | ALMOXARIFADO |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| Boletins: criar/editar/excluir | ✓ | ✓ | | | | | | |
+| Palavra Viva: criar/editar/excluir | ✓ | | | | ✓ | | | |
+| Eventos: criar/editar/publicar/excluir | ✓ | | | | | own | | |
+| Inscrições: ver/exportar | ✓ | ✓ | | | | own | | |
+| Inscrições: cancelar/excluir | ✓ | | | | | own | | |
+| Contatos gerais: ver | | ✓ | | | ✓ | | | |
+| Contatos gerais: atender/excluir | | ✓ | | | ✓ | | | |
+| Pedidos de oração: ver | | | | ✓ | ✓ | | | |
+| Pedidos de oração: atender/excluir | | | | ✓ | ✓ | | | |
+| Ministérios/grupos/células: gerenciar | ✓ | ✓ | | | | | | |
+| Configurações: editar | ✓ | ✓ | | | | | ✓ | |
+| PIX: editar | | | ✓ | | | | | |
+| Usuários: ver diretório | | | | | | | ✓ | |
+| Almoxarifado: consultar e exportar | | | | | | | | ✓ |
+| Almoxarifado: cadastrar, editar e movimentar | | | | | | | | ✓ |
+| Usuários e permissões: criar/alterar | — fora da aplicação (phpMyAdmin) — ||||||||
 
 ### Gestão de segredos
 
@@ -3103,7 +3231,7 @@ Parâmetros na tabela "Limites por rota" (API Standards). Store `database`, chav
 
 **Campos obrigatórios**: `occurred_at`, `actor_user_id` (ou nulo = sistema/anônimo), `action`, `resource_type`, `resource_id`, `ip_address`, `user_agent`, `correlation_id`, `changes` (só dados não pessoais).
 
-**Ações auditadas (`AuditAction`)**: `auth.login_succeeded`, `auth.login_failed` (sem e-mail quando o usuário não existe), `auth.logout`, `auth.password_reset_requested`, `auth.password_changed`, `lead.status_changed`, `lead.assigned`, `lead.erased`, `bulletin.created|updated|pdf_replaced|deleted`, `palavra_viva.created|updated|deleted`, `event.created|updated|published|unpublished|deleted`, `registration.cancelled|erased`, `registrations.exported`, `ministry.created|updated|deleted`, `setting.updated`, `pix.updated`, `retention.purged`, `release.activated|rolled_back`.
+**Ações auditadas (`AuditAction`)**: `auth.login_succeeded`, `auth.login_failed` (sem e-mail quando o usuário não existe), `auth.logout`, `auth.password_reset_requested`, `auth.password_changed`, `lead.status_changed`, `lead.assigned`, `lead.erased`, `bulletin.created|updated|pdf_replaced|deleted`, `palavra_viva.created|updated|deleted`, `event.created|updated|published|unpublished|deleted`, `registration.cancelled|erased`, `registrations.exported`, `ministry.created|updated|deleted`, `setting.updated`, `pix.updated`, `inventory_item.created|updated|deactivated|reactivated`, `inventory.exported`, `retention.purged`, `release.activated|rolled_back`.
 
 **Retenção**: 24 meses (expurgo mensal). Leitura: só pelo phpMyAdmin nesta versão (Future Improvements: tela de auditoria).
 
@@ -3165,6 +3293,7 @@ Parâmetros na tabela "Limites por rota" (API Standards). Store `database`, chav
 | `failed_jobs` | 30 dias | Exclusão |
 | Sessões | Expiração da sessão (GC do Laravel) | Exclusão |
 | `audit_logs` | 24 meses | Exclusão |
+| Histórico do estoque (`inventory_history`) | Não expira: não tem dado pessoal do público, só o autor, que é usuário do painel | — |
 | Logs em arquivo | 14 dias | Rotação |
 | Backups externos | 35 dias (diários) e 12 meses (mensais) | Expiração no B2. **A exclusão no banco só chega aos backups quando eles expiram**, o que precisa constar na política |
 

@@ -34,6 +34,8 @@ return [
         'settings.write' => ['Gerenciar configurações gerais', false],
         'pix.write' => ['Gerenciar dados PIX', false],
         'users.read' => ['Ver o diretório de usuários', false],
+        'estoque.read' => ['Consultar o estoque do almoxarifado (lista, itens, histórico, movimentações e exportação)', false],
+        'estoque.write' => ['Gerenciar o estoque do almoxarifado (cadastrar, editar, desativar, reativar e movimentar)', false],
     ],
 
     // Papéis de referência (papel => permissões). ADMIN_TECNICO lê o diretório de usuários e gerencia as configurações
@@ -76,6 +78,11 @@ return [
         'ADMIN_TECNICO' => [
             'settings.write',
             'users.read',
+        ],
+        // ADR-029: cuida só do estoque. Em bancos com o seed anterior, entra pela migration `…_add_inventory_*.php`
+        'ALMOXARIFADO' => [
+            'estoque.read',
+            'estoque.write',
         ],
     ],
 

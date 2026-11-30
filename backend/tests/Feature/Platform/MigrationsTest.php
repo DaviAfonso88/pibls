@@ -15,11 +15,11 @@ use Illuminate\Support\Facades\Schema;
 | roda no CI, nas duas versões do MySQL (ver .github/workflows/ci.yml).
 */
 
-it('cria as 13 tabelas de domínio e as de infraestrutura do Laravel', function () {
+it('cria as 15 tabelas de domínio e as de infraestrutura do Laravel', function () {
     $domain = [
         'users', 'permissions', 'role_templates', 'user_permissions', 'ministries_groups', 'bulletins',
         'palavra_viva_posts', 'site_settings', 'leads_messages', 'lead_activities', 'events',
-        'event_registrations', 'audit_logs',
+        'event_registrations', 'audit_logs', 'inventory_items', 'inventory_history',
     ];
     $infrastructure = ['sessions', 'password_reset_tokens', 'jobs', 'failed_jobs', 'cache', 'cache_locks', 'migrations'];
 
@@ -84,8 +84,8 @@ it('BR-047 impede apagar no banco um ministério referenciado (FK RESTRICT)', fu
         ->toThrow(QueryException::class);
 });
 
-it('semeia as 14 permissões e a matriz dos 7 papéis de referência', function () {
-    expect(DB::table('permissions')->count())->toBe(14)
+it('semeia as 16 permissões e a matriz dos 8 papéis de referência', function () {
+    expect(DB::table('permissions')->count())->toBe(16)
         ->and(DB::table('permissions')->where('is_own_scope', true)->pluck('key')->sort()->values()->all())
         ->toBe(['eventos.inscricoes.read.own', 'eventos.write.own']);
 
@@ -94,6 +94,7 @@ it('semeia as 14 permissões e a matriz dos 7 papéis de referência', function 
 
     expect($perRole)->toBe([
         'ADMIN_TECNICO' => 2,
+        'ALMOXARIFADO' => 2,
         'COMUNICACAO' => 6,
         'LIDER_MINISTERIO' => 2,
         'ORACAO' => 2,
@@ -128,7 +129,7 @@ it('ADR-028 a migration de ajuste leva um banco com a matriz antiga à nova, sem
         ->and($has('PASTORAL', 'users.read'))->toBeFalse()
         ->and($has('ADMIN_TECNICO', 'settings.write'))->toBeTrue()
         ->and($has('ADMIN_TECNICO', 'users.read'))->toBeTrue()
-        ->and(DB::table('role_templates')->count())->toBe(24)
+        ->and(DB::table('role_templates')->count())->toBe(26)
         // BR-077: quem já existe mantém a cópia antiga em user_permissions
         ->and(DB::table('user_permissions')->where('user_id', $user->getKey())->count())->toBe($before);
 });
@@ -169,8 +170,8 @@ it('as migrations de seed são idempotentes: rodar de novo não duplica nem desf
         $migration->up();
     }
 
-    expect(DB::table('permissions')->count())->toBe(14)
-        ->and(DB::table('role_templates')->count())->toBe(24)
+    expect(DB::table('permissions')->count())->toBe(16)
+        ->and(DB::table('role_templates')->count())->toBe(26)
         ->and(DB::table('site_settings')->count())->toBe(10)
         ->and(MinistryGroup::query()->count())->toBe(26)
         ->and(DB::table('site_settings')->where('key', 'campaign_notice')->value('value'))->toBe('{"active": false}');

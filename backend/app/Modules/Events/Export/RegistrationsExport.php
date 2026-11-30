@@ -6,17 +6,18 @@ namespace App\Modules\Events\Export;
 
 use App\Modules\Events\Models\Event;
 use App\Modules\Events\Models\EventRegistration;
+use App\Shared\Support\CsvLine;
 use App\Shared\ValueObjects\PhoneNumber;
 use Generator;
 
 /**
- * A planilha das inscrições de um evento (FR-061): CSV em UTF-8 com BOM e separador `;`, que o Excel em português abre
- * com acentos e colunas certos. As colunas são as mesmas do PDF do painel: os campos fixos e uma por pergunta do
- * formulário, na ordem dele. Sem inscrições, só o cabeçalho. As linhas saem por *streaming*, `CHUNK` por vez.
+ * A planilha das inscrições de um evento (FR-061), no formato do `CsvLine` (UTF-8 com BOM e separador `;`). As colunas
+ * são as mesmas do PDF do painel: os campos fixos e uma por pergunta do formulário, na ordem dele. Sem inscrições, só o
+ * cabeçalho. As linhas saem por *streaming*, `CHUNK` por vez.
  */
 final class RegistrationsExport
 {
-    public const BOM = "\xEF\xBB\xBF";
+    public const BOM = CsvLine::BOM;
 
     private const CHUNK = 200;
 
@@ -33,12 +34,12 @@ final class RegistrationsExport
     /** @return Generator<int, string> */
     public function lines(): Generator
     {
-        yield self::BOM.self::line($this->headers());
+        yield self::BOM.CsvLine::of($this->headers());
 
         $fields = array_values($this->event->form_schema);
 
         foreach ($this->event->registrations()->orderBy('created_at')->orderBy('id')->lazyById(self::CHUNK) as $registration) {
-            yield self::line($this->cells($registration, $fields));
+            yield CsvLine::of($this->cells($registration, $fields));
         }
     }
 
@@ -109,31 +110,5 @@ final class RegistrationsExport
             ($answer['type'] ?? null) === 'DATE' && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string) $value, $date) === 1 => "{$date[3]}/{$date[2]}/{$date[1]}",
             default => (string) $value,
         };
-    }
-
-    /** @param  list<string>  $cells */
-    private static function line(array $cells): string
-    {
-        return implode(';', array_map(self::cell(...), $cells))."\r\n";
-    }
-
-    /**
-     * Uma célula: entre aspas se tiver `;`, aspas ou quebra de linha. Texto que começa com `=`, `+`, `-`, `@`, tabulação ou
-     * retorno de carro ganha um apóstrofo na frente, para a planilha não executá-lo como fórmula (CSV injection). Número
-     * (resposta numérica, com vírgula decimal) não é texto: sai como está.
-     */
-    private static function cell(string $value): string
-    {
-        $isNumber = preg_match('/^-?\d+(,\d+)?$/', $value) === 1;
-
-        if (! $isNumber && $value !== '' && str_contains("=+-@\t\r", $value[0])) {
-            $value = "'".$value;
-        }
-
-        if (preg_match('/[;"\r\n]/', $value) === 1) {
-            return '"'.str_replace('"', '""', $value).'"';
-        }
-
-        return $value;
     }
 }

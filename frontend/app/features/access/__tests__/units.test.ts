@@ -11,14 +11,14 @@ import { PERMISSION_KEYS, isPermissionKey, permissionAreas, roleLabel } from "..
 const here = dirname(fileURLToPath(import.meta.url));
 
 describe("permissões", () => {
-  it("as 14 chaves são as do enum PermissionKey do backend", () => {
+  it("as 16 chaves são as do enum PermissionKey do backend", () => {
     const source = readFileSync(
       resolve(here, "../../../../../backend/app/Modules/Access/Authorization/PermissionKey.php"),
       "utf8",
     );
     const backend = [...source.matchAll(/case \w+ = '([^']+)';/g)].map(([, key]) => key).sort();
 
-    expect(backend).toHaveLength(14);
+    expect(backend).toHaveLength(16);
     expect([...PERMISSION_KEYS].sort()).toEqual(backend);
   });
 
