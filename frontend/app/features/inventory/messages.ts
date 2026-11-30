@@ -39,6 +39,7 @@ export const inventoryMessages = {
     total === 1
       ? "1 item precisa de reposição"
       : inventoryRuleMessages.restockCount.replace("N", String(total)),
+  restockCardAction: "Ver no almoxarifado",
 
   badges: {
     restock: inventoryRuleMessages.restockBadge,

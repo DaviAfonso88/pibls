@@ -790,6 +790,17 @@
                         }
                     },
                     {
+                        "name": "below_minimum",
+                        "in": "query",
+                        "description": "S\u00f3 os itens com o selo \"Repor\" (BR-099)",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
                         "name": "page",
                         "in": "query",
                         "schema": {
@@ -1302,6 +1313,48 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/admin/inventory/summary": {
+            "get": {
+                "operationId": "admin.inventory.summary",
+                "tags": [
+                    "AdminInventorySummary"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "below_minimum_count": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "below_minimum_count"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }

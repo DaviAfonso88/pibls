@@ -5,6 +5,7 @@ import { Link, useSearchParams } from "react-router";
 import { messages } from "~/shared/messages";
 import { Button } from "~/shared/ui/button";
 import { buttonClassName } from "~/shared/ui/button-variants";
+import { Checkbox } from "~/shared/ui/checkbox";
 import { DataTable, type DataTableColumn } from "~/shared/ui/data-table";
 import { EmptyState } from "~/shared/ui/empty-state";
 import { ErrorState } from "~/shared/ui/error-state";
@@ -30,6 +31,7 @@ import {
   itemKindLabels,
 } from "../labels";
 import { inventoryMessages } from "../messages";
+import { RestockBadge } from "./restock-badge";
 
 const { list: text } = inventoryMessages;
 
@@ -58,7 +60,12 @@ const columns: DataTableColumn<InventoryItemSummary>[] = [
     id: "quantity",
     header: text.columns.quantity,
     className: "whitespace-nowrap tabular-nums",
-    cell: (item) => formatQuantity(item.quantity, item.unit),
+    cell: (item) => (
+      <span className="flex flex-wrap items-center gap-2">
+        {formatQuantity(item.quantity, item.unit)}
+        {item.needs_restock ? <RestockBadge /> : null}
+      </span>
+    ),
   },
   {
     id: "location",
@@ -273,6 +280,13 @@ export function ItemList({ canWrite }: { canWrite: boolean }) {
               apply({ status: INVENTORY_STATUS_FILTERS.find((s) => s === value) ?? "ativos" })
             }
           />
+          <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 font-semibold sm:col-span-2 lg:col-span-5">
+            <Checkbox
+              checked={filters.belowMinimum}
+              onCheckedChange={(belowMinimum) => apply({ belowMinimum })}
+            />
+            {text.belowMinimum}
+          </label>
         </form>
 
         {query.isError ? (

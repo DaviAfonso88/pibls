@@ -12,14 +12,14 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
  * A lista de itens do painel (CAP-21; FR-010, FR-021): por nome, com busca que ignora maiúsculas e acentos e filtros por
- * categoria, tipo, local e situação (por padrão, só os ativos).
+ * categoria, tipo, local, situação (por padrão, só os ativos) e selo "Repor".
  */
 final class ListInventoryItems
 {
     public const DEFAULT_PER_PAGE = 25;
 
     /**
-     * @param  array{q: string|null, category: InventoryCategory|null, kind: InventoryItemKind|null, location: string|null, status: string}  $filters  `status`: `active`, `inactive` ou `all`
+     * @param  array{q: string|null, category: InventoryCategory|null, kind: InventoryItemKind|null, location: string|null, status: string, below_minimum: bool}  $filters  `status`: `active`, `inactive` ou `all`
      * @return LengthAwarePaginator<int, InventoryItem>
      */
     public function __invoke(array $filters, int $page, int $perPage): LengthAwarePaginator
@@ -46,6 +46,10 @@ final class ListInventoryItems
 
         if ($filters['location'] !== null) {
             $query->where('location', $filters['location']);
+        }
+
+        if ($filters['below_minimum']) {
+            $query->needingRestock();
         }
 
         return $query->orderBy('name_normalized')->orderBy('id')->paginate(perPage: $perPage, page: $page);

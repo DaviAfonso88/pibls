@@ -257,4 +257,8 @@ return [
         'permissions' => ['estoque.read', 'estoque.write'],
         'make' => fn () => '/api/admin/inventory/items/'.InventoryItem::factory()->create()->getKey().'/history',
     ],
+    [
+        'method' => 'GET', 'uri' => '/api/admin/inventory/summary', 'route' => 'api/admin/inventory/summary', 'guard' => 'controller',
+        'permissions' => ['estoque.read', 'estoque.write'],
+    ],
 ];

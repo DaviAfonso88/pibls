@@ -92,6 +92,7 @@ export function mockAdminDefaults() {
     http.get("*/api/admin/events", notFound),
     http.get("*/api/admin/bulletins", notFound),
     http.get("*/api/admin/palavra-viva", notFound),
+    http.get("*/api/admin/inventory/summary", notFound),
   );
 }
 

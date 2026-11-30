@@ -304,3 +304,48 @@ test.describe("Almoxarifado: quem só consulta @inventory-us4", () => {
     expect(refused.status()).toBe(403);
   });
 });
+
+test.describe("Almoxarifado: aviso de reposição @inventory-us5", () => {
+  const SOAP = `Sabonete líquido ${RUN}`;
+
+  test("a saída até o mínimo acende o selo, o aviso no início e o filtro", async ({ page }) => {
+    await signIn(page, "almoxarifado@pibls.test");
+    await fillNewItem(page, SOAP, 12);
+    await expect(page.getByRole("heading", { level: 1, name: SOAP })).toBeVisible();
+    const badge = page.getByRole("main").getByText("Repor", { exact: true });
+    await expect(badge).toHaveCount(0);
+
+    await page.getByRole("link", { name: "Editar" }).click();
+    await page.getByLabel(/^Estoque mínimo/).fill("10");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Item atualizado.")).toBeVisible();
+    await expect(badge).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Saída", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Quantidade", { exact: true }).fill("2");
+    await dialog.getByRole("button", { name: "Registrar" }).click();
+    await expect(page.getByText("Saída registrada. Saldo: 10 unidades.")).toBeVisible();
+    await expect(badge).toBeVisible();
+
+    // O início do painel avisa e leva à lista já filtrada
+    await page.getByRole("link", { name: "Início", exact: true }).first().click();
+    const card = page.getByRole("link", { name: /precisam? de reposição/ });
+    await expect(card).toBeVisible();
+    await checkAccessibility(page);
+    await card.click();
+    await expect(page).toHaveURL(/\/admin\/almoxarifado\?abaixo_do_minimo=1$/);
+    const filter = page.getByRole("checkbox", { name: "Só abaixo do mínimo" });
+    await expect(filter).toBeChecked();
+
+    await page.getByLabel("Buscar pelo nome").fill(SOAP);
+    const row = itemsTable(page).getByRole("row", { name: new RegExp(SOAP) });
+    await expect(row).toContainText("Repor");
+    await checkAccessibility(page);
+
+    // Desmarcado, o filtro sai do endereço
+    await page.getByText("Só abaixo do mínimo").click();
+    await expect(filter).not.toBeChecked();
+    await expect(page).not.toHaveURL(/abaixo_do_minimo/);
+  });
+});

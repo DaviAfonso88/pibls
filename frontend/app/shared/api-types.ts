@@ -199,6 +199,22 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/admin/inventory/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.inventory.summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/leads": {
         parameters: {
             query?: never;
@@ -1577,6 +1593,8 @@ export interface operations {
                 kind?: components["schemas"]["InventoryItemKind"] | null;
                 location?: string | null;
                 status?: "active" | "inactive" | "all" | null;
+                /** @description Só os itens com o selo "Repor" (BR-099) */
+                below_minimum?: boolean | null;
                 page?: number | null;
                 per_page?: number | null;
             };
@@ -1817,6 +1835,31 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.inventory.summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            below_minimum_count: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
         };
     };
     "admin.leads.index": {

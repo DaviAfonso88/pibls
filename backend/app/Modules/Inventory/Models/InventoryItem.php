@@ -11,8 +11,10 @@ use App\Modules\Inventory\Enums\InventoryItemKind;
 use App\Modules\Inventory\Enums\InventoryUnit;
 use Database\Factories\InventoryItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -84,6 +86,19 @@ class InventoryItem extends Model
     public function needsRestock(): bool
     {
         return $this->is_active && $this->minimum_quantity !== null && $this->quantity <= $this->minimum_quantity;
+    }
+
+    /**
+     * BR-099 em consulta: os mesmos itens para os quais `needsRestock()` é verdadeiro.
+     *
+     * @param  Builder<InventoryItem>  $query
+     */
+    #[Scope]
+    protected function needingRestock(Builder $query): void
+    {
+        $query->where('is_active', true)
+            ->whereNotNull('minimum_quantity')
+            ->whereColumn('quantity', '<=', 'minimum_quantity');
     }
 
     /** @return HasMany<InventoryHistoryEntry, $this> */

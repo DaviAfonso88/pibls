@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Access\Http\PanelMiddleware;
 use App\Modules\Inventory\Http\Controllers\AdminInventoryItemsController;
 use App\Modules\Inventory\Http\Controllers\AdminInventoryMovementsController;
+use App\Modules\Inventory\Http\Controllers\AdminInventorySummaryController;
 use Illuminate\Support\Facades\Route;
 
 // Carregado por routes/api.php, já sob o prefixo /api e o grupo de middleware `api`.
@@ -25,3 +26,6 @@ Route::middleware(PanelMiddleware::STACK)->prefix('admin/inventory/items')->grou
         Route::post('{item}/movements', [AdminInventoryMovementsController::class, 'store'])->name('admin.inventory.items.movements.store');
     });
 });
+
+Route::middleware(PanelMiddleware::STACK)->get('admin/inventory/summary', [AdminInventorySummaryController::class, 'show'])
+    ->name('admin.inventory.summary');

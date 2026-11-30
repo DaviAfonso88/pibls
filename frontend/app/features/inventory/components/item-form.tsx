@@ -25,6 +25,7 @@ import {
   createInventoryItem,
   inventoryHistoryKey,
   inventoryItemKey,
+  inventorySummaryKey,
   inventoryItemQuery,
   inventoryItemsQuery,
   inventoryListPath,
@@ -101,6 +102,7 @@ export function ItemForm({ item }: { item: InventoryItem | null }) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["inventory", "items"] }),
         queryClient.invalidateQueries({ queryKey: inventoryHistoryKey(saved.id) }),
+        queryClient.invalidateQueries({ queryKey: inventorySummaryKey }),
       ]);
       toast.success(base === null ? text.created : text.updated);
       await navigate(`/admin/almoxarifado/${saved.id}`);

@@ -1,12 +1,12 @@
 [
   {
     "id": "TC001",
-    "title": "read-only user can read the storeroom",
-    "description": "Sign in as consulta-estoque@pibls.test. GET /api/admin/inventory/items answers 200 with data. Take the first item id and GET the item and its history: both answer 200."
+    "title": "needs_restock and the summary follow the movements",
+    "description": "Sign in as almoxarifado@pibls.test. Read below_minimum_count from the summary (n). POST an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 6, minimum_quantity: 4}: expect 201 and data.needs_restock false. POST its movements {type: SAIDA, quantity: 2}: expect 201 and data.item.needs_restock true. The summary now answers n+1. GET items?below_minimum=1&q=<name> returns exactly that item. POST movements {type: ENTRADA, quantity: 1}: needs_restock false, summary back to n, and the filtered list is empty."
   },
   {
     "id": "TC002",
-    "title": "read-only user is forbidden to write",
-    "description": "Sign in as consulta-estoque@pibls.test. GET the list and take the first item id, keeping its quantity. POST /api/admin/inventory/items with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 1}, PATCH the item {version: 1, location: 'X'}, POST its movements {type: ENTRADA, quantity: 1}, POST its deactivate and its reactivate: each must answer 403 with error.code FORBIDDEN. GET the item again and expect the same quantity."
+    "title": "restock summary requires a storeroom permission",
+    "description": "Sign in as pastoral@pibls.test. GET /api/admin/inventory/summary and GET /api/admin/inventory/items?below_minimum=1 must each answer 403 with error.code FORBIDDEN."
   }
 ]

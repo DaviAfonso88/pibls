@@ -15,6 +15,7 @@ import { StatusBadge } from "~/shared/ui/status-badge";
 import {
   inventoryHistoryKey,
   inventoryItemKey,
+  inventorySummaryKey,
   inventoryItemQuery,
   setInventoryItemActive,
   type InventoryItem,
@@ -31,6 +32,7 @@ import type { MovementType } from "../schemas";
 import { ItemHistory } from "./item-history";
 import { ItemLoadError, ItemNotFound } from "./item-load";
 import { MovementDialog } from "./movement-dialog";
+import { RestockBadge } from "./restock-badge";
 
 const { detail: text, badges } = inventoryMessages;
 
@@ -51,6 +53,7 @@ function ActivationAction({ item }: { item: InventoryItem }) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["inventory", "items"] }),
         queryClient.invalidateQueries({ queryKey: inventoryHistoryKey(saved.id) }),
+        queryClient.invalidateQueries({ queryKey: inventorySummaryKey }),
       ]);
     },
   });
@@ -212,6 +215,7 @@ export function ItemDetail({ id, canWrite }: { id: number; canWrite: boolean }) 
           <div className="flex flex-wrap gap-2">
             <StatusBadge tone="info">{categoryLabels[item.category]}</StatusBadge>
             <StatusBadge tone="info">{itemKindLabels[item.kind]}</StatusBadge>
+            {item.needs_restock ? <RestockBadge /> : null}
             {item.is_active ? null : <StatusBadge>{badges.inactive}</StatusBadge>}
           </div>
         </div>

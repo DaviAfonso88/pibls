@@ -198,18 +198,18 @@ description: "Lista de tarefas do controle de estoque do almoxarifado (spec 002)
 
 ### Tests for User Story 5
 
-- [ ] T078 [P] [US5] Testes em `backend/tests/Feature/Inventory/RestockTest.php`: `it('BR-099 …')` com saldo igual e abaixo do mínimo (`needs_restock` verdadeiro), acima (falso), sem mínimo e inativo (nunca); filtro `below_minimum` na lista; `GET /api/admin/inventory/summary` com `below_minimum_count`
-- [ ] T079 [US5] Acrescentar `GET summary` (`['estoque.read', 'estoque.write']`) em `backend/tests/Feature/Access/admin-routes.php`
-- [ ] T080 [P] [US5] Vitest em `frontend/app/features/inventory/__tests__/restock.test.tsx`: selo "Repor" com texto (não só cor), caixa "Só abaixo do mínimo" ↔ `abaixo_do_minimo` na URL, cartão "1 item precisa de reposição" / "N itens precisam de reposição", nada com zero
-- [ ] T081 [P] [US5] E2E em `e2e/specs/inventory.spec.ts` (bloco US5): saídas até o mínimo, selo na lista, cartão no início do painel e o link para a lista filtrada
+- [X] T078 [P] [US5] Testes em `backend/tests/Feature/Inventory/RestockTest.php`: `it('BR-099 …')` com saldo igual e abaixo do mínimo (`needs_restock` verdadeiro), acima (falso), sem mínimo e inativo (nunca); filtro `below_minimum` na lista; `GET /api/admin/inventory/summary` com `below_minimum_count`
+- [X] T079 [US5] Acrescentar `GET summary` (`['estoque.read', 'estoque.write']`) em `backend/tests/Feature/Access/admin-routes.php`
+- [X] T080 [P] [US5] Vitest em `frontend/app/features/inventory/__tests__/restock.test.tsx`: selo "Repor" com texto (não só cor), caixa "Só abaixo do mínimo" ↔ `abaixo_do_minimo` na URL, cartão "1 item precisa de reposição" / "N itens precisam de reposição", nada com zero
+- [X] T081 [P] [US5] E2E em `e2e/specs/inventory.spec.ts` (bloco US5): saídas até o mínimo, selo na lista, cartão no início do painel e o link para a lista filtrada
 
 ### Implementation for User Story 5
 
-- [ ] T082 [US5] Atributo `needs_restock` (BR-099) em `backend/app/Modules/Inventory/Models/InventoryItem.php`, `needs_restock` nos dois resources de item e o filtro `below_minimum` em `backend/app/Modules/Inventory/Actions/ListInventoryItems.php` e `backend/app/Modules/Inventory/Http/Requests/ListInventoryItemsRequest.php`
-- [ ] T083 [US5] `backend/app/Modules/Inventory/Actions/InventorySummary.php`, `backend/app/Modules/Inventory/Http/Controllers/AdminInventorySummaryController.php` e a rota `admin.inventory.summary` em `backend/app/Modules/Inventory/routes.php`; exportar o OpenAPI e regenerar `frontend/app/shared/api-types.ts`
-- [ ] T084 [US5] `frontend/app/features/inventory/components/restock-badge.tsx` (na lista e no detalhe), a caixa "Só abaixo do mínimo" em `frontend/app/features/inventory/components/item-list.tsx` e `frontend/app/features/inventory/components/restock-card.tsx` usado em `frontend/app/routes/admin/inicio-summary.tsx` (só com `SEE_INVENTORY`); skill `web-design-guidelines` antes e na revisão
-- [ ] T085 [US5] Rodar os portões e o roteiro 11 de `quickstart.md`
-- [ ] T086 [US5] TestSprite da fase: casos do selo, do filtro e do cartão; execução com `testIds` limitados; conferência no dashboard
+- [X] T082 [US5] Atributo `needs_restock` (BR-099) em `backend/app/Modules/Inventory/Models/InventoryItem.php`, `needs_restock` nos dois resources de item e o filtro `below_minimum` em `backend/app/Modules/Inventory/Actions/ListInventoryItems.php` e `backend/app/Modules/Inventory/Http/Requests/ListInventoryItemsRequest.php`
+- [X] T083 [US5] `backend/app/Modules/Inventory/Actions/InventorySummary.php`, `backend/app/Modules/Inventory/Http/Controllers/AdminInventorySummaryController.php` e a rota `admin.inventory.summary` em `backend/app/Modules/Inventory/routes.php`; exportar o OpenAPI e regenerar `frontend/app/shared/api-types.ts`
+- [X] T084 [US5] `frontend/app/features/inventory/components/restock-badge.tsx` (na lista e no detalhe), a caixa "Só abaixo do mínimo" em `frontend/app/features/inventory/components/item-list.tsx` e `frontend/app/features/inventory/components/restock-card.tsx` usado em `frontend/app/routes/admin/inicio-summary.tsx` (só com `SEE_INVENTORY`); skill `web-design-guidelines` antes e na revisão
+- [X] T085 [US5] Rodar os portões e o roteiro 11 de `quickstart.md`
+- [X] T086 [US5] TestSprite da fase: casos do selo, do filtro e do cartão; execução com `testIds` limitados; conferência no dashboard
 
 **Checkpoint**: o almoxarifado avisa o que precisa ser comprado.
 

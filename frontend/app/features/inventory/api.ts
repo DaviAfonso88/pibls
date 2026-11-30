@@ -75,6 +75,8 @@ export interface InventoryFilters {
   kind: InventoryItemKind | null;
   location: string;
   status: InventoryStatusFilter;
+  /** Só os itens com o selo "Repor" (BR-099). */
+  belowMinimum: boolean;
   page: number;
 }
 
@@ -84,6 +86,7 @@ export const NO_FILTERS: InventoryFilters = {
   kind: null,
   location: "",
   status: "ativos",
+  belowMinimum: false,
   page: 1,
 };
 
@@ -101,6 +104,7 @@ export function filtersFromParams(params: URLSearchParams): InventoryFilters {
     kind: pick(INVENTORY_ITEM_KINDS, params.get("tipo")),
     location: params.get("local")?.slice(0, 120) ?? "",
     status: pick(INVENTORY_STATUS_FILTERS, params.get("situacao")) ?? "ativos",
+    belowMinimum: params.get("abaixo_do_minimo") === "1",
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
 }
@@ -112,6 +116,7 @@ export function paramsFromFilters(filters: InventoryFilters): URLSearchParams {
   if (filters.kind !== null) params.set("tipo", filters.kind);
   if (filters.location !== "") params.set("local", filters.location);
   if (filters.status !== "ativos") params.set("situacao", filters.status);
+  if (filters.belowMinimum) params.set("abaixo_do_minimo", "1");
   if (filters.page > 1) params.set("pagina", String(filters.page));
   return params;
 }
@@ -150,11 +155,29 @@ export function inventoryItemsQuery(filters: InventoryFilters) {
             kind: filters.kind ?? undefined,
             location: filters.location || undefined,
             status: filters.status === "ativos" ? undefined : API_STATUS[filters.status],
+            below_minimum: filters.belowMinimum ? 1 : undefined,
             page: filters.page > 1 ? filters.page : undefined,
           },
         }),
       ),
     placeholderData: keepPreviousData,
+    staleTime: STALE_TIME.admin,
+  });
+}
+
+/* ---- resumo ---- */
+
+const summaryEnvelope = schema(object({ data: object({ below_minimum_count: number }) }));
+
+export const inventorySummaryKey = ["inventory", "summary"] as const;
+
+/** Os números do almoxarifado no início do painel (BR-099). */
+export function inventorySummaryQuery() {
+  return queryOptions({
+    queryKey: inventorySummaryKey,
+    queryFn: async ({ signal }) =>
+      summaryEnvelope.parse(await api.get<unknown>("/api/admin/inventory/summary", { signal }))
+        .data,
     staleTime: STALE_TIME.admin,
   });
 }
