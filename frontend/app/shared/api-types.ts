@@ -165,6 +165,23 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/admin/inventory/items/{item}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /api/admin/inventory/items/{id}/movements` (BR-092 a BR-095) */
+        post: operations["admin.inventory.items.movements.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/leads": {
         parameters: {
             query?: never;
@@ -838,6 +855,21 @@ export type components = {
          */
         PublicationStatus: "AGENDADO" | "PUBLICADO";
         /**
+         * RecordMovementRequest
+         * @description `POST /api/admin/inventory/items/{id}/movements`: entrada e saída mandam `quantity`; o ajuste manda a quantidade
+         *     contada e o motivo (BR-092, BR-094). O saldo é conferido na Action, sob bloqueio (BR-093).
+         */
+        RecordMovementRequest: {
+            /**
+             * @description O que aconteceu com o item: uma ocorrência de cadastro ou uma movimentação (que muda a quantidade, BR-091).
+             * @enum {string}
+             */
+            type: "ENTRADA" | "SAIDA" | "AJUSTE";
+            quantity: number;
+            counted_quantity: number;
+            note?: string | null;
+        };
+        /**
          * RegisterForEventRequest
          * @description `POST /api/public/events/{slug}/register` (contracts/openapi.yaml → RegistrationInput; BR-001, BR-004). Aqui só o
          *     que não depende do evento: o formato dos campos fixos. Quem exige o nome e o telefone (o evento pode não pedi-los,
@@ -1170,6 +1202,7 @@ export type SchemaLeadType = components['schemas']['LeadType'];
 export type SchemaLoginRequest = components['schemas']['LoginRequest'];
 export type SchemaMinistryCategory = components['schemas']['MinistryCategory'];
 export type SchemaPublicationStatus = components['schemas']['PublicationStatus'];
+export type SchemaRecordMovementRequest = components['schemas']['RecordMovementRequest'];
 export type SchemaRegisterForEventRequest = components['schemas']['RegisterForEventRequest'];
 export type SchemaReplaceBulletinPdfRequest = components['schemas']['ReplaceBulletinPdfRequest'];
 export type SchemaResetPasswordRequest = components['schemas']['ResetPasswordRequest'];
@@ -1696,6 +1729,41 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.inventory.items.movements.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordMovementRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            entry: unknown[];
+                            item: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "admin.leads.index": {

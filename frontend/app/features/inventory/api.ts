@@ -14,6 +14,7 @@ import { STALE_TIME } from "~/shared/lib/query-client";
 import {
   CONSERVATION_STATES,
   INVENTORY_CATEGORIES,
+  INVENTORY_HISTORY_KINDS,
   INVENTORY_ITEM_KINDS,
   INVENTORY_UNITS,
   type ConservationState,
@@ -22,7 +23,7 @@ import {
   type InventoryUnit,
 } from "./labels";
 
-/* O almoxarifado no painel (spec 002). Contrato: `specs/002-controle-estoque-almoxarifado/contracts/rest-api.md`. */
+/* O almoxarifado no painel (spec 002). Contrato: `specs/002-controle-estoque-almoxarifado/contracts/openapi.yaml`. */
 
 const author = object({ id: number, name: string, is_active: boolean });
 
@@ -202,4 +203,36 @@ export async function updateInventoryItem(
 export async function setInventoryItemActive(id: number, active: boolean): Promise<InventoryItem> {
   const action = active ? "reactivate" : "deactivate";
   return parseItem(await api.post<unknown>(`${ITEMS_PATH}/${id}/${action}`));
+}
+
+/* ---- movimentações ---- */
+
+const historyEntry = object({
+  id: number,
+  kind: oneOf(INVENTORY_HISTORY_KINDS),
+  quantity_delta: nullish(number),
+  balance_before: nullish(number),
+  balance_after: nullish(number),
+  note: nullish(string),
+  actor: author,
+  created_at: string,
+});
+
+export type InventoryHistoryEntry = ReturnType<typeof historyEntry>;
+
+/** Entrada e saída dizem quanto; o ajuste diz quanto foi contado e por quê (BR-092, BR-094). */
+export type MovementInput =
+  | { type: "ENTRADA" | "SAIDA"; quantity: number; note: string | null }
+  | { type: "AJUSTE"; counted_quantity: number; note: string };
+
+const movementEnvelope = schema(
+  object({ data: object({ entry: historyEntry, item: itemDetail }) }),
+);
+
+export async function recordMovement(
+  id: number,
+  input: MovementInput,
+): Promise<{ entry: InventoryHistoryEntry; item: InventoryItem }> {
+  return movementEnvelope.parse(await api.post<unknown>(`${ITEMS_PATH}/${id}/movements`, input))
+    .data;
 }

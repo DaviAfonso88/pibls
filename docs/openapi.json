@@ -1132,6 +1132,82 @@
                 }
             }
         },
+        "/admin/inventory/items/{item}/movements": {
+            "post": {
+                "operationId": "admin.inventory.items.movements.store",
+                "summary": "`POST /api/admin/inventory/items/{id}/movements` (BR-092 a BR-095)",
+                "tags": [
+                    "AdminInventoryMovements"
+                ],
+                "parameters": [
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "description": "The item ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RecordMovementRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "entry": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "item": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "entry",
+                                                "item"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/admin/leads": {
             "get": {
                 "operationId": "admin.leads.index",
@@ -4158,6 +4234,44 @@
                     "PUBLICADO"
                 ],
                 "title": "PublicationStatus"
+            },
+            "RecordMovementRequest": {
+                "type": "object",
+                "description": "`POST /api/admin/inventory/items/{id}/movements`: entrada e sa\u00edda mandam `quantity`; o ajuste manda a quantidade\ncontada e o motivo (BR-092, BR-094). O saldo \u00e9 conferido na Action, sob bloqueio (BR-093).",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "description": "O que aconteceu com o item: uma ocorr\u00eancia de cadastro ou uma movimenta\u00e7\u00e3o (que muda a quantidade, BR-091).\n",
+                        "enum": [
+                            "ENTRADA",
+                            "SAIDA",
+                            "AJUSTE"
+                        ]
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 999999
+                    },
+                    "counted_quantity": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 999999
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500
+                    }
+                },
+                "required": [
+                    "type",
+                    "quantity",
+                    "counted_quantity"
+                ],
+                "title": "RecordMovementRequest"
             },
             "RegisterForEventRequest": {
                 "type": "object",

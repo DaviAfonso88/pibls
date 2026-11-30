@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Http\Resources;
 
-use App\Modules\Access\Models\User;
 use App\Modules\Inventory\Models\InventoryItem;
 use Illuminate\Http\Request;
 
@@ -28,20 +27,10 @@ final class InventoryItemDetailResource extends InventoryItemListResource
             // Volta no PATCH (BR-097)
             'version' => $this->version,
             'last_movement_at' => $this->last_movement_at?->utc()->toIso8601ZuluString(),
-            'created_by' => self::author($this->createdBy),
+            'created_by' => UserRef::of($this->createdBy),
             'created_at' => $this->created_at?->utc()->toIso8601ZuluString(),
-            'updated_by' => self::author($this->updatedBy),
+            'updated_by' => UserRef::of($this->updatedBy),
             'updated_at' => $this->updated_at?->utc()->toIso8601ZuluString(),
         ];
-    }
-
-    /**
-     * Quem fez, também quando a conta já foi desativada (a tela mostra "(inativo)").
-     *
-     * @return array{id: int, name: string, is_active: bool}
-     */
-    private static function author(User $user): array
-    {
-        return ['id' => $user->id, 'name' => $user->name, 'is_active' => $user->is_active];
     }
 }

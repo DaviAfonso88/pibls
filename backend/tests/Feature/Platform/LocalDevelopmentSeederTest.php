@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Access\Models\User;
 use App\Modules\Content\Models\Bulletin;
+use App\Modules\Inventory\Models\InventoryHistoryEntry;
 use App\Modules\Inventory\Models\InventoryItem;
 use App\Modules\Leads\Models\Lead;
 use Database\Seeders\LocalDevelopmentSeeder;
@@ -87,6 +88,7 @@ it('popula dados falsos e não duplica ao rodar de novo', function () {
 it('BR-091 popula o almoxarifado como o painel faria, uma vez só', function () {
     seed(LocalDevelopmentSeeder::class);
     $items = InventoryItem::query()->count();
+    $entries = InventoryHistoryEntry::query()->count();
 
     seed(LocalDevelopmentSeeder::class);
 
@@ -99,7 +101,9 @@ it('BR-091 popula o almoxarifado como o painel faria, uma vez só', function () 
         ->and(InventoryItem::query()->count())->toBe($items)
         ->and(InventoryItem::query()->where('created_by', $keeper)->count())->toBe($items)
         ->and(InventoryItem::query()->where('kind', 'PATRIMONIO')->whereNotNull('conservation_state')->count())->toBe(6)
-        ->and($inconsistent)->toBeEmpty();
+        ->and($inconsistent)->toBeEmpty()
+        ->and(InventoryHistoryEntry::query()->count())->toBe($entries)
+        ->and(InventoryHistoryEntry::query()->whereIn('kind', ['ENTRADA', 'SAIDA', 'AJUSTE'])->distinct()->count('kind'))->toBe(3);
 });
 
 it('exige TEST_USERS_PASSWORD', function () {

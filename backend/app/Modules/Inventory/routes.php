@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Access\Http\PanelMiddleware;
 use App\Modules\Inventory\Http\Controllers\AdminInventoryItemsController;
+use App\Modules\Inventory\Http\Controllers\AdminInventoryMovementsController;
 use Illuminate\Support\Facades\Route;
 
 // Carregado por routes/api.php, já sob o prefixo /api e o grupo de middleware `api`.
@@ -20,5 +21,6 @@ Route::middleware(PanelMiddleware::STACK)->prefix('admin/inventory/items')->grou
         Route::patch('{item}', [AdminInventoryItemsController::class, 'update'])->name('admin.inventory.items.update');
         Route::post('{item}/deactivate', [AdminInventoryItemsController::class, 'deactivate'])->name('admin.inventory.items.deactivate');
         Route::post('{item}/reactivate', [AdminInventoryItemsController::class, 'reactivate'])->name('admin.inventory.items.reactivate');
+        Route::post('{item}/movements', [AdminInventoryMovementsController::class, 'store'])->name('admin.inventory.items.movements.store');
     });
 });

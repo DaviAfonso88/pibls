@@ -247,4 +247,9 @@ return [
         'permissions' => ['estoque.write'],
         'make' => fn () => '/api/admin/inventory/items/'.InventoryItem::factory()->inactive()->create()->getKey().'/reactivate',
     ],
+    [
+        'method' => 'POST', 'uri' => '', 'route' => 'api/admin/inventory/items/{item}/movements',
+        'permissions' => ['estoque.write'], 'body' => ['type' => 'ENTRADA', 'quantity' => 1],
+        'make' => fn () => '/api/admin/inventory/items/'.InventoryItem::factory()->create()->getKey().'/movements',
+    ],
 ];

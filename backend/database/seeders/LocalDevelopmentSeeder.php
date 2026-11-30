@@ -10,8 +10,10 @@ use App\Modules\Content\Models\PalavraVivaPost;
 use App\Modules\Events\Models\Event;
 use App\Modules\Events\Models\EventRegistration;
 use App\Modules\Inventory\Actions\CreateInventoryItem;
+use App\Modules\Inventory\Actions\RecordMovement;
 use App\Modules\Inventory\Enums\ConservationState;
 use App\Modules\Inventory\Enums\InventoryCategory;
+use App\Modules\Inventory\Enums\InventoryHistoryKind;
 use App\Modules\Inventory\Enums\InventoryItemKind;
 use App\Modules\Inventory\Enums\InventoryUnit;
 use App\Modules\Inventory\Models\InventoryItem;
@@ -79,6 +81,15 @@ class LocalDevelopmentSeeder extends Seeder
         ['Vasilha grande com tampa', InventoryCategory::CopaCozinha, InventoryUnit::Unidade, 'Cozinha', 10, ConservationState::Bom],
         ['Caixa de som ativa', InventoryCategory::SomVideoEletronicos, InventoryUnit::Unidade, 'Sala de som', 4, ConservationState::Novo],
         ['Furadeira', InventoryCategory::FerramentasManutencao, InventoryUnit::Unidade, 'Depósito de limpeza', 1, ConservationState::Ruim],
+    ];
+
+    /** Movimentações de exemplo: item, tipo, quantidade (no ajuste, a contada) e observação. */
+    private const MOVEMENTS = [
+        ['Papel A4', InventoryHistoryKind::Entrada, 5, 'Compra na papelaria'],
+        ['Papel A4', InventoryHistoryKind::Saida, 3, 'Secretaria'],
+        ['Copo plástico 200 ml', InventoryHistoryKind::Saida, 2, 'Culto de domingo'],
+        ['Guardanapo', InventoryHistoryKind::Saida, 5, 'Ministério Infantil'],
+        ['Café em pó 500 g', InventoryHistoryKind::Ajuste, 5, 'Contagem do armário'],
     ];
 
     public function run(): void
@@ -156,6 +167,12 @@ class LocalDevelopmentSeeder extends Seeder
                 'conservation_state' => $state,
                 'notes' => null,
             ], $quantity, $actor);
+        }
+
+        $record = app(RecordMovement::class);
+
+        foreach (self::MOVEMENTS as [$name, $kind, $amount, $note]) {
+            $record(InventoryItem::query()->where('name', $name)->firstOrFail(), $kind, $amount, $note, $actor);
         }
     }
 

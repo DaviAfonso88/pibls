@@ -139,3 +139,59 @@ test.describe("Almoxarifado: cadastro e organização dos itens @inventory-us1",
     expect((await page.request.get("/api/admin/inventory/items")).status()).toBe(403);
   });
 });
+
+test.describe("Almoxarifado: entradas, saídas e ajustes @inventory-us2", () => {
+  const CUPS = `Copo descartável ${RUN}`;
+
+  test("quem gerencia o estoque registra entrada, saída e ajuste de contagem", async ({ page }) => {
+    await signIn(page, "almoxarifado@pibls.test");
+    await fillNewItem(page, CUPS, 28);
+    await expect(page.getByRole("heading", { level: 1, name: CUPS })).toBeVisible();
+
+    const dialog = page.getByRole("dialog");
+    const submit = dialog.getByRole("button", { name: "Registrar" });
+    const balance = (text: string) => page.getByRole("main").getByText(text, { exact: true });
+
+    // Entrada
+    await page.getByRole("button", { name: "Entrada", exact: true }).click();
+    const quantity = dialog.getByLabel("Quantidade", { exact: true });
+    await expect(quantity).toBeFocused();
+    await checkAccessibility(page);
+    await quantity.fill("2");
+    await submit.click();
+    await expect(page.getByText("Entrada registrada. Saldo: 30 unidades.")).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Entrada", exact: true })).toBeFocused();
+
+    // Saída, com o saldo depois à vista
+    await page.getByRole("button", { name: "Saída", exact: true }).click();
+    await quantity.fill("5");
+    await expect(dialog.getByRole("status")).toHaveText("Saldo depois: 25 unidades");
+    await dialog.getByLabel(/^Observação/).fill("Culto de domingo");
+    await submit.click();
+    await expect(page.getByText("Saída registrada. Saldo: 25 unidades.")).toBeVisible();
+    await expect(balance("25 unidades")).toBeVisible();
+
+    // Acima do saldo, não registra (BR-093)
+    await page.getByRole("button", { name: "Saída", exact: true }).click();
+    await quantity.fill("100");
+    await submit.click();
+    await expect(dialog.getByText("Saldo insuficiente: há 25 em estoque.")).toBeVisible();
+    await checkAccessibility(page);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+
+    // Ajuste: sem motivo é recusado (BR-094); com motivo, o saldo passa a ser o contado
+    await page.getByRole("button", { name: "Ajuste de contagem" }).click();
+    await dialog.getByLabel("Quantidade contada").fill("22");
+    await expect(dialog.getByRole("status")).toHaveText("−3 em relação ao saldo");
+    await submit.click();
+    await expect(dialog.getByText("Explique o motivo do ajuste.")).toBeVisible();
+    await dialog.getByLabel("Observação", { exact: true }).fill("Inventário");
+    await submit.click();
+    await expect(page.getByText("Ajuste registrado. Saldo: 22 unidades.")).toBeVisible();
+
+    await page.reload();
+    await expect(balance("22 unidades")).toBeVisible();
+  });
+});

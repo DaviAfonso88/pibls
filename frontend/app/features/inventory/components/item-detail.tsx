@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon, PencilIcon } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { formatDateTime } from "~/shared/format";
@@ -20,7 +20,9 @@ import {
 } from "../api";
 import { categoryLabels, conservationLabels, formatQuantity, itemKindLabels } from "../labels";
 import { inventoryMessages } from "../messages";
+import type { MovementType } from "../schemas";
 import { ItemLoadError, ItemNotFound } from "./item-load";
+import { MovementDialog } from "./movement-dialog";
 
 const { detail: text, badges } = inventoryMessages;
 
@@ -101,6 +103,61 @@ function ActivationAction({ item }: { item: InventoryItem }) {
   );
 }
 
+const MOVEMENT_ACTIONS: readonly { type: MovementType; label: string }[] = [
+  { type: "ENTRADA", label: text.entry },
+  { type: "SAIDA", label: text.exit },
+  { type: "AJUSTE", label: text.adjustment },
+];
+
+/** Os três botões que mudam o saldo (BR-091). Item inativo não aceita movimentação (BR-095). */
+function MovementActions({ item }: { item: InventoryItem }) {
+  const origin = useRef<HTMLButtonElement | null>(null);
+  // `session` troca a cada abertura: o diálogo começa sempre vazio
+  const [dialog, setDialog] = useState<{ type: MovementType; session: number; open: boolean }>({
+    type: "ENTRADA",
+    session: 0,
+    open: false,
+  });
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+        {MOVEMENT_ACTIONS.map(({ type, label }) => (
+          <Button
+            key={type}
+            type="button"
+            size="lg"
+            variant={type === "AJUSTE" ? "outline" : "default"}
+            disabled={!item.is_active}
+            aria-describedby={item.is_active ? undefined : "i-movimentar-inativo"}
+            onClick={(event) => {
+              origin.current = event.currentTarget;
+              setDialog((current) => ({ type, session: current.session + 1, open: true }));
+            }}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+      {item.is_active ? null : (
+        <p id="i-movimentar-inativo" className="m-0 text-sm font-semibold text-muted-foreground">
+          {text.reactivateToMove}
+        </p>
+      )}
+      {dialog.session > 0 ? (
+        <MovementDialog
+          key={dialog.session}
+          item={item}
+          type={dialog.type}
+          open={dialog.open}
+          onClose={() => setDialog((current) => ({ ...current, open: false }))}
+          returnFocus={origin}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
@@ -171,6 +228,7 @@ export function ItemDetail({ id, canWrite }: { id: number; canWrite: boolean }) 
             {formatQuantity(item.quantity, item.unit)}
           </p>
         </div>
+        {canWrite ? <MovementActions item={item} /> : null}
         <dl className="m-0 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Fact
             label={text.minimum}

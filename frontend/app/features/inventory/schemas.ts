@@ -1,13 +1,14 @@
 import * as z from "zod";
+import { formatInteger } from "~/shared/format";
 import { ruleMessages } from "~/shared/rule-messages";
-import type { InventoryItem, InventoryItemInput } from "./api";
+import type { InventoryItem, InventoryItemInput, MovementInput } from "./api";
 import {
   CONSERVATION_STATES,
   INVENTORY_CATEGORIES,
   INVENTORY_ITEM_KINDS,
   INVENTORY_UNITS,
 } from "./labels";
-import { inventoryMessages } from "./messages";
+import { inventoryMessages, inventoryRuleMessages as rules } from "./messages";
 
 const text = inventoryMessages.form;
 
@@ -103,4 +104,61 @@ export function toItemInput(data: ItemFormData): InventoryItemInput {
         : null,
     notes: orNull(data.notes),
   };
+}
+
+/* ---- movimentação ---- */
+
+export const MOVEMENT_TYPES = ["ENTRADA", "SAIDA", "AJUSTE"] as const;
+export type MovementType = (typeof MOVEMENT_TYPES)[number];
+
+export const MAX_BALANCE = 999_999;
+
+/** A quantidade digitada, quando é um número inteiro de 0 a 999.999. */
+export const wholeNumber = (value: string): number | null =>
+  WHOLE_NUMBER.test(value.trim()) ? Number(value.trim()) : null;
+
+/** Por que a quantidade não serve para este tipo, com o saldo que a tela conhece (BR-092, BR-093). */
+function amountProblem(type: MovementType, value: string, balance: number): string | null {
+  if (type === "AJUSTE") {
+    const counted = wholeNumber(value);
+    if (counted === null) return inventoryMessages.movement.countedWholeNumber;
+    return counted === balance ? rules.nothingToAdjust : null;
+  }
+
+  const amount = /^\d+$/.test(value) ? Number(value) : 0;
+  if (amount === 0) return rules.positiveQuantity;
+  if (type === "SAIDA") {
+    return amount > balance ? rules.insufficientStock.replace("N", formatInteger(balance)) : null;
+  }
+  return balance + amount > MAX_BALANCE ? rules.stockLimit : null;
+}
+
+/** O diálogo de movimentação (contracts/admin-screens.md §4). O servidor confere de novo, com o saldo travado. */
+export function movementSchema(type: MovementType, balance: number) {
+  return z.object({
+    amount: z
+      .string()
+      .trim()
+      .transform((value, context): number => {
+        const problem = amountProblem(type, value, balance);
+        if (problem === null) return Number(value);
+        context.addIssue({ code: "custom", message: problem });
+        return z.NEVER;
+      }),
+    note: z
+      .string()
+      .trim()
+      .max(500, rules.noteLength)
+      .refine((value) => type !== "AJUSTE" || value !== "", rules.adjustmentNote),
+  });
+}
+
+type MovementSchema = ReturnType<typeof movementSchema>;
+export type MovementFormValues = z.input<MovementSchema>;
+export type MovementFormData = z.output<MovementSchema>;
+
+export function toMovementInput(type: MovementType, data: MovementFormData): MovementInput {
+  return type === "AJUSTE"
+    ? { type, counted_quantity: data.amount, note: data.note }
+    : { type, quantity: data.amount, note: orNull(data.note) };
 }

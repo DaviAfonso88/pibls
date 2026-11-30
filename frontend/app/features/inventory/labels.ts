@@ -91,6 +91,12 @@ export function formatQuantity(quantity: number, unit: InventoryUnit): string {
   return `${formatInteger(quantity)}${NBSP}${Math.abs(quantity) === 1 ? one : many}`;
 }
 
+/** A diferença de uma movimentação, sempre com o sinal: "+5", "−3" (sinal de menos tipográfico). */
+export function formatDelta(delta: number): string {
+  const sign = delta > 0 ? "+" : delta < 0 ? "−" : "";
+  return `${sign}${formatInteger(Math.abs(delta))}`;
+}
+
 export const CONSERVATION_STATES = ["NOVO", "BOM", "REGULAR", "RUIM"] as const;
 export type ConservationState = (typeof CONSERVATION_STATES)[number];
 
