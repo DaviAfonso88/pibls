@@ -1,8 +1,8 @@
 [
   {
     "id": "TC001",
-    "title": "A stock entry raises the balance",
-    "description": "Create an item with 10 units and register an entry of 5.",
+    "title": "The history shows both storeroom authors",
+    "description": "One storekeeper creates an item, another changes it and withdraws stock.",
     "category": "Storeroom",
     "priority": "High",
     "steps": [
@@ -16,7 +16,7 @@
       },
       {
         "type": "action",
-        "description": "Fill the field Nome with TS Pilha qihty"
+        "description": "Fill the field Nome with TS Toalha rpk70"
       },
       {
         "type": "action",
@@ -32,7 +32,7 @@
       },
       {
         "type": "action",
-        "description": "Fill the field Quantidade inicial with 10"
+        "description": "Fill the field Quantidade inicial with 8"
       },
       {
         "type": "action",
@@ -40,30 +40,46 @@
       },
       {
         "type": "assertion",
-        "description": "Verify the heading TS Pilha qihty is visible"
+        "description": "Verify the heading TS Toalha rpk70 is visible"
       },
       {
         "type": "action",
-        "description": "Click the button Entrada"
+        "description": "Click the button Sair in the panel menu"
       },
       {
         "type": "action",
-        "description": "In the dialog fill the field Quantidade with 5"
+        "description": "Sign in at /admin/entrar as almoxarifado2@pibls.test with the password given in the instructions"
       },
       {
         "type": "action",
-        "description": "Click the button Registrar and wait up to 60 seconds"
+        "description": "Navigate to /admin/almoxarifado"
+      },
+      {
+        "type": "action",
+        "description": "Search for TS Toalha rpk70 and open the item"
+      },
+      {
+        "type": "action",
+        "description": "Click the button Saída, fill Quantidade with 3, click Registrar and wait up to 60 seconds"
       },
       {
         "type": "assertion",
-        "description": "Verify the dialog is closed and the quantity 15 unidades is visible on the page"
+        "description": "Verify the section Histórico has a card Saída showing de 8 para 5 by Teste Almoxarifado Dois"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the section Histórico has a card with the text Cadastrou o item by Teste Almoxarifado"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the history cards have no edit or delete buttons"
       }
     ]
   },
   {
     "id": "TC002",
-    "title": "A stock withdrawal with a note lowers the balance",
-    "description": "Create an item with 30 units and withdraw 5 for the Sunday service.",
+    "title": "A data change appears in the history with before and after",
+    "description": "Edit the location of a new item and read the history.",
     "category": "Storeroom",
     "priority": "High",
     "steps": [
@@ -77,7 +93,7 @@
       },
       {
         "type": "action",
-        "description": "Fill the field Nome with TS Copo qihty"
+        "description": "Fill the field Nome with TS Bandeja rpk70"
       },
       {
         "type": "action",
@@ -93,7 +109,7 @@
       },
       {
         "type": "action",
-        "description": "Fill the field Quantidade inicial with 30"
+        "description": "Fill the field Quantidade inicial with 2"
       },
       {
         "type": "action",
@@ -101,173 +117,23 @@
       },
       {
         "type": "assertion",
-        "description": "Verify the heading TS Copo qihty is visible"
+        "description": "Verify the heading TS Bandeja rpk70 is visible"
       },
       {
         "type": "action",
-        "description": "Click the button Saída"
+        "description": "Click the link Editar"
       },
       {
         "type": "action",
-        "description": "In the dialog fill the field Quantidade with 5"
+        "description": "Fill the field Local with Cantina and click Salvar, waiting up to 60 seconds"
       },
       {
         "type": "assertion",
-        "description": "Verify the text Saldo depois: 25 unidades is visible in the dialog"
-      },
-      {
-        "type": "action",
-        "description": "Fill the field Observação with Culto de domingo"
-      },
-      {
-        "type": "action",
-        "description": "Click the button Registrar and wait up to 60 seconds"
+        "description": "Verify the section Histórico shows Alterou Local and Cantina"
       },
       {
         "type": "assertion",
-        "description": "Verify the dialog is closed and the quantity 25 unidades is visible on the page"
-      }
-    ]
-  },
-  {
-    "id": "TC003",
-    "title": "A withdrawal above the balance is refused",
-    "description": "Create an item with 4 units and try to withdraw 100.",
-    "category": "Storeroom",
-    "priority": "High",
-    "steps": [
-      {
-        "type": "action",
-        "description": "Sign in at /admin/entrar as almoxarifado@pibls.test with the password given in the instructions"
-      },
-      {
-        "type": "action",
-        "description": "Navigate to /admin/almoxarifado/novo"
-      },
-      {
-        "type": "action",
-        "description": "Fill the field Nome with TS Guardanapo qihty"
-      },
-      {
-        "type": "action",
-        "description": "Select Copa e cozinha in the field Categoria"
-      },
-      {
-        "type": "action",
-        "description": "Choose the radio option Material de consumo"
-      },
-      {
-        "type": "action",
-        "description": "Select Unidade in the field Unidade"
-      },
-      {
-        "type": "action",
-        "description": "Fill the field Quantidade inicial with 4"
-      },
-      {
-        "type": "action",
-        "description": "Click the button Salvar and wait up to 60 seconds for the item page"
-      },
-      {
-        "type": "assertion",
-        "description": "Verify the heading TS Guardanapo qihty is visible"
-      },
-      {
-        "type": "action",
-        "description": "Click the button Saída"
-      },
-      {
-        "type": "action",
-        "description": "In the dialog fill the field Quantidade with 100"
-      },
-      {
-        "type": "action",
-        "description": "Click the button Registrar"
-      },
-      {
-        "type": "assertion",
-        "description": "Verify the message Saldo insuficiente: há 4 em estoque. is visible in the dialog"
-      },
-      {
-        "type": "action",
-        "description": "Click the button Cancelar"
-      },
-      {
-        "type": "assertion",
-        "description": "Verify the quantity 4 unidades is still visible on the page"
-      }
-    ]
-  },
-  {
-    "id": "TC004",
-    "title": "A count adjustment requires a reason and sets the balance",
-    "description": "Create an item with 25 units and adjust the count to 22.",
-    "category": "Storeroom",
-    "priority": "High",
-    "steps": [
-      {
-        "type": "action",
-        "description": "Sign in at /admin/entrar as almoxarifado@pibls.test with the password given in the instructions"
-      },
-      {
-        "type": "action",
-        "description": "Navigate to /admin/almoxarifado/novo"
-      },
-      {
-        "type": "action",
-        "description": "Fill the field Nome with TS Detergente qihty"
-      },
-      {
-        "type": "action",
-        "description": "Select Copa e cozinha in the field Categoria"
-      },
-      {
-        "type": "action",
-        "description": "Choose the radio option Material de consumo"
-      },
-      {
-        "type": "action",
-        "description": "Select Unidade in the field Unidade"
-      },
-      {
-        "type": "action",
-        "description": "Fill the field Quantidade inicial with 25"
-      },
-      {
-        "type": "action",
-        "description": "Click the button Salvar and wait up to 60 seconds for the item page"
-      },
-      {
-        "type": "assertion",
-        "description": "Verify the heading TS Detergente qihty is visible"
-      },
-      {
-        "type": "action",
-        "description": "Click the button Ajuste de contagem"
-      },
-      {
-        "type": "action",
-        "description": "In the dialog fill the field Quantidade contada with 22"
-      },
-      {
-        "type": "action",
-        "description": "Click the button Registrar"
-      },
-      {
-        "type": "assertion",
-        "description": "Verify the message Explique o motivo do ajuste. is visible"
-      },
-      {
-        "type": "action",
-        "description": "Fill the field Observação with Inventário"
-      },
-      {
-        "type": "action",
-        "description": "Click the button Registrar and wait up to 60 seconds"
-      },
-      {
-        "type": "assertion",
-        "description": "Verify the dialog is closed and the quantity 22 unidades is visible on the page"
+        "description": "Verify a line starting with Última alteração por Teste Almoxarifado is visible"
       }
     ]
   }

@@ -12,7 +12,7 @@ docker compose exec app php artisan migrate            # cria inventory_items, i
 docker compose exec app php artisan db:seed --class=LocalDevelopmentSeeder
 ```
 
-- O seeder local ganha o usuário `almoxarifado@pibls.test` (papel `ALMOXARIFADO`, senha de `TEST_USERS_PASSWORD`) e um usuário só de consulta, `consulta-estoque@pibls.test` (só `estoque.read`), além de uns 15 itens de exemplo (papel A4, copo plástico, detergente, cadeira, sofá…) com algumas movimentações.
+- O seeder local ganha os usuários `almoxarifado@pibls.test` e `almoxarifado2@pibls.test` (papel `ALMOXARIFADO`, senha de `TEST_USERS_PASSWORD`; o segundo serve ao roteiro 6) e um usuário só de consulta, `consulta-estoque@pibls.test` (só `estoque.read`), além de uns 15 itens de exemplo (papel A4, copo plástico, detergente, cadeira, sofá…) com algumas movimentações.
 - Conferir o catálogo: `SELECT * FROM permissions WHERE `key` LIKE 'estoque.%';` → 2 linhas; `SELECT * FROM role_templates WHERE role_code = 'ALMOXARIFADO';` → 2 linhas.
 
 ## 2. Frontend

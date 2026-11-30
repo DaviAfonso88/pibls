@@ -1,4 +1,4 @@
-import { keepPreviousData, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { api } from "~/shared/http/client";
 import {
   array,
@@ -9,6 +9,7 @@ import {
   oneOf,
   schema,
   string,
+  type Parser,
 } from "~/shared/http/parsers";
 import { STALE_TIME } from "~/shared/lib/query-client";
 import {
@@ -207,6 +208,48 @@ export async function setInventoryItemActive(id: number, active: boolean): Promi
 
 /* ---- movimentações ---- */
 
+/** Um valor que um campo do item tinha ou passou a ter, cru (a tela traduz os códigos). */
+export type FieldValue = string | number | null;
+
+export const HISTORY_FIELDS = [
+  "name",
+  "category",
+  "kind",
+  "unit",
+  "location",
+  "minimum_quantity",
+  "conservation_state",
+  "notes",
+] as const;
+export type HistoryField = (typeof HISTORY_FIELDS)[number];
+
+const fieldValue: Parser<FieldValue> = (value, path) =>
+  typeof value === "number" ? number(value, path) : (nullish(string)(value, path) ?? null);
+
+const fieldChange = object({ before: fieldValue, after: fieldValue });
+
+export type FieldChanges = Partial<Record<HistoryField, ReturnType<typeof fieldChange>>>;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const record: Parser<Record<string, unknown>> = (value, path = "") => {
+  if (!isRecord(value)) throw new Error(`${path || "valor"}: esperado objeto`);
+  return value;
+};
+
+/** `{campo: {before, after}}`, só com os campos que mudaram; campo desconhecido é ignorado. */
+const fieldChanges: Parser<FieldChanges> = (value, path = "") => {
+  const source = record(value, path);
+  const result: FieldChanges = {};
+  for (const field of HISTORY_FIELDS) {
+    if (source[field] !== undefined) {
+      result[field] = fieldChange(source[field], `${path}.${field}`);
+    }
+  }
+  return result;
+};
+
 const historyEntry = object({
   id: number,
   kind: oneOf(INVENTORY_HISTORY_KINDS),
@@ -214,6 +257,7 @@ const historyEntry = object({
   balance_before: nullish(number),
   balance_after: nullish(number),
   note: nullish(string),
+  changes: nullish(fieldChanges),
   actor: author,
   created_at: string,
 });
@@ -235,4 +279,32 @@ export async function recordMovement(
 ): Promise<{ entry: InventoryHistoryEntry; item: InventoryItem }> {
   return movementEnvelope.parse(await api.post<unknown>(`${ITEMS_PATH}/${id}/movements`, input))
     .data;
+}
+
+/* ---- histórico ---- */
+
+const historyPage = schema(
+  object({
+    data: array(historyEntry),
+    meta: object({ page: number, per_page: number, total: number, last_page: number }),
+  }),
+);
+
+export const inventoryHistoryKey = (id: number) => ["inventory", "history", id] as const;
+
+/** O histórico do item, da ocorrência mais recente para a mais antiga, uma página por vez ("Ver anteriores"). */
+export function inventoryHistoryQuery(id: number) {
+  return infiniteQueryOptions({
+    queryKey: inventoryHistoryKey(id),
+    queryFn: async ({ pageParam, signal }) =>
+      historyPage.parse(
+        await api.get<unknown>(`${ITEMS_PATH}/${id}/history`, {
+          signal,
+          query: { page: pageParam > 1 ? pageParam : undefined },
+        }),
+      ),
+    initialPageParam: 1,
+    getNextPageParam: ({ meta }) => (meta.page < meta.last_page ? meta.page + 1 : undefined),
+    staleTime: STALE_TIME.admin,
+  });
 }

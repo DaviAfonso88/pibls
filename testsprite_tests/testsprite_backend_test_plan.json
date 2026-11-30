@@ -1,17 +1,17 @@
 [
   {
     "id": "TC001",
-    "title": "entry and withdrawal change the balance and record who did it",
-    "description": "Sign in as almoxarifado@pibls.test. Create an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 10}. POST movements {type:ENTRADA, quantity:5} expecting 201, data.entry.balance_before 10, data.entry.balance_after 15, data.item.quantity 15 and data.item.version 1. Then POST {type:SAIDA, quantity:3, note:'Culto de domingo'} expecting 201, data.entry.quantity_delta -3, data.item.quantity 12 and data.entry.actor.name present."
+    "title": "history records two authors newest first",
+    "description": "Sign in as almoxarifado@pibls.test. Create an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, location: Cantina, initial_quantity: 8}. In a separate session sign in as almoxarifado2@pibls.test, PATCH the item {version:1, location:'Deposito'} expecting 200 and POST movements {type:SAIDA, quantity:3} expecting 201. GET the history: data kinds must be exactly SAIDA, ALTERACAO, SALDO_INICIAL, CADASTRO in this order; data[0].actor.name and data[1].actor.name are 'Teste Almoxarifado Dois'; data[3].actor.name is 'Teste Almoxarifado'; data[0].balance_before 8 and balance_after 5; data[1].changes.location.before 'Cantina' and after 'Deposito'; meta.total 4."
   },
   {
     "id": "TC002",
-    "title": "insufficient stock and adjustment rules",
-    "description": "Sign in as almoxarifado@pibls.test. Create an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 4}. POST {type:SAIDA, quantity:100} must answer 409 error.code INSUFFICIENT_STOCK. POST {type:AJUSTE, counted_quantity:4, note:'Inventario'} must answer 409 error.code NOTHING_TO_ADJUST. POST {type:AJUSTE, counted_quantity:2} without note must answer 422. POST {type:AJUSTE, counted_quantity:2, note:'Inventario'} must answer 201 with data.entry.quantity_delta -2 and data.item.quantity 2."
+    "title": "simultaneous edit is refused with EDIT_CONFLICT",
+    "description": "Sign in as almoxarifado@pibls.test. Create an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, location: Cantina, initial_quantity: 1}. PATCH {version:1, location:'Primeiro'} expecting 200 and data.version 2. PATCH again {version:1, location:'Segundo'} expecting 409 with error.code EDIT_CONFLICT. GET the item and expect location 'Primeiro'."
   },
   {
     "id": "TC003",
-    "title": "user without storeroom permission cannot move stock",
-    "description": "Sign in as almoxarifado@pibls.test and create an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 1}, keeping its id. In a new separate session sign in as pastoral@pibls.test and POST /api/admin/inventory/items/{id}/movements {type:ENTRADA, quantity:1}: must answer 403."
+    "title": "history cannot be changed or deleted and is hidden without permission",
+    "description": "Sign in as almoxarifado@pibls.test. Create an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, location: Cantina, initial_quantity: 1}. DELETE /api/admin/inventory/items/{id} and DELETE /api/admin/inventory/items/{id}/history/{entryId} must answer 404 or 405, and the history keeps the same entries. In a separate session sign in as pastoral@pibls.test: GET the history must answer 403."
   }
 ]

@@ -150,17 +150,17 @@ description: "Lista de tarefas do controle de estoque do almoxarifado (spec 002)
 
 ### Tests for User Story 3
 
-- [ ] T062 [P] [US3] Testes de `GET /api/admin/inventory/items/{id}/history` em `backend/tests/Feature/Inventory/ItemHistoryTest.php`: ordem do mais recente para o mais antigo, 25 por página com `meta`; os 8 tipos com os campos certos; `changes` da `ALTERACAO`; autor desativado com `is_active = false`; 404; e `it('BR-098 não existe rota para alterar ou excluir ocorrência nem item')` (`PATCH`/`DELETE` em `history/{id}` e `DELETE` em `items/{id}` → 404 ou 405, nada muda)
-- [ ] T063 [US3] Acrescentar `GET items/{item}/history` (`['estoque.read', 'estoque.write']`) em `backend/tests/Feature/Access/admin-routes.php`
-- [ ] T064 [P] [US3] Vitest em `frontend/app/features/inventory/__tests__/item-history.test.tsx` (rótulo por tipo; quantidade com sinal e unidade; "de 30 para 25"; alteração com os rótulos pt-BR dos enums, ex.: "Local: 'Cantina' → 'Almoxarifado'"; "(inativo)"; "Ver anteriores") e `frontend/app/features/inventory/__tests__/item-detail.test.tsx` ("Cadastrado por {nome} em {data, hora}" e "Última alteração por…" em `America/Sao_Paulo`)
-- [ ] T065 [P] [US3] E2E em `e2e/specs/inventory.spec.ts` (bloco US3): dois usuários do almoxarifado; autores corretos no histórico; nenhum botão de editar ou apagar ocorrência
+- [X] T062 [P] [US3] Testes de `GET /api/admin/inventory/items/{id}/history` em `backend/tests/Feature/Inventory/ItemHistoryTest.php`: ordem do mais recente para o mais antigo, 25 por página com `meta`; os 8 tipos com os campos certos; `changes` da `ALTERACAO`; autor desativado com `is_active = false`; 404; e `it('BR-098 não existe rota para alterar ou excluir ocorrência nem item')` (`PATCH`/`DELETE` em `history/{id}` e `DELETE` em `items/{id}` → 404 ou 405, nada muda)
+- [X] T063 [US3] Acrescentar `GET items/{item}/history` (`['estoque.read', 'estoque.write']`) em `backend/tests/Feature/Access/admin-routes.php`
+- [X] T064 [P] [US3] Vitest em `frontend/app/features/inventory/__tests__/item-history.test.tsx` (rótulo por tipo; quantidade com sinal e unidade; "de 30 para 25"; alteração com os rótulos pt-BR dos enums, ex.: "Local: 'Cantina' → 'Almoxarifado'"; "(inativo)"; "Ver anteriores") e `frontend/app/features/inventory/__tests__/item-detail.test.tsx` ("Cadastrado por {nome} em {data, hora}" e "Última alteração por…" em `America/Sao_Paulo`)
+- [X] T065 [P] [US3] E2E em `e2e/specs/inventory.spec.ts` (bloco US3): dois usuários do almoxarifado; autores corretos no histórico; nenhum botão de editar ou apagar ocorrência
 
 ### Implementation for User Story 3
 
-- [ ] T066 [US3] `backend/app/Modules/Inventory/Actions/ListItemHistory.php` (por `item_id`, `ORDER BY id DESC`, autor carregado junto), o método `history` em `backend/app/Modules/Inventory/Http/Controllers/AdminInventoryItemsController.php` e a rota `admin.inventory.items.history` em `backend/app/Modules/Inventory/routes.php`; exportar o OpenAPI e regenerar `frontend/app/shared/api-types.ts`
-- [ ] T067 [US3] `frontend/app/features/inventory/components/item-history.tsx` (query `['inventory','history',id]`, 25 por vez com "Ver anteriores", `admin-screens.md` §3) e as linhas de autoria em `frontend/app/features/inventory/components/item-detail.tsx`; skill `web-design-guidelines` antes e na revisão
-- [ ] T068 [US3] Rodar os portões e o roteiro 6 e 7 de `quickstart.md`
-- [ ] T069 [US3] TestSprite da fase: casos de histórico com dois autores e de edição simultânea (`EDIT_CONFLICT`); execução com `testIds` limitados; conferência no dashboard
+- [X] T066 [US3] `backend/app/Modules/Inventory/Actions/ListItemHistory.php` (por `item_id`, `ORDER BY id DESC`, autor carregado junto), o método `history` em `backend/app/Modules/Inventory/Http/Controllers/AdminInventoryItemsController.php` e a rota `admin.inventory.items.history` em `backend/app/Modules/Inventory/routes.php`; exportar o OpenAPI e regenerar `frontend/app/shared/api-types.ts`
+- [X] T067 [US3] `frontend/app/features/inventory/components/item-history.tsx` (query `['inventory','history',id]`, 25 por vez com "Ver anteriores", `admin-screens.md` §3) e as linhas de autoria em `frontend/app/features/inventory/components/item-detail.tsx`; skill `web-design-guidelines` antes e na revisão
+- [X] T068 [US3] Rodar os portões e o roteiro 6 e 7 de `quickstart.md`
+- [X] T069 [US3] TestSprite da fase: casos de histórico com dois autores e de edição simultânea (`EDIT_CONFLICT`); execução com `testIds` limitados; conferência no dashboard
 
 **Checkpoint**: as três histórias P1 estão completas — cadastro, movimentação e histórico. É o mínimo para usar em produção.
 

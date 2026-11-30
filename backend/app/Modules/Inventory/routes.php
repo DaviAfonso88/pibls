@@ -16,6 +16,7 @@ Route::middleware(PanelMiddleware::STACK)->prefix('admin/inventory/items')->grou
     Route::get('/', [AdminInventoryItemsController::class, 'index'])->name('admin.inventory.items.index');
     Route::post('/', [AdminInventoryItemsController::class, 'store'])->middleware('can:estoque.write')->name('admin.inventory.items.store');
     Route::get('{item}', [AdminInventoryItemsController::class, 'show'])->whereNumber('item')->name('admin.inventory.items.show');
+    Route::get('{item}/history', [AdminInventoryItemsController::class, 'history'])->whereNumber('item')->name('admin.inventory.items.history');
 
     Route::middleware('can:estoque.write')->whereNumber('item')->group(function () {
         Route::patch('{item}', [AdminInventoryItemsController::class, 'update'])->name('admin.inventory.items.update');

@@ -63,3 +63,42 @@ export function listEnvelope(
     },
   };
 }
+
+export interface HistoryEntryFixture {
+  id: number;
+  kind: string;
+  quantity_delta: number | null;
+  balance_before: number | null;
+  balance_after: number | null;
+  note: string | null;
+  changes: Record<string, { before: unknown; after: unknown }> | null;
+  actor: { id: number; name: string; is_active: boolean };
+  created_at: string;
+}
+
+export function historyEntryFixture(
+  overrides: Partial<HistoryEntryFixture> = {},
+): HistoryEntryFixture {
+  return {
+    id: 1,
+    kind: "CADASTRO",
+    quantity_delta: null,
+    balance_before: null,
+    balance_after: null,
+    note: null,
+    changes: null,
+    actor: AUTHOR,
+    created_at: "2026-11-20T13:00:00Z",
+    ...overrides,
+  };
+}
+
+export function historyEnvelope(
+  entries: HistoryEntryFixture[],
+  meta: Partial<{ page: number; total: number; last_page: number }> = {},
+) {
+  return {
+    data: entries,
+    meta: { page: 1, per_page: 25, total: entries.length, last_page: 1, ...meta },
+  };
+}

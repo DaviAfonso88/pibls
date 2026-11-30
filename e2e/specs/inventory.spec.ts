@@ -195,3 +195,67 @@ test.describe("Almoxarifado: entradas, saídas e ajustes @inventory-us2", () => 
     await expect(balance("22 unidades")).toBeVisible();
   });
 });
+
+test.describe("Almoxarifado: quem cadastrou, alterou e movimentou @inventory-us3", () => {
+  const TOWELS = `Toalha de mesa ${RUN}`;
+
+  test("o histórico guarda o autor de cada ocorrência e a edição simultânea é avisada", async ({
+    page,
+    browser,
+  }) => {
+    await signIn(page, "almoxarifado@pibls.test");
+    await fillNewItem(page, TOWELS, 8);
+    await expect(page.getByRole("heading", { level: 1, name: TOWELS })).toBeVisible();
+    const itemPath = new URL(page.url()).pathname;
+
+    // A primeira pessoa deixa a edição aberta
+    await page.getByRole("link", { name: "Editar" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: `Editar ${TOWELS}` })).toBeVisible();
+
+    // A segunda, no navegador dela, muda o local e registra uma saída
+    const context = await browser.newContext();
+    const other = await context.newPage();
+    await signIn(other, "almoxarifado2@pibls.test");
+    await other.goto(`${itemPath}/editar`);
+    await other.getByLabel(/^Local/).fill("Salão social");
+    await other.getByRole("button", { name: "Salvar" }).click();
+    await expect(other.getByText("Item atualizado.")).toBeVisible();
+    await other.getByRole("button", { name: "Saída", exact: true }).click();
+    await other.getByRole("dialog").getByLabel("Quantidade", { exact: true }).fill("3");
+    await other.getByRole("dialog").getByRole("button", { name: "Registrar" }).click();
+    await expect(other.getByText("Saída registrada. Saldo: 5 unidades.")).toBeVisible();
+    await context.close();
+
+    // A primeira salva por cima: é avisada e nada é sobrescrito (BR-097)
+    await page.getByLabel(/^Local/).fill("Cantina");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(
+      page.getByText("Este item foi alterado por outra pessoa enquanto você editava."),
+    ).toBeVisible();
+    await expect(page.getByLabel(/^Local/)).toHaveValue("Cantina");
+
+    await page.goto(itemPath);
+    await expect(page.getByText(/^Cadastrado por Teste Almoxarifado em /)).toBeVisible();
+    await expect(page.getByText(/^Última alteração por Teste Almoxarifado Dois em /)).toBeVisible();
+
+    const history = page.getByRole("region", { name: "Histórico" });
+    const entries = history.getByRole("listitem");
+    await expect(entries).toHaveCount(4);
+    await expect(entries.nth(0)).toContainText("Saída");
+    await expect(entries.nth(0)).toContainText("−3 unidades");
+    await expect(entries.nth(0)).toContainText("de 8 para 5");
+    await expect(entries.nth(0)).toContainText("por Teste Almoxarifado Dois");
+    await expect(entries.nth(1)).toContainText(
+      "Alterou Local: “Despensa da cozinha” → “Salão social”",
+    );
+    await expect(entries.nth(1)).toContainText("por Teste Almoxarifado Dois");
+    await expect(entries.nth(2)).toContainText("Saldo inicial");
+    await expect(entries.nth(3)).toContainText("Cadastrou o item");
+    await expect(entries.nth(3)).not.toContainText("Dois");
+
+    // Nenhuma ocorrência se altera ou se apaga (BR-098)
+    await expect(history.getByRole("button")).toHaveCount(0);
+    await expect(history.getByRole("link")).toHaveCount(0);
+    await checkAccessibility(page);
+  });
+});

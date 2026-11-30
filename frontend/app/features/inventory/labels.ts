@@ -1,4 +1,5 @@
 import { formatInteger } from "~/shared/format";
+import { inventoryMessages } from "./messages";
 
 /**
  * Os enums do almoxarifado (data-model.md → Enums) e os nomes que a equipe lê. Os mesmos valores estão nos enums PHP de
@@ -96,6 +97,16 @@ export function formatDelta(delta: number): string {
   const sign = delta > 0 ? "+" : delta < 0 ? "−" : "";
   return `${sign}${formatInteger(Math.abs(delta))}`;
 }
+
+/** A quantidade de uma movimentação com o sinal e a unidade: "+5 pacotes", "−1 pacote". */
+export function formatSignedQuantity(delta: number, unit: InventoryUnit): string {
+  const sign = delta > 0 ? "+" : delta < 0 ? "−" : "";
+  return `${sign}${formatQuantity(Math.abs(delta), unit)}`;
+}
+
+/** Quem fez; conta desativada continua aparecendo, marcada com "(inativo)". */
+export const authorName = (author: { name: string; is_active: boolean }): string =>
+  author.is_active ? author.name : `${author.name} ${inventoryMessages.badges.inactiveUser}`;
 
 export const CONSERVATION_STATES = ["NOVO", "BOM", "REGULAR", "RUIM"] as const;
 export type ConservationState = (typeof CONSERVATION_STATES)[number];

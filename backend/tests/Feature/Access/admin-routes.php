@@ -252,4 +252,9 @@ return [
         'permissions' => ['estoque.write'], 'body' => ['type' => 'ENTRADA', 'quantity' => 1],
         'make' => fn () => '/api/admin/inventory/items/'.InventoryItem::factory()->create()->getKey().'/movements',
     ],
+    [
+        'method' => 'GET', 'uri' => '', 'route' => 'api/admin/inventory/items/{item}/history', 'guard' => 'controller',
+        'permissions' => ['estoque.read', 'estoque.write'],
+        'make' => fn () => '/api/admin/inventory/items/'.InventoryItem::factory()->create()->getKey().'/history',
+    ],
 ];

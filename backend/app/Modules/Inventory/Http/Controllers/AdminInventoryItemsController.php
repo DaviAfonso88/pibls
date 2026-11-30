@@ -8,11 +8,14 @@ use App\Modules\Access\Models\User;
 use App\Modules\Inventory\Actions\CreateInventoryItem;
 use App\Modules\Inventory\Actions\DeactivateInventoryItem;
 use App\Modules\Inventory\Actions\ListInventoryItems;
+use App\Modules\Inventory\Actions\ListItemHistory;
 use App\Modules\Inventory\Actions\ReactivateInventoryItem;
 use App\Modules\Inventory\Actions\UpdateInventoryItem;
 use App\Modules\Inventory\Http\Requests\ListInventoryItemsRequest;
+use App\Modules\Inventory\Http\Requests\ListItemHistoryRequest;
 use App\Modules\Inventory\Http\Requests\StoreInventoryItemRequest;
 use App\Modules\Inventory\Http\Requests\UpdateInventoryItemRequest;
+use App\Modules\Inventory\Http\Resources\InventoryHistoryEntryResource;
 use App\Modules\Inventory\Http\Resources\InventoryItemDetailResource;
 use App\Modules\Inventory\Http\Resources\InventoryItemListResource;
 use App\Modules\Inventory\Models\InventoryItem;
@@ -49,6 +52,21 @@ final class AdminInventoryItemsController
         Gate::authorize('view', $item);
 
         return $this->respond($item);
+    }
+
+    /** `GET /api/admin/inventory/items/{id}/history` (BR-098). */
+    public function history(ListItemHistoryRequest $request, InventoryItem $item, ListItemHistory $list): JsonResponse
+    {
+        $entries = $list(
+            $item,
+            $request->integer('page', 1),
+            $request->integer('per_page', ListItemHistory::DEFAULT_PER_PAGE),
+        );
+
+        return response()->json([
+            'data' => InventoryHistoryEntryResource::collection($entries->items())->resolve($request),
+            'meta' => PageMeta::of($entries),
+        ]);
     }
 
     /** `POST /api/admin/inventory/items` (BR-090, BR-091, BR-100). */

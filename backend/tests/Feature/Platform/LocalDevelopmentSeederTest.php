@@ -20,8 +20,8 @@ beforeEach(function () {
 it('cria um usuário por papel de referência com as permissões do papel', function () {
     seed(LocalDevelopmentSeeder::class);
 
-    // Um por papel e o que só consulta o estoque
-    expect(User::query()->where('email', 'like', '%@pibls.test')->count())->toBe(9);
+    // Um por papel, a segunda pessoa do almoxarifado e a que só consulta o estoque
+    expect(User::query()->where('email', 'like', '%@pibls.test')->count())->toBe(10);
 
     // `TESTE` é rótulo de permissão avulsa, não papel de referência
     $perRole = DB::table('user_permissions')->where('role_code', '!=', 'TESTE')
@@ -50,7 +50,8 @@ it('cria o usuário que só consulta o estoque, sem o papel inteiro', function (
 
     expect($keys($reader))->toBe(['estoque.read'])
         ->and(Hash::check('senha-de-teste-123', $reader->password))->toBeTrue()
-        ->and($keys($keeper))->toBe(['estoque.read', 'estoque.write']);
+        ->and($keys($keeper))->toBe(['estoque.read', 'estoque.write'])
+        ->and($keys(User::query()->where('email', 'almoxarifado2@pibls.test')->firstOrFail()))->toBe($keys($keeper));
 });
 
 it('cria também o usuário só dos testes de redefinição de senha, fora do domínio dos usuários de papel', function () {
@@ -82,7 +83,7 @@ it('popula dados falsos e não duplica ao rodar de novo', function () {
         ->and($leads)->toBeGreaterThan(0)
         ->and(Bulletin::query()->count())->toBe($bulletins)
         ->and(Lead::query()->count())->toBe($leads)
-        ->and(User::query()->where('email', 'like', '%@pibls.test')->count())->toBe(9);
+        ->and(User::query()->where('email', 'like', '%@pibls.test')->count())->toBe(10);
 });
 
 it('BR-091 popula o almoxarifado como o painel faria, uma vez só', function () {

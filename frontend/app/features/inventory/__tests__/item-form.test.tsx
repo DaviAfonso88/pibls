@@ -6,7 +6,7 @@ import { expectNoA11yViolations } from "../../../../test/axe";
 import { mockAdminDefaults, mockMe, renderAdmin, userFixture } from "../../../../test/admin";
 import { resetQueryCache, useSnapshots } from "../../../../test/fixtures";
 import { server } from "../../../../test/server";
-import { itemFixture, listEnvelope, type ItemFixture } from "./fixtures";
+import { historyEnvelope, itemFixture, listEnvelope, type ItemFixture } from "./fixtures";
 
 /* O formulário do item e o detalhe (spec 002, US1; contracts/admin-screens.md §2 e §3). */
 
@@ -29,6 +29,9 @@ beforeEach(() => {
   server.use(
     http.get("*/sanctum/csrf-cookie", () => new HttpResponse(null, { status: 204 })),
     http.get("*/api/admin/inventory/items", () => HttpResponse.json(listEnvelope([stored]))),
+    http.get("*/api/admin/inventory/items/:id/history", () =>
+      HttpResponse.json(historyEnvelope([])),
+    ),
     http.get("*/api/admin/inventory/items/:id", ({ params }) =>
       Number(params.id) === stored.id
         ? HttpResponse.json({ data: stored })

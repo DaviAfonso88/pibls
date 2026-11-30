@@ -6,7 +6,7 @@ import { expectNoA11yViolations } from "../../../../test/axe";
 import { mockAdminDefaults, mockMe, renderAdmin, userFixture } from "../../../../test/admin";
 import { resetQueryCache, useSnapshots } from "../../../../test/fixtures";
 import { server } from "../../../../test/server";
-import { itemFixture, listEnvelope, type ItemFixture } from "./fixtures";
+import { historyEnvelope, itemFixture, listEnvelope, type ItemFixture } from "./fixtures";
 
 /* O diálogo de entrada, saída e ajuste (spec 002, US2; contracts/admin-screens.md §4). */
 
@@ -24,6 +24,9 @@ beforeEach(() => {
   server.use(
     http.get("*/sanctum/csrf-cookie", () => new HttpResponse(null, { status: 204 })),
     http.get("*/api/admin/inventory/items", () => HttpResponse.json(listEnvelope([stored]))),
+    http.get("*/api/admin/inventory/items/:id/history", () =>
+      HttpResponse.json(historyEnvelope([])),
+    ),
     http.get("*/api/admin/inventory/items/:id", () => HttpResponse.json({ data: stored })),
   );
 });

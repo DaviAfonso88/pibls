@@ -137,7 +137,8 @@ export const inventoryMessages = {
     created: "Cadastrou o item",
     balance: (before: string, after: string): string => `de ${before} para ${after}`,
     changed: (field: string, before: string, after: string): string =>
-      `Alterou ${field}: “${before}” → “${after}”`,
+      `Alterou ${field}: ${before} → ${after}`,
+    quoted: (value: string): string => `“${value}”`,
     emptyValue: "vazio",
     by: (name: string, when: string): string => `por ${name} · ${when}`,
     older: "Ver anteriores",

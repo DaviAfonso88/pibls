@@ -23,6 +23,7 @@ import { Textarea } from "~/shared/ui/textarea";
 import {
   NO_FILTERS,
   createInventoryItem,
+  inventoryHistoryKey,
   inventoryItemKey,
   inventoryItemQuery,
   inventoryItemsQuery,
@@ -97,7 +98,10 @@ export function ItemForm({ item }: { item: InventoryItem | null }) {
         : updateInventoryItem(base.id, { ...toItemInput(data), version: base.version }),
     onSuccess: async (saved) => {
       queryClient.setQueryData(inventoryItemKey(saved.id), saved);
-      await queryClient.invalidateQueries({ queryKey: ["inventory", "items"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["inventory", "items"] }),
+        queryClient.invalidateQueries({ queryKey: inventoryHistoryKey(saved.id) }),
+      ]);
       toast.success(base === null ? text.created : text.updated);
       await navigate(`/admin/almoxarifado/${saved.id}`);
     },

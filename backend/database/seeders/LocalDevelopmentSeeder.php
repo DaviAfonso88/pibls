@@ -52,6 +52,13 @@ class LocalDevelopmentSeeder extends Seeder
         'role' => 'ORACAO',
     ];
 
+    /** Segunda pessoa do almoxarifado: o histórico precisa de dois autores (spec 002, US3). */
+    private const SECOND_STOREKEEPER = [
+        'email' => 'almoxarifado2@pibls.test',
+        'name' => 'Teste Almoxarifado Dois',
+        'role' => 'ALMOXARIFADO',
+    ];
+
     /** Quem só consulta o estoque: uma permissão do papel, sem o papel inteiro (ADR-029; `role_code` é só rótulo). */
     private const INVENTORY_READER = [
         'email' => 'consulta-estoque@pibls.test',
@@ -109,7 +116,9 @@ class LocalDevelopmentSeeder extends Seeder
         foreach (self::ROLE_USERS as $roleCode => $attributes) {
             $accounts[] = [$roleCode, $attributes['email'], $attributes['name']];
         }
-        $accounts[] = [self::PASSWORD_RESET_USER['role'], self::PASSWORD_RESET_USER['email'], self::PASSWORD_RESET_USER['name']];
+        foreach ([self::PASSWORD_RESET_USER, self::SECOND_STOREKEEPER] as $extra) {
+            $accounts[] = [$extra['role'], $extra['email'], $extra['name']];
+        }
 
         foreach ($accounts as [$roleCode, $email, $name]) {
             // Só o líder de ministério usa permissões `.own`, que exigem ministério vinculado (BR-075)

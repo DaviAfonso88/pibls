@@ -13,14 +13,22 @@ import { LoadingBlock } from "~/shared/ui/loading-block";
 import { Spinner } from "~/shared/ui/spinner";
 import { StatusBadge } from "~/shared/ui/status-badge";
 import {
+  inventoryHistoryKey,
   inventoryItemKey,
   inventoryItemQuery,
   setInventoryItemActive,
   type InventoryItem,
 } from "../api";
-import { categoryLabels, conservationLabels, formatQuantity, itemKindLabels } from "../labels";
+import {
+  authorName,
+  categoryLabels,
+  conservationLabels,
+  formatQuantity,
+  itemKindLabels,
+} from "../labels";
 import { inventoryMessages } from "../messages";
 import type { MovementType } from "../schemas";
+import { ItemHistory } from "./item-history";
 import { ItemLoadError, ItemNotFound } from "./item-load";
 import { MovementDialog } from "./movement-dialog";
 
@@ -28,9 +36,6 @@ const { detail: text, badges } = inventoryMessages;
 
 const errorMessage = (error: unknown): string =>
   isApiError(error) ? error.message : messages.errors.generic;
-
-const authorName = (author: InventoryItem["created_by"]): string =>
-  author.is_active ? author.name : `${author.name} ${badges.inactiveUser}`;
 
 /** Desativar (só com saldo zero, BR-096, com confirmação) ou reativar (BR-095). */
 function ActivationAction({ item }: { item: InventoryItem }) {
@@ -43,7 +48,10 @@ function ActivationAction({ item }: { item: InventoryItem }) {
     onSuccess: async (saved) => {
       queryClient.setQueryData(inventoryItemKey(saved.id), saved);
       toast.success(saved.is_active ? text.reactivated : text.deactivated);
-      await queryClient.invalidateQueries({ queryKey: ["inventory", "items"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["inventory", "items"] }),
+        queryClient.invalidateQueries({ queryKey: inventoryHistoryKey(saved.id) }),
+      ]);
     },
   });
 
@@ -257,6 +265,8 @@ export function ItemDetail({ id, canWrite }: { id: number; canWrite: boolean }) 
           {text.updatedBy(authorName(item.updated_by), formatDateTime(item.updated_at))}
         </p>
       </div>
+
+      <ItemHistory item={item} />
     </div>
   );
 }
