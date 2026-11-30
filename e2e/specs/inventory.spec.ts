@@ -259,3 +259,48 @@ test.describe("Almoxarifado: quem cadastrou, alterou e movimentou @inventory-us3
     await checkAccessibility(page);
   });
 });
+
+test.describe("Almoxarifado: quem só consulta @inventory-us4", () => {
+  test("vê a lista, o item e o histórico, e não altera nada", async ({ page }) => {
+    await signIn(page, "consulta-estoque@pibls.test");
+    await page
+      .getByRole("navigation", { name: "Painel" })
+      .getByRole("link", { name: "Almoxarifado" })
+      .click();
+    await expect(itemsTable(page)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Novo item" })).toHaveCount(0);
+    await checkAccessibility(page);
+
+    await page.goto("/admin/almoxarifado?busca=Papel A4");
+    await itemsTable(page).getByRole("link", { name: "Papel A4", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Papel A4" })).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Histórico" }).getByRole("listitem").first(),
+    ).toBeVisible();
+    for (const name of ["Entrada", "Saída", "Ajuste de contagem", "Desativar", "Reativar"]) {
+      await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
+    }
+    await expect(page.getByRole("link", { name: "Editar" })).toHaveCount(0);
+    await checkAccessibility(page);
+    const itemId = new URL(page.url()).pathname.split("/").pop() ?? "";
+
+    for (const path of ["/admin/almoxarifado/novo", `/admin/almoxarifado/${itemId}/editar`]) {
+      await page.goto(path);
+      await expect(
+        page.getByRole("heading", { name: "Você não tem acesso a esta área" }),
+      ).toBeVisible();
+    }
+
+    // Um envio feito à mão, com o token da própria sessão, também é recusado (BR-076)
+    const token = (await page.context().cookies()).find((cookie) => cookie.name === "XSRF-TOKEN");
+    const refused = await page.request.post(`/api/admin/inventory/items/${itemId}/movements`, {
+      data: { type: "ENTRADA", quantity: 1 },
+      headers: {
+        "X-XSRF-TOKEN": decodeURIComponent(token?.value ?? ""),
+        Accept: "application/json",
+        Origin: new URL(page.url()).origin,
+      },
+    });
+    expect(refused.status()).toBe(403);
+  });
+});

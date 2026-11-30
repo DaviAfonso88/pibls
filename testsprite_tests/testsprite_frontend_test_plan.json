@@ -1,139 +1,55 @@
 [
   {
     "id": "TC001",
-    "title": "The history shows both storeroom authors",
-    "description": "One storekeeper creates an item, another changes it and withdraws stock.",
+    "title": "A read-only user browses the storeroom without write actions",
+    "description": "The read-only user opens the list and an item and sees no write action.",
     "category": "Storeroom",
     "priority": "High",
     "steps": [
       {
         "type": "action",
-        "description": "Sign in at /admin/entrar as almoxarifado@pibls.test with the password given in the instructions"
+        "description": "Sign in at /admin/entrar as consulta-estoque@pibls.test with the password given in the instructions"
       },
       {
         "type": "action",
-        "description": "Navigate to /admin/almoxarifado/novo"
-      },
-      {
-        "type": "action",
-        "description": "Fill the field Nome with TS Toalha rpk70"
-      },
-      {
-        "type": "action",
-        "description": "Select Copa e cozinha in the field Categoria"
-      },
-      {
-        "type": "action",
-        "description": "Choose the radio option Material de consumo"
-      },
-      {
-        "type": "action",
-        "description": "Select Unidade in the field Unidade"
-      },
-      {
-        "type": "action",
-        "description": "Fill the field Quantidade inicial with 8"
-      },
-      {
-        "type": "action",
-        "description": "Click the button Salvar and wait up to 60 seconds for the item page"
+        "description": "Click the menu link Almoxarifado and wait up to 60 seconds for the table"
       },
       {
         "type": "assertion",
-        "description": "Verify the heading TS Toalha rpk70 is visible"
+        "description": "Verify the table of items is visible and there is no link Novo item"
       },
       {
         "type": "action",
-        "description": "Click the button Sair in the panel menu"
-      },
-      {
-        "type": "action",
-        "description": "Sign in at /admin/entrar as almoxarifado2@pibls.test with the password given in the instructions"
-      },
-      {
-        "type": "action",
-        "description": "Navigate to /admin/almoxarifado"
-      },
-      {
-        "type": "action",
-        "description": "Search for TS Toalha rpk70 and open the item"
-      },
-      {
-        "type": "action",
-        "description": "Click the button Saída, fill Quantidade with 3, click Registrar and wait up to 60 seconds"
+        "description": "Open the item Papel A4 from the table and wait up to 60 seconds"
       },
       {
         "type": "assertion",
-        "description": "Verify the section Histórico has a card Saída showing de 8 para 5 by Teste Almoxarifado Dois"
+        "description": "Verify the section Histórico is visible with at least one entry"
       },
       {
         "type": "assertion",
-        "description": "Verify the section Histórico has a card with the text Cadastrou o item by Teste Almoxarifado"
-      },
-      {
-        "type": "assertion",
-        "description": "Verify the history cards have no edit or delete buttons"
+        "description": "Verify there is no link Editar and no button Desativar, Entrada, Saída or Ajuste de contagem"
       }
     ]
   },
   {
     "id": "TC002",
-    "title": "A data change appears in the history with before and after",
-    "description": "Edit the location of a new item and read the history.",
+    "title": "A read-only user cannot open the new item form",
+    "description": "Opening the form by its address shows the access denied screen.",
     "category": "Storeroom",
     "priority": "High",
     "steps": [
       {
         "type": "action",
-        "description": "Sign in at /admin/entrar as almoxarifado@pibls.test with the password given in the instructions"
+        "description": "Sign in at /admin/entrar as consulta-estoque@pibls.test with the password given in the instructions"
       },
       {
         "type": "action",
         "description": "Navigate to /admin/almoxarifado/novo"
       },
       {
-        "type": "action",
-        "description": "Fill the field Nome with TS Bandeja rpk70"
-      },
-      {
-        "type": "action",
-        "description": "Select Copa e cozinha in the field Categoria"
-      },
-      {
-        "type": "action",
-        "description": "Choose the radio option Material de consumo"
-      },
-      {
-        "type": "action",
-        "description": "Select Unidade in the field Unidade"
-      },
-      {
-        "type": "action",
-        "description": "Fill the field Quantidade inicial with 2"
-      },
-      {
-        "type": "action",
-        "description": "Click the button Salvar and wait up to 60 seconds for the item page"
-      },
-      {
         "type": "assertion",
-        "description": "Verify the heading TS Bandeja rpk70 is visible"
-      },
-      {
-        "type": "action",
-        "description": "Click the link Editar"
-      },
-      {
-        "type": "action",
-        "description": "Fill the field Local with Cantina and click Salvar, waiting up to 60 seconds"
-      },
-      {
-        "type": "assertion",
-        "description": "Verify the section Histórico shows Alterou Local and Cantina"
-      },
-      {
-        "type": "assertion",
-        "description": "Verify a line starting with Última alteração por Teste Almoxarifado is visible"
+        "description": "Verify the heading Você não tem acesso a esta área is visible"
       }
     ]
   }

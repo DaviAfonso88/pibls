@@ -174,17 +174,17 @@ description: "Lista de tarefas do controle de estoque do almoxarifado (spec 002)
 
 ### Tests for User Story 4
 
-- [ ] T070 [P] [US4] Testes em `backend/tests/Feature/Inventory/ReadOnlyAccessTest.php`: só com `estoque.read`, lista, item e histórico respondem 200 e toda escrita responde 403 sem mudar o banco; sem nenhuma das chaves, 403 em tudo (BR-076)
-- [ ] T071 [P] [US4] Caso em `backend/tests/Feature/Access/UserDirectoryTest.php`: um usuário do papel `ALMOXARIFADO` aparece com o papel e as permissões `estoque.read` e `estoque.write`
-- [ ] T072 [P] [US4] Vitest: `roleLabel('ALMOXARIFADO')` e `permissionAreas` ("Almoxarifado" e "Almoxarifado (só consulta)") em `frontend/app/features/access/__tests__/units.test.ts`; botões de escrita ocultos para `estoque.read` em `frontend/app/features/inventory/__tests__/read-only.test.tsx`
-- [ ] T073 [P] [US4] E2E em `e2e/specs/inventory.spec.ts` (bloco US4) com `consulta-estoque@pibls.test`: consulta sem botões de escrita e `/admin/almoxarifado/novo` com "Você não tem acesso a esta área"
+- [X] T070 [P] [US4] Testes em `backend/tests/Feature/Inventory/ReadOnlyAccessTest.php`: só com `estoque.read`, lista, item e histórico respondem 200 e toda escrita responde 403 sem mudar o banco; sem nenhuma das chaves, 403 em tudo (BR-076)
+- [X] T071 [P] [US4] Caso em `backend/tests/Feature/Access/UserDirectoryTest.php`: um usuário do papel `ALMOXARIFADO` aparece com o papel e as permissões `estoque.read` e `estoque.write`
+- [X] T072 [P] [US4] Vitest: `roleLabel('ALMOXARIFADO')` e `permissionAreas` ("Almoxarifado" e "Almoxarifado (só consulta)") em `frontend/app/features/access/__tests__/units.test.ts`; botões de escrita ocultos para `estoque.read` em `frontend/app/features/inventory/__tests__/read-only.test.tsx`
+- [X] T073 [P] [US4] E2E em `e2e/specs/inventory.spec.ts` (bloco US4) com `consulta-estoque@pibls.test`: consulta sem botões de escrita e `/admin/almoxarifado/novo` com "Você não tem acesso a esta área"
 
 ### Implementation for User Story 4
 
-- [ ] T074 [US4] `ALMOXARIFADO: "Almoxarifado"` em `ROLE_LABELS` e a área "Almoxarifado" / "Almoxarifado (só consulta)" em `permissionAreas`, em `frontend/app/features/access/permissions.ts`
-- [ ] T075 [US4] Mostrar "Novo item", "Editar", "Desativar"/"Reativar" e os botões de movimentação só com `can("estoque.write")` em `frontend/app/features/inventory/components/item-list.tsx` e `frontend/app/features/inventory/components/item-detail.tsx`
-- [ ] T076 [US4] Rodar os portões e o roteiro 9 e 10 de `quickstart.md`
-- [ ] T077 [US4] TestSprite da fase: casos de consulta sem escrita (frontend) e de 403 nas escritas (backend); execução com `testIds` limitados; conferência no dashboard
+- [X] T074 [US4] `ALMOXARIFADO: "Almoxarifado"` em `ROLE_LABELS` e a área "Almoxarifado" / "Almoxarifado (só consulta)" em `permissionAreas`, em `frontend/app/features/access/permissions.ts`
+- [X] T075 [US4] Mostrar "Novo item", "Editar", "Desativar"/"Reativar" e os botões de movimentação só com `can("estoque.write")` em `frontend/app/features/inventory/components/item-list.tsx` e `frontend/app/features/inventory/components/item-detail.tsx`
+- [X] T076 [US4] Rodar os portões e o roteiro 9 e 10 de `quickstart.md`
+- [X] T077 [US4] TestSprite da fase: casos de consulta sem escrita (frontend) e de 403 nas escritas (backend); execução com `testIds` limitados; conferência no dashboard
 
 **Checkpoint**: consulta separada de gestão; diretório de usuários atualizado.
 

@@ -30,6 +30,7 @@ describe("permissões", () => {
   it("dá nome de gente aos papéis de referência e devolve o código dos desconhecidos", () => {
     expect(roleLabel("ORACAO")).toBe("Equipe de oração");
     expect(roleLabel("LIDER_MINISTERIO")).toBe("Liderança de ministério");
+    expect(roleLabel("ALMOXARIFADO")).toBe("Almoxarifado");
     expect(roleLabel("OUTRO")).toBe("OUTRO");
   });
 
@@ -46,6 +47,13 @@ describe("permissões", () => {
     expect(permissionAreas(["eventos.write.own", "eventos.inscricoes.read.own"])).toEqual([
       "Eventos do seu ministério",
       "Inscrições do seu ministério",
+    ]);
+    expect(permissionAreas(["estoque.read", "estoque.write"])).toEqual(["Almoxarifado"]);
+    expect(permissionAreas(["estoque.write"])).toEqual(["Almoxarifado"]);
+    expect(permissionAreas(["leads.read", "estoque.read", "users.read"])).toEqual([
+      "Contatos (só consulta)",
+      "Almoxarifado (só consulta)",
+      "Lista de usuários",
     ]);
     expect(permissionAreas([])).toEqual([]);
   });

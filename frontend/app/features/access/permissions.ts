@@ -64,6 +64,7 @@ const ROLE_LABELS: Record<string, string> = {
   PASTORAL: "Pastoral",
   LIDER_MINISTERIO: "Liderança de ministério",
   ADMIN_TECNICO: "Administrador técnico",
+  ALMOXARIFADO: "Almoxarifado",
 };
 
 export function roleLabel(roleCode: string): string {
@@ -95,6 +96,9 @@ export function permissionAreas(permissions: readonly string[]): string[] {
   if (has("ministerios.write")) areas.push("Ministérios e grupos");
   if (has("settings.write")) areas.push("Configurações");
   if (has("pix.write")) areas.push("PIX");
+  if (has("estoque.read") || has("estoque.write")) {
+    areas.push(has("estoque.write") ? "Almoxarifado" : "Almoxarifado (só consulta)");
+  }
   if (has("users.read")) areas.push("Lista de usuários");
 
   return areas;

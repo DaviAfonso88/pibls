@@ -1,17 +1,12 @@
 [
   {
     "id": "TC001",
-    "title": "history records two authors newest first",
-    "description": "Sign in as almoxarifado@pibls.test. Create an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, location: Cantina, initial_quantity: 8}. In a separate session sign in as almoxarifado2@pibls.test, PATCH the item {version:1, location:'Deposito'} expecting 200 and POST movements {type:SAIDA, quantity:3} expecting 201. GET the history: data kinds must be exactly SAIDA, ALTERACAO, SALDO_INICIAL, CADASTRO in this order; data[0].actor.name and data[1].actor.name are 'Teste Almoxarifado Dois'; data[3].actor.name is 'Teste Almoxarifado'; data[0].balance_before 8 and balance_after 5; data[1].changes.location.before 'Cantina' and after 'Deposito'; meta.total 4."
+    "title": "read-only user can read the storeroom",
+    "description": "Sign in as consulta-estoque@pibls.test. GET /api/admin/inventory/items answers 200 with data. Take the first item id and GET the item and its history: both answer 200."
   },
   {
     "id": "TC002",
-    "title": "simultaneous edit is refused with EDIT_CONFLICT",
-    "description": "Sign in as almoxarifado@pibls.test. Create an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, location: Cantina, initial_quantity: 1}. PATCH {version:1, location:'Primeiro'} expecting 200 and data.version 2. PATCH again {version:1, location:'Segundo'} expecting 409 with error.code EDIT_CONFLICT. GET the item and expect location 'Primeiro'."
-  },
-  {
-    "id": "TC003",
-    "title": "history cannot be changed or deleted and is hidden without permission",
-    "description": "Sign in as almoxarifado@pibls.test. Create an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, location: Cantina, initial_quantity: 1}. DELETE /api/admin/inventory/items/{id} and DELETE /api/admin/inventory/items/{id}/history/{entryId} must answer 404 or 405, and the history keeps the same entries. In a separate session sign in as pastoral@pibls.test: GET the history must answer 403."
+    "title": "read-only user is forbidden to write",
+    "description": "Sign in as consulta-estoque@pibls.test. GET the list and take the first item id, keeping its quantity. POST /api/admin/inventory/items with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 1}, PATCH the item {version: 1, location: 'X'}, POST its movements {type: ENTRADA, quantity: 1}, POST its deactivate and its reactivate: each must answer 403 with error.code FORBIDDEN. GET the item again and expect the same quantity."
   }
 ]
