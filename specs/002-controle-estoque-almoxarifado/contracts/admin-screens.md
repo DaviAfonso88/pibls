@@ -1,0 +1,85 @@
+# Contrato de telas do painel: Almoxarifado
+
+**Feature**: `002-controle-estoque-almoxarifado` | **Date**: 2026-11-30
+
+> Telas internas da rota única do painel (`routes/admin/app.tsx`, ADR-019), cada uma num chunk lazy. Não há board no canvas para esta área (research R-09): o layout segue `AdminMinisterios` (lista + formulário), `AdminContato` (detalhe + histórico) e os componentes de `~/shared/ui`. Tokens semânticos do tema, sem hex solto. Mobile a partir de 360 px: menu em gaveta abaixo de `lg`, tabelas viram cartões abaixo de `md`.
+
+## Rotas e guards
+
+| Path | Tela | Guard (`RequirePermission`) | Botões de escrita |
+|---|---|---|---|
+| `/admin/almoxarifado` | Lista de itens | `estoque.read` ou `estoque.write` | "Novo item", "Exportar lista" (este também para quem só consulta) |
+| `/admin/almoxarifado/novo` | Formulário de item novo | `estoque.write` | — |
+| `/admin/almoxarifado/:id` | Detalhe do item + histórico | `estoque.read` ou `estoque.write` | "Entrada", "Saída", "Ajuste de contagem", "Editar", "Desativar"/"Reativar" só com `estoque.write` |
+| `/admin/almoxarifado/:id/editar` | Formulário de edição | `estoque.write` | — |
+| `/admin/almoxarifado/movimentacoes` | Movimentações de todos os itens | `estoque.read` ou `estoque.write` | — |
+
+- **Menu** (`AdminNav`): grupo "Igreja", item "Almoxarifado", ícone `PackageIcon`, `permission: SEE_INVENTORY` (`["estoque.read", "estoque.write"]`).
+- **Início do painel**: atalho "Almoxarifado" (mesma permissão) e, quando `below_minimum_count > 0`, o cartão "N itens precisam de reposição" com link para `/admin/almoxarifado?abaixo_do_minimo=1`. Com 1: "1 item precisa de reposição".
+- Os guards são só experiência; a API decide (BR-076).
+
+## 1. Lista (`/admin/almoxarifado`)
+
+- **Título** "Almoxarifado"; subtítulo "Materiais e patrimônio da igreja". Link secundário "Movimentações".
+- **Filtros** (no endereço, para voltar e compartilhar): busca `q` ("Buscar pelo nome"), Categoria, Tipo, Local (opções de `meta.locations`), Situação (Ativos · Inativos · Todos; padrão Ativos), caixa "Só abaixo do mínimo". Parâmetros na URL em pt-BR: `busca`, `categoria`, `tipo`, `local`, `situacao`, `abaixo_do_minimo`, `pagina`.
+- **Colunas** (`md`+): Nome (link para o detalhe) · Categoria · Quantidade ("30 pacotes"; singular/plural pelo rótulo da unidade) · Local · Situação. Selo "Repor" (variante de aviso) ao lado da quantidade (BR-099). Item inativo com selo "Inativo".
+- **Cartões** (< `md`): nome, quantidade em destaque, categoria e local; o cartão inteiro é o link.
+- **Estados**: carregando (skeleton), vazio sem filtro ("Nenhum item cadastrado ainda." + "Cadastrar o primeiro item" para quem gerencia), vazio com filtro ("Nenhum item encontrado com esses filtros." + "Limpar filtros"), erro (`ErrorState` com "Tentar de novo").
+- **Paginação**: 25 por página.
+- **Exportar lista**: baixa `almoxarifado-AAAAMMDD.csv` com os filtros atuais.
+
+## 2. Formulário de item (`/novo` e `/:id/editar`)
+
+| Campo | Controle | Ajuda / validação no cliente (Zod espelha o Form Request) |
+|---|---|---|
+| Nome | `Input` | 2 a 120 caracteres |
+| Categoria | `NativeSelect` | Lista fixa (data-model) |
+| Tipo | `RadioGroup` | "Material de consumo" · "Patrimônio" |
+| Unidade | `NativeSelect` | Lista fixa |
+| Quantidade inicial | `Input type=number inputmode=numeric` | **Só no cadastro**; 0 a 999.999; ajuda "Quanto existe hoje. Depois, a quantidade muda só por entrada, saída ou ajuste." |
+| Estoque mínimo | `Input` numérico | Opcional; ajuda "Quando o saldo chegar a este número, o item aparece como 'Repor'." |
+| Local | `Input` com `datalist` de `meta.locations` | Opcional; até 120 |
+| Estado de conservação | `NativeSelect` | Só aparece com Tipo = Patrimônio |
+| Observações | `Textarea` | Opcional; até 1.000 |
+
+- Na edição, a **quantidade não aparece** como campo (FR-007); o formulário mostra "Quantidade atual: 30 pacotes" como texto, e envia `version`.
+- Ao trocar a unidade de um item que já tem saldo: aviso inline "A quantidade não é convertida. Se precisar, registre um ajuste de contagem.".
+- **Erros 409**: `DUPLICATE_ITEM_NAME` no campo Nome; com `details[0].code = ITEM_INACTIVE`, link "Ver item inativo" para `/admin/almoxarifado?situacao=inativos&busca=<nome>`. `EDIT_CONFLICT`: alerta acima do botão com "Recarregar" (descarta o que foi digitado só depois da confirmação).
+- Botões "Salvar" (primário) e "Cancelar". Sucesso: toast "Item cadastrado." / "Item atualizado." e volta ao detalhe.
+- **Sem rascunho local** (`shared/drafts` proibido fora de content/events).
+
+## 3. Detalhe do item (`/:id`)
+
+- **Cabeçalho**: nome (h1), selos (categoria, tipo, "Repor", "Inativo"), **quantidade em destaque** ("25 pacotes"), mínimo, local, estado de conservação (patrimônio), observações.
+- **Autoria**: "Cadastrado por {nome} em {dd/mm/aaaa, hh:mm}" e "Última alteração por {nome} em {…}"; autor desativado com "(inativo)".
+- **Ações** (só `estoque.write`): "Entrada", "Saída", "Ajuste de contagem" (cada uma abre o diálogo de movimentação), "Editar", "Desativar" (confirmação; recusa 409 `ITEM_HAS_STOCK` mostrada no diálogo) ou "Reativar". Item inativo: botões de movimentação desabilitados com o texto "Reative o item para movimentar.".
+- **Histórico** (todos com acesso): lista do mais recente para o mais antigo, 25 por vez com "Ver anteriores". Cada linha: ícone por tipo, rótulo ("Saída", "Ajuste de contagem"…), quantidade com sinal ("−5 pacotes"), "de 30 para 25", observação, "por {nome} · {data, hora}". Alteração de dados: "Alterou Local: 'Cantina' → 'Almoxarifado'", um campo por linha, com os rótulos pt-BR dos enums. Cadastro: "Cadastrou o item".
+- Item inexistente ou sem acesso: tela "Item não encontrado" com link para a lista.
+
+## 4. Diálogo de movimentação
+
+- `Dialog` com título "Registrar entrada", "Registrar saída" ou "Ajuste de contagem"; mostra "Saldo atual: 30 pacotes".
+- Entrada/Saída: campo "Quantidade" (inteiro ≥ 1). Saída mostra "Saldo depois: 25" em tempo real e recusa no cliente acima do saldo (o servidor confere de novo).
+- Ajuste: campo "Quantidade contada" (inteiro ≥ 0); mostra a diferença ("−3 em relação ao saldo"); observação **obrigatória**.
+- Observação: `Textarea` até 500, com a orientação "Não registre dados pessoais (telefone, endereço, documento)." e exemplos no placeholder ("Ex.: Culto de domingo, Ministério Infantil, compra na papelaria").
+- Erros 409 (`INSUFFICIENT_STOCK`, `NOTHING_TO_ADJUST`, `ITEM_INACTIVE`, `STOCK_LIMIT_EXCEEDED`): alerta dentro do diálogo com a mensagem da BR; `INSUFFICIENT_STOCK` recarrega o item para atualizar o saldo exibido.
+- Sucesso: fecha, toast "Saída registrada. Saldo: 25 pacotes.", invalida item, histórico, lista e resumo.
+- Foco vai para o campo de quantidade ao abrir e volta para o botão de origem ao fechar.
+
+## 5. Movimentações (`/admin/almoxarifado/movimentacoes`)
+
+- Filtros: período (de/até, `date-picker`), tipo, item (busca), quem registrou (`meta.actors`). Na URL: `de`, `ate`, `tipo`, `item`, `autor`, `pagina`.
+- Colunas: Data e hora · Item (link) · Tipo · Quantidade (com sinal e unidade) · Saldo depois · Observação · Quem registrou. Cartões abaixo de `md`.
+- Estados: carregando, vazio ("Nenhuma movimentação neste período."), erro.
+
+## Textos fixos (em `features/inventory/messages.ts`)
+
+Todas as mensagens de BR vêm do `data-model.md` (BR-090 a BR-100), idênticas às do servidor. Rótulos dos enums no mesmo arquivo. Sem texto solto nos componentes.
+
+## Acessibilidade (verificada com axe e teclado)
+
+- Cada filtro com `label` visível; a busca com `type=search` e rótulo.
+- Selo "Repor" não depende só de cor: tem texto.
+- Quantidades com unidade por extenso para leitor de tela ("25 pacotes", não "25 pct").
+- Diálogos com `aria-labelledby`, foco preso e `Esc` para fechar; alvos de toque ≥ 44 px; foco visível de 3 px.
+- Tabela com `caption` (visualmente oculta) e cabeçalhos `th scope="col"`.

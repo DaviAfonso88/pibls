@@ -1,0 +1,644 @@
+openapi: 3.1.0
+info:
+  title: Portal PIBLS — API do almoxarifado (spec 002)
+  version: 0.1.0-design
+  description: |
+    Contrato de desenho das rotas novas do painel para o controle de estoque do almoxarifado.
+    Complementa `specs/001-novo-portal-pibls/contracts/openapi.yaml` e segue as mesmas convenções
+    (`architecture.md` → API Standards):
+
+    - Mesma origem, sessão Sanctum por cookie, `X-XSRF-TOKEN` em toda escrita.
+    - Envelope `{data, meta}`; erro `{error:{code,message,details,traceId}}`.
+    - Datas na resposta em ISO 8601 UTC; filtros de período em `AAAA-MM-DD` (dia em `America/Sao_Paulo`).
+    - O OpenAPI definitivo é gerado do código pelo Scramble (`docs/openapi.json`); divergência sem ADR é defeito.
+    - Permissões: leitura com `estoque.read` **ou** `estoque.write` (`x-permission: estoque.read|estoque.write`);
+      escrita só com `estoque.write`. Sem permissão: 403. Item inexistente: 404.
+servers:
+  - url: http://localhost:8080
+    description: Local (Docker Compose)
+tags:
+  - name: Painel — almoxarifado
+
+paths:
+  /api/admin/inventory/items:
+    get:
+      tags: [Painel — almoxarifado]
+      summary: Lista de itens com busca, filtros e paginação (FR-010, FR-021)
+      x-permission: estoque.read|estoque.write
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/Category'
+        - $ref: '#/components/parameters/Kind'
+        - $ref: '#/components/parameters/Location'
+        - $ref: '#/components/parameters/Status'
+        - $ref: '#/components/parameters/BelowMinimum'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Itens ordenados por nome
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/InventoryItemListItem' }
+                  meta:
+                    allOf:
+                      - $ref: '#/components/schemas/PageMeta'
+                      - type: object
+                        required: [locations]
+                        properties:
+                          locations:
+                            type: array
+                            description: Locais distintos já usados (para o filtro), em ordem alfabética
+                            items: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    post:
+      tags: [Painel — almoxarifado]
+      summary: Cadastra um item, com saldo inicial (FR-005, FR-006; BR-090, BR-091, BR-100)
+      x-permission: estoque.write
+      security:
+        - sessionCookie: []
+          xsrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InventoryItemCreate' }
+      responses:
+        '201':
+          description: Item criado; o histórico já tem CADASTRO e, se a quantidade inicial for > 0, SALDO_INICIAL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/InventoryItemDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: DUPLICATE_ITEM_NAME (BR-090)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/admin/inventory/items/export.csv:
+    get:
+      tags: [Painel — almoxarifado]
+      summary: Exporta a lista de itens filtrada em CSV (FR-024)
+      description: |
+        UTF-8 com BOM, separador `;`, CRLF, proteção contra CSV injection (mesmo formato da exportação de inscritos).
+        Colunas: Nome; Categoria; Tipo; Unidade; Quantidade; Estoque mínimo; Local; Estado de conservação; Situação;
+        Última movimentação (dd/mm/aaaa hh:mm, America/Sao_Paulo). Nome do arquivo: `almoxarifado-AAAAMMDD.csv`.
+        Sem paginação: todos os itens que passam nos filtros. Gera `inventory.exported` na auditoria.
+      x-permission: estoque.read|estoque.write
+      x-rate-limit: admin-export
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/Category'
+        - $ref: '#/components/parameters/Kind'
+        - $ref: '#/components/parameters/Location'
+        - $ref: '#/components/parameters/Status'
+        - $ref: '#/components/parameters/BelowMinimum'
+      responses:
+        '200':
+          description: Arquivo CSV (`Content-Disposition: attachment`)
+          content:
+            text/csv:
+              schema: { type: string }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/admin/inventory/items/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Painel — almoxarifado]
+      summary: Dados do item, com autoria (FR-019)
+      x-permission: estoque.read|estoque.write
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Item
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/InventoryItemDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Painel — almoxarifado]
+      summary: Altera os dados do item (não a quantidade) (FR-007, FR-008; BR-090, BR-097, BR-100)
+      description: Só os campos enviados mudam. Sem campo alterado, devolve o item sem gravar ocorrência.
+      x-permission: estoque.write
+      security:
+        - sessionCookie: []
+          xsrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InventoryItemUpdate' }
+      responses:
+        '200':
+          description: Item alterado (version + 1)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/InventoryItemDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: EDIT_CONFLICT (BR-097) ou DUPLICATE_ITEM_NAME (BR-090)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/admin/inventory/items/{id}/deactivate:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Painel — almoxarifado]
+      summary: Desativa o item, só com saldo zero (FR-009; BR-096)
+      x-permission: estoque.write
+      security:
+        - sessionCookie: []
+          xsrf: []
+      responses:
+        '200':
+          description: Item inativo (idempotente se já estava inativo, sem nova ocorrência)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/InventoryItemDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: ITEM_HAS_STOCK (BR-096)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+
+  /api/admin/inventory/items/{id}/reactivate:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Painel — almoxarifado]
+      summary: Reativa o item (FR-009)
+      x-permission: estoque.write
+      security:
+        - sessionCookie: []
+          xsrf: []
+      responses:
+        '200':
+          description: Item ativo (idempotente se já estava ativo, sem nova ocorrência)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/InventoryItemDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/admin/inventory/items/{id}/movements:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Painel — almoxarifado]
+      summary: Registra entrada, saída ou ajuste de contagem (FR-011 a FR-016; BR-092 a BR-095)
+      description: |
+        Transação com a linha do item travada (`SELECT … FOR UPDATE`). Devolve a ocorrência gravada e o item com o
+        saldo novo. Não existe rota para alterar ou excluir uma movimentação (BR-098).
+      x-permission: estoque.write
+      security:
+        - sessionCookie: []
+          xsrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MovementInput' }
+      responses:
+        '201':
+          description: Movimentação registrada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [entry, item]
+                    properties:
+                      entry: { $ref: '#/components/schemas/InventoryHistoryEntry' }
+                      item: { $ref: '#/components/schemas/InventoryItemDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: INSUFFICIENT_STOCK, STOCK_LIMIT_EXCEEDED, NOTHING_TO_ADJUST ou ITEM_INACTIVE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/admin/inventory/items/{id}/history:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Painel — almoxarifado]
+      summary: Histórico completo do item, do mais recente para o mais antigo (FR-018 a FR-020)
+      x-permission: estoque.read|estoque.write
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Ocorrências, 25 por página
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/InventoryHistoryEntry' }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/admin/inventory/movements:
+    get:
+      tags: [Painel — almoxarifado]
+      summary: Movimentações de todos os itens, com filtros (FR-023)
+      x-permission: estoque.read|estoque.write
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: from
+          in: query
+          description: Primeiro dia do período (inclusive), `AAAA-MM-DD` em America/Sao_Paulo
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          description: Último dia do período (inclusive); ≥ `from`
+          schema: { type: string, format: date }
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/MovementKind' }
+        - name: item_id
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: actor_id
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Movimentações do mais recente para o mais antigo, 25 por página
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/InventoryHistoryEntry'
+                        - type: object
+                          required: [item]
+                          properties:
+                            item: { $ref: '#/components/schemas/InventoryItemRef' }
+                  meta:
+                    allOf:
+                      - $ref: '#/components/schemas/PageMeta'
+                      - type: object
+                        required: [actors]
+                        properties:
+                          actors:
+                            type: array
+                            description: Quem já registrou alguma movimentação (para o filtro), por nome
+                            items: { $ref: '#/components/schemas/UserRefWithStatus' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/admin/inventory/summary:
+    get:
+      tags: [Painel — almoxarifado]
+      summary: Números do início do painel (FR-022; BR-099)
+      x-permission: estoque.read|estoque.write
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Resumo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [below_minimum_count]
+                    properties:
+                      below_minimum_count:
+                        type: integer
+                        description: Itens ativos com mínimo definido e saldo ≤ mínimo
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: pibls_session
+    xsrf:
+      type: apiKey
+      in: header
+      name: X-XSRF-TOKEN
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PerPage:
+      name: per_page
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+    Q:
+      name: q
+      in: query
+      description: Busca no nome, sem diferenciar maiúsculas e acentos; até 120 caracteres
+      schema: { type: string, maxLength: 120 }
+    Category:
+      name: category
+      in: query
+      schema: { $ref: '#/components/schemas/InventoryCategory' }
+    Kind:
+      name: kind
+      in: query
+      schema: { $ref: '#/components/schemas/InventoryItemKind' }
+    Location:
+      name: location
+      in: query
+      description: Local exato (um dos valores de `meta.locations`)
+      schema: { type: string, maxLength: 120 }
+    Status:
+      name: status
+      in: query
+      schema: { type: string, enum: [active, inactive, all], default: active }
+    BelowMinimum:
+      name: below_minimum
+      in: query
+      description: Só itens com o selo "Repor" (BR-099)
+      schema: { type: boolean, default: false }
+
+  responses:
+    ValidationError:
+      description: VALIDATION_ERROR — "Confira os campos destacados." com details por campo
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    Unauthenticated:
+      description: UNAUTHENTICATED — "Sua sessão expirou. Entre novamente."
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    Forbidden:
+      description: FORBIDDEN — "Você não tem permissão para esta ação."
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    NotFound:
+      description: NOT_FOUND — "Item não encontrado."
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    TooManyRequests:
+      description: TOO_MANY_REQUESTS — "Muitas tentativas. Tente novamente em alguns minutos."
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, traceId]
+          properties:
+            code:
+              type: string
+              description: Além dos códigos da spec 001, os novos desta feature
+              enum:
+                - VALIDATION_ERROR
+                - UNAUTHENTICATED
+                - FORBIDDEN
+                - NOT_FOUND
+                - TOO_MANY_REQUESTS
+                - DUPLICATE_ITEM_NAME
+                - INSUFFICIENT_STOCK
+                - STOCK_LIMIT_EXCEEDED
+                - NOTHING_TO_ADJUST
+                - ITEM_INACTIVE
+                - ITEM_HAS_STOCK
+                - EDIT_CONFLICT
+            message: { type: string }
+            details:
+              description: |
+                Lista por campo, no formato de sempre (`BusinessRuleException`). Em DUPLICATE_ITEM_NAME com item
+                inativo: `[{field: "name", code: "ITEM_INACTIVE", message: <mensagem BR-090 do inativo>}]`, para a
+                tela oferecer o link para o item na lista de inativos. Em INSUFFICIENT_STOCK a mensagem já traz o saldo
+                e a tela recarrega o item.
+              type: array
+              items:
+                type: object
+                required: [message]
+                properties:
+                  field: { type: string }
+                  code: { type: string }
+                  message: { type: string }
+            traceId: { type: string }
+
+    PageMeta:
+      type: object
+      required: [page, per_page, total, last_page]
+      properties:
+        page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+        last_page: { type: integer }
+
+    UserRefWithStatus:
+      type: object
+      required: [id, name, is_active]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        is_active: { type: boolean, description: false → "(inativo)" }
+
+    InventoryCategory:
+      type: string
+      enum: [ESCRITORIO, DESCARTAVEIS, COPA_COZINHA, LIMPEZA_HIGIENE, MOBILIARIO, SOM_VIDEO_ELETRONICOS, DECORACAO_EVENTOS, FERRAMENTAS_MANUTENCAO, OUTROS]
+    InventoryUnit:
+      type: string
+      enum: [UNIDADE, PACOTE, CAIXA, RESMA, ROLO, FRASCO, GALAO, FARDO, PAR, JOGO, KIT]
+    InventoryItemKind:
+      type: string
+      enum: [CONSUMO, PATRIMONIO]
+    ConservationState:
+      type: string
+      enum: [NOVO, BOM, REGULAR, RUIM]
+    InventoryHistoryKind:
+      type: string
+      enum: [CADASTRO, ALTERACAO, DESATIVACAO, REATIVACAO, SALDO_INICIAL, ENTRADA, SAIDA, AJUSTE]
+    MovementKind:
+      type: string
+      description: Tipos de movimentação para o filtro da lista geral
+      enum: [SALDO_INICIAL, ENTRADA, SAIDA, AJUSTE]
+
+    InventoryItemRef:
+      type: object
+      required: [id, name, unit]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        unit: { $ref: '#/components/schemas/InventoryUnit' }
+
+    InventoryItemListItem:
+      type: object
+      required: [id, name, category, kind, unit, quantity, minimum_quantity, location, is_active, needs_restock]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        category: { $ref: '#/components/schemas/InventoryCategory' }
+        kind: { $ref: '#/components/schemas/InventoryItemKind' }
+        unit: { $ref: '#/components/schemas/InventoryUnit' }
+        quantity: { type: integer, minimum: 0 }
+        minimum_quantity: { type: [integer, 'null'] }
+        location: { type: [string, 'null'] }
+        is_active: { type: boolean }
+        needs_restock: { type: boolean, description: Selo "Repor" (BR-099) }
+
+    InventoryItemDetail:
+      allOf:
+        - $ref: '#/components/schemas/InventoryItemListItem'
+        - type: object
+          required: [conservation_state, notes, version, last_movement_at, created_by, created_at, updated_by, updated_at]
+          properties:
+            conservation_state:
+              oneOf:
+                - $ref: '#/components/schemas/ConservationState'
+                - type: 'null'
+            notes: { type: [string, 'null'] }
+            version: { type: integer, minimum: 1, description: Enviar de volta no PATCH (BR-097) }
+            last_movement_at: { type: [string, 'null'], format: date-time }
+            created_by: { $ref: '#/components/schemas/UserRefWithStatus' }
+            created_at: { type: string, format: date-time }
+            updated_by: { $ref: '#/components/schemas/UserRefWithStatus' }
+            updated_at: { type: string, format: date-time, description: Última alteração de dados (não muda com movimentação) }
+
+    InventoryItemFields:
+      type: object
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        category: { $ref: '#/components/schemas/InventoryCategory' }
+        kind: { $ref: '#/components/schemas/InventoryItemKind' }
+        unit: { $ref: '#/components/schemas/InventoryUnit' }
+        location: { type: [string, 'null'], maxLength: 120 }
+        minimum_quantity: { type: [integer, 'null'], minimum: 0, maximum: 999999 }
+        conservation_state:
+          description: Só com kind = PATRIMONIO (BR-100)
+          oneOf:
+            - $ref: '#/components/schemas/ConservationState'
+            - type: 'null'
+        notes: { type: [string, 'null'], maxLength: 1000 }
+
+    InventoryItemCreate:
+      allOf:
+        - $ref: '#/components/schemas/InventoryItemFields'
+        - type: object
+          required: [name, category, kind, unit, initial_quantity]
+          properties:
+            initial_quantity: { type: integer, minimum: 0, maximum: 999999 }
+
+    InventoryItemUpdate:
+      allOf:
+        - $ref: '#/components/schemas/InventoryItemFields'
+        - type: object
+          required: [version]
+          properties:
+            version: { type: integer, minimum: 1 }
+
+    MovementInput:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string, enum: [ENTRADA, SAIDA, AJUSTE] }
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 999999
+          description: Obrigatório com ENTRADA e SAIDA (BR-092)
+        counted_quantity:
+          type: integer
+          minimum: 0
+          maximum: 999999
+          description: Obrigatório com AJUSTE; diferente do saldo (BR-092)
+        note:
+          type: [string, 'null']
+          maxLength: 500
+          description: Obrigatória com AJUSTE (BR-094)
+
+    InventoryHistoryEntry:
+      type: object
+      required: [id, kind, actor, created_at]
+      properties:
+        id: { type: integer }
+        kind: { $ref: '#/components/schemas/InventoryHistoryKind' }
+        quantity_delta: { type: [integer, 'null'], description: Só movimentação }
+        balance_before: { type: [integer, 'null'] }
+        balance_after: { type: [integer, 'null'] }
+        note: { type: [string, 'null'] }
+        changes:
+          type: [object, 'null']
+          description: Só ocorrência de dados. `{campo: {before, after}}`, com os valores crus (enums) para a tela traduzir
+          additionalProperties:
+            type: object
+            properties:
+              before: {}
+              after: {}
+        actor: { $ref: '#/components/schemas/UserRefWithStatus' }
+        created_at: { type: string, format: date-time }

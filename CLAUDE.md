@@ -1,8 +1,10 @@
 # pibls Development Guidelines
 
-Auto-generated from all feature plans. Last updated: 2026-10-20
+Auto-generated from all feature plans. Last updated: 2026-11-30
 
 ## Active Technologies
+- Mesma stack, sem dependência nova: módulo `Inventory` no backend e `features/inventory` no frontend (002-controle-estoque-almoxarifado)
+- MySQL: tabelas `inventory_items` e `inventory_history`; permissões `estoque.read`/`estoque.write` e papel `ALMOXARIFADO` (002-controle-estoque-almoxarifado)
 
 - PHP 8.4 (backend); TypeScript 5.9 strict (frontend); Node.js 24 LTS só no CI e local + Laravel 13, Sanctum 4, HTMLPurifier 4, intervention/image 3; React 19, React Router 7 (framework mode), Vite, TanStack Query 5, React Hook Form 7 + Zod 4, Tailwind CSS 4 + shadcn/ui (Base UI), TipTap 3, pdfmake 0.2 (001-novo-portal-pibls)
 
@@ -33,6 +35,7 @@ cd e2e && npx playwright test                          # E2E + axe
 PHP: Pint (preset laravel) + Larastan nível 6. TS: ESLint (typescript-eslint strict, jsx-a11y, import/no-restricted-paths) + Prettier. Conventional Commits.
 
 ## Recent Changes
+- 002-controle-estoque-almoxarifado: almoxarifado no painel (módulo `Inventory`, ADR-029), sem dependência nova
 
 - 001-novo-portal-pibls: Added PHP 8.4 (backend); TypeScript 5.9 strict (frontend); Node.js 24 LTS só no CI e local + Laravel 13, Sanctum 4, HTMLPurifier 4, intervention/image 3; React 19, React Router 7 (framework mode), Vite, TanStack Query 5, React Hook Form 7 + Zod 4, Tailwind CSS 4 + shadcn/ui (Base UI), TipTap 3, pdfmake 0.2
 
