@@ -98,4 +98,15 @@
 
 ## Sugestões de versão (Context7)
 
-Nenhuma dependência nova. Ícone `PackageIcon` já faz parte do `lucide-react` instalado. As consultas ao Context7 de Laravel 13 (`lockForUpdate`, `insertOrIgnore`, `streamDownload`), TanStack Query 5 e React Hook Form + Zod 4 são feitas nas tarefas de implementação, como manda o CLAUDE.md; atualização de versão só por ADR.
+Consulta feita em 2026-11-30 (T001). Nenhuma dependência nova (o ícone `PackageIcon` já faz parte do `lucide-react` instalado) e nenhuma versão alterada: mudança de versão da stack só com ADR.
+
+| Biblioteca | Versão no projeto | O que foi conferido |
+|---|---|---|
+| Laravel | 13.38.0 (`composer.lock`) | `lockForUpdate` dentro de `DB::transaction`, `insertOrIgnore`, `response()->streamDownload`, `Rule::enum` e autorização por Policy passando o nome da classe. `Rule::prohibitedIf` não veio na consulta; a existência foi conferida em `vendor/laravel/framework/src/Illuminate/Validation/Rule.php` |
+| TanStack Query | 5.104.5 | `useMutation` com `invalidateQueries` por prefixo de chave em `onSuccess` (devolver a Promise mantém `isPending` até recarregar) |
+| React Router | 7.18.4 | `useSearchParams`; `setSearchParams` aceita `{ replace: true }` e a forma com função não enfileira chamadas no mesmo tick |
+| React Hook Form + `@hookform/resolvers` | 7.90.0 / 5.9 | `zodResolver` com Zod 4; usar `useForm<z.input, unknown, z.output>` quando o schema transforma valores |
+| Zod | 4.6.7 | mensagens pelo parâmetro `error` |
+
+- **APIs a evitar**: no Zod 4, nas opções de um schema, preferir `{ error: … }` a `{ message: … }`. A documentação indexada do React Router é mais nova que a do projeto e marca a opção `viewTransition` como *deprecated*; esta feature não a usa.
+- **Sugestão (não aplicada)**: o Context7 não tem a versão exata de Laravel, TanStack Query e React Router do projeto e serviu a mais recente. A documentação do React Router já aponta para uma linha 8: avaliar numa ADR própria, fora desta feature.

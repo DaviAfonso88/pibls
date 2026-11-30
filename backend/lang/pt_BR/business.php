@@ -97,5 +97,20 @@ return [
         'Envie o PDF ou informe o link do boletim.',
         'Envie só o PDF ou só o link do boletim.',
     ],
+    'BR-090' => [
+        'Já existe um item com este nome.',
+        'Já existe um item inativo com este nome. Reative-o em vez de cadastrar outro.',
+    ],
+    'BR-092' => [
+        'Informe uma quantidade inteira maior que zero.',
+        'A quantidade contada é igual ao saldo atual. Não há o que ajustar.',
+    ],
+    'BR-093' => ['Saldo insuficiente: há N em estoque.', 'O saldo não pode passar de 999.999.'],
+    'BR-094' => ['A observação pode ter no máximo 500 caracteres.', 'Explique o motivo do ajuste.'],
+    'BR-095' => 'Este item está inativo. Reative-o para movimentar.',
+    'BR-096' => 'Zere o saldo com uma saída ou um ajuste antes de desativar o item.',
+    'BR-097' => 'Este item foi alterado por outra pessoa enquanto você editava. Recarregue para ver a versão atual.',
+    'BR-099' => ['Repor', 'N itens precisam de reposição'],
+    'BR-100' => 'O estado de conservação vale só para patrimônio.',
 
 ];

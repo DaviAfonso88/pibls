@@ -12,7 +12,7 @@ declare(strict_types=1);
 |
 */
 
-foreach (['Platform', 'Access', 'Ministries', 'Content', 'Leads', 'Events'] as $module) {
+foreach (['Platform', 'Access', 'Ministries', 'Content', 'Leads', 'Events', 'Inventory'] as $module) {
     $routes = app_path("Modules/{$module}/routes.php");
 
     if (is_file($routes)) {

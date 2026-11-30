@@ -1058,6 +1058,17 @@ Severidade: **ERROR** bloqueia a operação. **WARNING** permite a operação e 
 | BR-082 | `consent_version` gravada é sempre a versão vigente da Política de Privacidade (`PRIVACY_POLICY_VERSION`). | `Consent` | — (invariante) | — |
 | BR-083 | Se o `form_schema` do evento tiver algum campo `sensitive = true`, a inscrição exige `health_consent = true` e grava `health_consent_at` com `consent_version` vigente. Sem campo sensível, `health_consent` é ignorado e `health_consent_at` fica `NULL`. O consentimento é avaliado contra o schema vigente na hora da inscrição (ADR-020). | `EventRegistration` | ERROR | "Para continuar, autorize o uso das informações de saúde." |
 | BR-084 | Cada boletim tem um PDF ou um link externo, nunca os dois e nunca nenhum. O link precisa ser `https`, com um domínio de verdade (sem `localhost` nem IP) e sem usuário ou senha (ADR-026). | `Bulletin` | ERROR | "Informe um link completo, que comece com https://." / "Envie o PDF ou informe o link do boletim." / "Envie só o PDF ou só o link do boletim." |
+| BR-090 | Nome do item único pela forma normalizada (sem diferenciar maiúsculas e acentos), entre ativos e inativos (ADR-029). | `InventoryItem` | ERROR | "Já existe um item com este nome." / "Já existe um item inativo com este nome. Reative-o em vez de cadastrar outro." |
+| BR-091 | A quantidade só muda por movimentação; o cadastro com quantidade inicial maior que zero grava o saldo inicial. O saldo é sempre a soma das movimentações. | `InventoryItem` | — (invariante; teste obrigatório) | — |
+| BR-092 | Entrada e saída: inteiro de 1 a 999.999. Ajuste: quantidade contada inteira de 0 a 999.999 e diferente do saldo. | `InventoryHistoryEntry` | ERROR | "Informe uma quantidade inteira maior que zero." / "A quantidade contada é igual ao saldo atual. Não há o que ajustar." |
+| BR-093 | O saldo nunca fica negativo nem passa de 999.999, verificado sob bloqueio da linha do item. | `InventoryItem` + `InventoryHistoryEntry` | ERROR | "Saldo insuficiente: há N em estoque." / "O saldo não pode passar de 999.999." |
+| BR-094 | Observação da movimentação com até 500 caracteres; obrigatória no ajuste. | `InventoryHistoryEntry` | ERROR | "A observação pode ter no máximo 500 caracteres." / "Explique o motivo do ajuste." |
+| BR-095 | Item inativo não recebe movimentação. | `InventoryItem` | ERROR | "Este item está inativo. Reative-o para movimentar." |
+| BR-096 | Só é desativado o item com saldo zero. | `InventoryItem` | ERROR | "Zere o saldo com uma saída ou um ajuste antes de desativar o item." |
+| BR-097 | A alteração de dados do item exige a versão lida; se for diferente da gravada, nada é sobrescrito. | `InventoryItem` | ERROR | "Este item foi alterado por outra pessoa enquanto você editava. Recarregue para ver a versão atual." |
+| BR-098 | O histórico do estoque é só de inclusão, e itens nunca são excluídos. | `InventoryHistoryEntry`, `InventoryItem` | — (invariante; teste de arquitetura e de rota) | — |
+| BR-099 | Item ativo, com estoque mínimo definido e saldo menor ou igual a ele, aparece como a repor. | `InventoryItem` | WARNING | "Repor" / "N itens precisam de reposição" |
+| BR-100 | Estado de conservação só para patrimônio; ao mudar para material de consumo, é apagado e o valor anterior fica no histórico. | `InventoryItem` | ERROR | "O estado de conservação vale só para patrimônio." |
 
 # Current State & Migration Strategy
 
