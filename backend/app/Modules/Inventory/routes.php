@@ -2,6 +2,23 @@
 
 declare(strict_types=1);
 
+use App\Modules\Access\Http\PanelMiddleware;
+use App\Modules\Inventory\Http\Controllers\AdminInventoryItemsController;
+use Illuminate\Support\Facades\Route;
+
 // Carregado por routes/api.php, já sob o prefixo /api e o grupo de middleware `api`.
 //
-// Painel do almoxarifado (spec 002). As rotas entram com cada história de usuário.
+// Painel do almoxarifado (spec 002). Consultar é `estoque.read` ou `estoque.write`, conferido pela InventoryItemPolicy no
+// Form Request ou no controlador (um `can:` só aceita uma chave); gerenciar exige `estoque.write` na rota (BR-076).
+// Não há rota de exclusão: item se desativa (BR-098).
+Route::middleware(PanelMiddleware::STACK)->prefix('admin/inventory/items')->group(function () {
+    Route::get('/', [AdminInventoryItemsController::class, 'index'])->name('admin.inventory.items.index');
+    Route::post('/', [AdminInventoryItemsController::class, 'store'])->middleware('can:estoque.write')->name('admin.inventory.items.store');
+    Route::get('{item}', [AdminInventoryItemsController::class, 'show'])->whereNumber('item')->name('admin.inventory.items.show');
+
+    Route::middleware('can:estoque.write')->whereNumber('item')->group(function () {
+        Route::patch('{item}', [AdminInventoryItemsController::class, 'update'])->name('admin.inventory.items.update');
+        Route::post('{item}/deactivate', [AdminInventoryItemsController::class, 'deactivate'])->name('admin.inventory.items.deactivate');
+        Route::post('{item}/reactivate', [AdminInventoryItemsController::class, 'reactivate'])->name('admin.inventory.items.reactivate');
+    });
+});

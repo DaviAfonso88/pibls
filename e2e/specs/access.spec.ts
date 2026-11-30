@@ -54,6 +54,7 @@ const ROLES: Array<{ role: string; email: string; menu: string[] }> = [
   },
   { role: "LIDER_MINISTERIO", email: "lider@pibls.test", menu: ["Início"] },
   { role: "ADMIN_TECNICO", email: "admin@pibls.test", menu: ["Início", "Configurações", "Usuários"] },
+  { role: "ALMOXARIFADO", email: "almoxarifado@pibls.test", menu: ["Início", "Almoxarifado"] },
 ];
 
 test.describe("acesso ao painel @us3", () => {

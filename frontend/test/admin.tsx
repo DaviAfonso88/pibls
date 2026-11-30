@@ -36,6 +36,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
   ],
   LIDER_MINISTERIO: ["eventos.inscricoes.read.own", "eventos.write.own"],
   ADMIN_TECNICO: ["settings.write", "users.read"],
+  ALMOXARIFADO: ["estoque.read", "estoque.write"],
 };
 
 export function userFixture(role: string, overrides: Partial<AuthUser> = {}): AuthUser {

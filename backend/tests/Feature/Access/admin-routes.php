@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Access\Models\User;
 use App\Modules\Content\Models\Bulletin;
 use App\Modules\Content\Models\PalavraVivaPost;
+use App\Modules\Inventory\Models\InventoryItem;
 use App\Modules\Leads\Models\Lead;
 use App\Modules\Ministries\Models\MinistryGroup;
 
@@ -213,5 +214,37 @@ return [
     [
         'method' => 'GET', 'uri' => '/api/admin/registrations/today', 'route' => 'api/admin/registrations/today', 'guard' => 'controller',
         'permissions' => ['eventos.inscricoes.read', 'eventos.inscricoes.read.own'],
+    ],
+
+    // Almoxarifado (spec 002, US1): consultar é `estoque.read` ou `estoque.write` (conferido pela InventoryItemPolicy no
+    // Form Request ou no controlador); gerenciar é só `estoque.write`
+    [
+        'method' => 'GET', 'uri' => '/api/admin/inventory/items', 'route' => 'api/admin/inventory/items', 'guard' => 'controller',
+        'permissions' => ['estoque.read', 'estoque.write'],
+    ],
+    [
+        'method' => 'POST', 'uri' => '/api/admin/inventory/items', 'route' => 'api/admin/inventory/items',
+        'permissions' => ['estoque.write'],
+        'body' => ['name' => 'Item da matriz', 'category' => 'OUTROS', 'kind' => 'CONSUMO', 'unit' => 'UNIDADE', 'initial_quantity' => 1],
+    ],
+    [
+        'method' => 'GET', 'uri' => '', 'route' => 'api/admin/inventory/items/{item}', 'guard' => 'controller',
+        'permissions' => ['estoque.read', 'estoque.write'],
+        'make' => fn () => '/api/admin/inventory/items/'.InventoryItem::factory()->create()->getKey(),
+    ],
+    [
+        'method' => 'PATCH', 'uri' => '', 'route' => 'api/admin/inventory/items/{item}',
+        'permissions' => ['estoque.write'], 'body' => ['version' => 1, 'location' => 'Depósito'],
+        'make' => fn () => '/api/admin/inventory/items/'.InventoryItem::factory()->create()->getKey(),
+    ],
+    [
+        'method' => 'POST', 'uri' => '', 'route' => 'api/admin/inventory/items/{item}/deactivate',
+        'permissions' => ['estoque.write'],
+        'make' => fn () => '/api/admin/inventory/items/'.InventoryItem::factory()->create()->getKey().'/deactivate',
+    ],
+    [
+        'method' => 'POST', 'uri' => '', 'route' => 'api/admin/inventory/items/{item}/reactivate',
+        'permissions' => ['estoque.write'],
+        'make' => fn () => '/api/admin/inventory/items/'.InventoryItem::factory()->inactive()->create()->getKey().'/reactivate',
     ],
 ];

@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { useAuth } from "~/features/access/auth-context";
 import { greeting, longDate } from "~/features/access/greeting";
 import { accessMessages } from "~/features/access/messages";
-import type { PermissionRequirement } from "~/features/access/permissions";
+import { SEE_INVENTORY, type PermissionRequirement } from "~/features/access/permissions";
 import { LEAD_TYPE_LABELS, stalledLeadsQuery } from "~/features/leads/stalled";
 import { isApiError } from "~/shared/http/errors";
 import { messages } from "~/shared/messages";
@@ -46,6 +46,7 @@ const SHORTCUTS: readonly Shortcut[] = [
     label: home.shortcutLabels.ministries,
     permission: "ministerios.write",
   },
+  { to: "/admin/almoxarifado", label: home.shortcutLabels.inventory, permission: SEE_INVENTORY },
   { to: "/admin/pix", label: home.shortcutLabels.pix, permission: "pix.write" },
   { to: "/admin/usuarios", label: home.shortcutLabels.users, permission: "users.read" },
 ];

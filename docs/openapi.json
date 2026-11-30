@@ -715,6 +715,423 @@
                 }
             }
         },
+        "/admin/inventory/items": {
+            "get": {
+                "operationId": "admin.inventory.items.index",
+                "summary": "`GET /api/admin/inventory/items`: a lista filtrada e os locais j\u00e1 usados",
+                "tags": [
+                    "AdminInventoryItems"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 120
+                        }
+                    },
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/InventoryCategory"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/InventoryItemKind"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "location",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 120
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "active",
+                                "inactive",
+                                "all",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 100000
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "page": {
+                                                    "type": "integer"
+                                                },
+                                                "per_page": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "locations": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "page",
+                                                "per_page",
+                                                "total",
+                                                "last_page",
+                                                "locations"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "admin.inventory.items.store",
+                "summary": "`POST /api/admin/inventory/items` (BR-090, BR-091, BR-100)",
+                "tags": [
+                    "AdminInventoryItems"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreInventoryItemRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/admin/inventory/items/{item}": {
+            "get": {
+                "operationId": "admin.inventory.items.show",
+                "summary": "`GET /api/admin/inventory/items/{id}`",
+                "tags": [
+                    "AdminInventoryItems"
+                ],
+                "parameters": [
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "description": "The item ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "admin.inventory.items.update",
+                "summary": "`PATCH /api/admin/inventory/items/{id}` (BR-090, BR-097, BR-100)",
+                "tags": [
+                    "AdminInventoryItems"
+                ],
+                "parameters": [
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "description": "The item ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateInventoryItemRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/admin/inventory/items/{item}/deactivate": {
+            "post": {
+                "operationId": "admin.inventory.items.deactivate",
+                "summary": "`POST /api/admin/inventory/items/{id}/deactivate` (BR-096)",
+                "tags": [
+                    "AdminInventoryItems"
+                ],
+                "parameters": [
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "description": "The item ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/inventory/items/{item}/reactivate": {
+            "post": {
+                "operationId": "admin.inventory.items.reactivate",
+                "summary": "`POST /api/admin/inventory/items/{id}/reactivate`",
+                "tags": [
+                    "AdminInventoryItems"
+                ],
+                "parameters": [
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "description": "The item ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/leads": {
             "get": {
                 "operationId": "admin.leads.index",
@@ -3296,6 +3713,17 @@
     },
     "components": {
         "schemas": {
+            "ConservationState": {
+                "type": "string",
+                "description": "Estado de conserva\u00e7\u00e3o, s\u00f3 para patrim\u00f4nio (BR-100).\n",
+                "enum": [
+                    "NOVO",
+                    "BOM",
+                    "REGULAR",
+                    "RUIM"
+                ],
+                "title": "ConservationState"
+            },
             "CurrentUserResource": {
                 "type": "object",
                 "properties": {
@@ -3406,6 +3834,49 @@
                     "category"
                 ],
                 "title": "GroupResource"
+            },
+            "InventoryCategory": {
+                "type": "string",
+                "description": "Categoria do item. A ordem \u00e9 a das listas na tela.\n",
+                "enum": [
+                    "ESCRITORIO",
+                    "DESCARTAVEIS",
+                    "COPA_COZINHA",
+                    "LIMPEZA_HIGIENE",
+                    "MOBILIARIO",
+                    "SOM_VIDEO_ELETRONICOS",
+                    "DECORACAO_EVENTOS",
+                    "FERRAMENTAS_MANUTENCAO",
+                    "OUTROS"
+                ],
+                "title": "InventoryCategory"
+            },
+            "InventoryItemKind": {
+                "type": "string",
+                "description": "Material de consumo (papel, copos) ou bem do patrim\u00f4nio (cadeira, sof\u00e1).\n",
+                "enum": [
+                    "CONSUMO",
+                    "PATRIMONIO"
+                ],
+                "title": "InventoryItemKind"
+            },
+            "InventoryUnit": {
+                "type": "string",
+                "description": "Unidade em que o item \u00e9 contado. As quantidades s\u00e3o sempre inteiras.\n",
+                "enum": [
+                    "UNIDADE",
+                    "PACOTE",
+                    "CAIXA",
+                    "RESMA",
+                    "ROLO",
+                    "FRASCO",
+                    "GALAO",
+                    "FARDO",
+                    "PAR",
+                    "JOGO",
+                    "KIT"
+                ],
+                "title": "InventoryUnit"
             },
             "LeadDetailResource": {
                 "type": "object",
@@ -3950,6 +4421,71 @@
                 ],
                 "title": "StoreEventRequest"
             },
+            "StoreInventoryItemRequest": {
+                "type": "object",
+                "description": "`POST /api/admin/inventory/items`: os campos do item e a quantidade que existe hoje.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 120
+                    },
+                    "category": {
+                        "$ref": "#/components/schemas/InventoryCategory"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/InventoryItemKind"
+                    },
+                    "unit": {
+                        "$ref": "#/components/schemas/InventoryUnit"
+                    },
+                    "location": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 120
+                    },
+                    "minimum_quantity": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 999999
+                    },
+                    "conservation_state": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ConservationState"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "notes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 1000
+                    },
+                    "initial_quantity": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 999999
+                    }
+                },
+                "required": [
+                    "name",
+                    "category",
+                    "kind",
+                    "unit",
+                    "initial_quantity"
+                ],
+                "title": "StoreInventoryItemRequest"
+            },
             "StoreMinistryRequest": {
                 "type": "object",
                 "description": "`POST /api/admin/ministries`: um item novo (BR-049 \u00e9 conferida na Action).",
@@ -4213,6 +4749,66 @@
                     }
                 },
                 "title": "UpdateEventRequest"
+            },
+            "UpdateInventoryItemRequest": {
+                "type": "object",
+                "description": "`PATCH /api/admin/inventory/items/{id}`: os mesmos campos do cadastro, todos opcionais, e a vers\u00e3o lida (BR-097). A\nquantidade n\u00e3o pode vir: s\u00f3 muda por movimenta\u00e7\u00e3o (BR-091).",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 120
+                    },
+                    "category": {
+                        "$ref": "#/components/schemas/InventoryCategory"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/InventoryItemKind"
+                    },
+                    "unit": {
+                        "$ref": "#/components/schemas/InventoryUnit"
+                    },
+                    "location": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 120
+                    },
+                    "minimum_quantity": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 999999
+                    },
+                    "conservation_state": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ConservationState"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "notes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 1000
+                    },
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "UpdateInventoryItemRequest"
             },
             "UpdateLeadRequest": {
                 "type": "object",

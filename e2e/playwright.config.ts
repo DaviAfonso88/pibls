@@ -33,13 +33,13 @@ export default defineConfig({
     {
       // Site público: mobile-first, 360 px
       name: "publico-360",
-      testMatch: /specs\/(?!admin|registrations-admin|access|leads-inbox|content|pix|settings|full\/(painel|jornada)).*\.spec\.ts/,
+      testMatch: /specs\/(?!admin|registrations-admin|access|leads-inbox|content|pix|settings|inventory|full\/(painel|jornada)).*\.spec\.ts/,
       use: { ...devices["Pixel 5"], viewport: { width: 360, height: 800 } },
     },
     {
       // Painel: desktop
       name: "painel-desktop",
-      testMatch: /specs\/(admin|registrations-admin|access|leads-inbox|content|pix|settings|full\/(painel|jornada)).*\.spec\.ts/,
+      testMatch: /specs\/(admin|registrations-admin|access|leads-inbox|content|pix|settings|inventory|full\/(painel|jornada)).*\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
     },
   ],

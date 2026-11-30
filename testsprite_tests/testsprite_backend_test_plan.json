@@ -1,12 +1,17 @@
 [
   {
     "id": "TC001",
-    "title": "storeroom user receives the inventory permissions on the current user endpoint",
-    "description": "Get the CSRF cookie, sign in as almoxarifado@pibls.test with POST /api/auth/login, then call GET /api/auth/me. Expect 200, the role ALMOXARIFADO in roles and both estoque.read and estoque.write in permissions."
+    "title": "storeroom user creates an item and finds it searching without accents",
+    "description": "Sign in as almoxarifado@pibls.test. POST /api/admin/inventory/items with a unique name containing accents and initial_quantity 5; expect 201, data.quantity 5 and data.version 1. GET /api/admin/inventory/items?q=<the name without accents> and expect the item in data."
   },
   {
     "id": "TC002",
-    "title": "pastoral user does not receive any inventory permission on the current user endpoint",
-    "description": "Get the CSRF cookie, sign in as pastoral@pibls.test with POST /api/auth/login, then call GET /api/auth/me. Expect 200 and neither estoque.read nor estoque.write in permissions."
+    "title": "duplicate item name and deactivation with stock are refused",
+    "description": "Sign in as almoxarifado@pibls.test. Create an item with a unique name and initial_quantity 3. POSTing the same name in upper case must answer 409 with error.code DUPLICATE_ITEM_NAME. POST /api/admin/inventory/items/{id}/deactivate must answer 409 with error.code ITEM_HAS_STOCK. Then create another unique item with initial_quantity 0 and deactivate it expecting 200 and data.is_active false."
+  },
+  {
+    "id": "TC003",
+    "title": "user without storeroom permission is forbidden",
+    "description": "Sign in as pastoral@pibls.test. GET /api/admin/inventory/items must answer 403 and POST /api/admin/inventory/items with a valid body must answer 403."
   }
 ]

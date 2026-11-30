@@ -80,6 +80,12 @@ class InventoryItem extends Model
         ];
     }
 
+    /** BR-099: item ativo, com mínimo definido e saldo igual ou menor que ele. */
+    public function needsRestock(): bool
+    {
+        return $this->is_active && $this->minimum_quantity !== null && $this->quantity <= $this->minimum_quantity;
+    }
+
     /** @return HasMany<InventoryHistoryEntry, $this> */
     public function history(): HasMany
     {

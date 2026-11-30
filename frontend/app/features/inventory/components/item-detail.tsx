@@ -1,0 +1,204 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeftIcon, PencilIcon } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router";
+import { toast } from "sonner";
+import { formatDateTime } from "~/shared/format";
+import { isApiError } from "~/shared/http/errors";
+import { messages } from "~/shared/messages";
+import { Button } from "~/shared/ui/button";
+import { buttonClassName } from "~/shared/ui/button-variants";
+import { ConfirmDialog } from "~/shared/ui/confirm-dialog";
+import { LoadingBlock } from "~/shared/ui/loading-block";
+import { Spinner } from "~/shared/ui/spinner";
+import { StatusBadge } from "~/shared/ui/status-badge";
+import {
+  inventoryItemKey,
+  inventoryItemQuery,
+  setInventoryItemActive,
+  type InventoryItem,
+} from "../api";
+import { categoryLabels, conservationLabels, formatQuantity, itemKindLabels } from "../labels";
+import { inventoryMessages } from "../messages";
+import { ItemLoadError, ItemNotFound } from "./item-load";
+
+const { detail: text, badges } = inventoryMessages;
+
+const errorMessage = (error: unknown): string =>
+  isApiError(error) ? error.message : messages.errors.generic;
+
+const authorName = (author: InventoryItem["created_by"]): string =>
+  author.is_active ? author.name : `${author.name} ${badges.inactiveUser}`;
+
+/** Desativar (só com saldo zero, BR-096, com confirmação) ou reativar (BR-095). */
+function ActivationAction({ item }: { item: InventoryItem }) {
+  const queryClient = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
+
+  const change = useMutation({
+    mutationFn: (active: boolean) => setInventoryItemActive(item.id, active),
+    onSuccess: async (saved) => {
+      queryClient.setQueryData(inventoryItemKey(saved.id), saved);
+      toast.success(saved.is_active ? text.reactivated : text.deactivated);
+      await queryClient.invalidateQueries({ queryKey: ["inventory", "items"] });
+    },
+  });
+
+  if (!item.is_active) {
+    return (
+      <Button
+        type="button"
+        size="lg"
+        disabled={change.isPending}
+        onClick={() =>
+          change.mutate(true, { onError: (error) => toast.error(errorMessage(error)) })
+        }
+      >
+        {change.isPending ? <Spinner aria-hidden="true" data-icon="inline-start" /> : null}
+        {text.reactivate}
+      </Button>
+    );
+  }
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size="lg"
+        onClick={() => {
+          setRefusal(null);
+          setConfirming(true);
+        }}
+      >
+        {text.deactivate}
+      </Button>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={text.deactivateTitle(item.name)}
+        description={
+          <>
+            {text.deactivateBody}
+            <span role="alert" className="mt-3 block font-semibold text-destructive empty:hidden">
+              {refusal}
+            </span>
+          </>
+        }
+        confirmLabel={text.deactivate}
+        onConfirm={async () => {
+          setRefusal(null);
+          try {
+            await change.mutateAsync(false);
+          } catch (error) {
+            setRefusal(errorMessage(error));
+            throw error;
+          }
+        }}
+      />
+    </>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <dt className="text-sm font-bold text-muted-foreground">{label}</dt>
+      <dd className="m-0 break-words whitespace-pre-line">{value}</dd>
+    </div>
+  );
+}
+
+/**
+ * O item aberto (contracts/admin-screens.md §3): o saldo em destaque, os dados e quem cadastrou e alterou. `canWrite` só
+ * decide o que a tela oferece; a API recusa de qualquer jeito (BR-076).
+ */
+export function ItemDetail({ id, canWrite }: { id: number; canWrite: boolean }) {
+  const query = useQuery(inventoryItemQuery(id));
+  const item = query.data;
+
+  if (item === undefined) {
+    if (isApiError(query.error) && query.error.status === 404) return <ItemNotFound />;
+    if (query.isError) {
+      return <ItemLoadError onRetry={() => void query.refetch()} retrying={query.isFetching} />;
+    }
+    return <LoadingBlock count={4} className="mx-auto max-w-3xl" />;
+  }
+
+  const empty = inventoryMessages.notAvailableName;
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+      <title>{`${item.name} — Painel PIBLS`}</title>
+      <Link
+        to="/admin/almoxarifado"
+        className="inline-flex min-h-11 items-center gap-1.5 self-start font-bold"
+      >
+        <ArrowLeftIcon aria-hidden="true" className="size-4" />
+        {text.backToList}
+      </Link>
+
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col items-start gap-2">
+          <h1 className="m-0 text-[28px] leading-tight font-extrabold tracking-tight break-words">
+            {item.name}
+          </h1>
+          <div className="flex flex-wrap gap-2">
+            <StatusBadge tone="info">{categoryLabels[item.category]}</StatusBadge>
+            <StatusBadge tone="info">{itemKindLabels[item.kind]}</StatusBadge>
+            {item.is_active ? null : <StatusBadge>{badges.inactive}</StatusBadge>}
+          </div>
+        </div>
+        {canWrite ? (
+          <div className="flex flex-wrap gap-2.5">
+            <Link
+              to={`/admin/almoxarifado/${item.id}/editar`}
+              className={buttonClassName({ size: "lg", variant: "outline", className: "gap-2" })}
+            >
+              <PencilIcon aria-hidden="true" className="size-4" />
+              {text.edit}
+            </Link>
+            <ActivationAction item={item} />
+          </div>
+        ) : null}
+      </header>
+
+      <section className="flex flex-col gap-5 rounded-[14px] border border-border bg-card p-5">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="m-0 text-sm font-bold text-muted-foreground">{text.quantity}</h2>
+          <p className="m-0 text-[34px] leading-tight font-extrabold tabular-nums">
+            {formatQuantity(item.quantity, item.unit)}
+          </p>
+        </div>
+        <dl className="m-0 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Fact
+            label={text.minimum}
+            value={
+              item.minimum_quantity == null
+                ? empty
+                : formatQuantity(item.minimum_quantity, item.unit)
+            }
+          />
+          <Fact label={text.location} value={item.location ?? empty} />
+          {item.kind === "PATRIMONIO" ? (
+            <Fact
+              label={text.conservation}
+              value={item.conservation_state ? conservationLabels[item.conservation_state] : empty}
+            />
+          ) : null}
+          <Fact label={text.notes} value={item.notes ?? empty} />
+        </dl>
+      </section>
+
+      <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+        <p className="m-0">
+          {text.createdBy(authorName(item.created_by), formatDateTime(item.created_at))}
+        </p>
+        <p className="m-0">
+          {text.updatedBy(authorName(item.updated_by), formatDateTime(item.updated_at))}
+        </p>
+      </div>
+    </div>
+  );
+}

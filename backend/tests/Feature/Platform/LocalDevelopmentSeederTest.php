@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Access\Models\User;
 use App\Modules\Content\Models\Bulletin;
+use App\Modules\Inventory\Models\InventoryItem;
 use App\Modules\Leads\Models\Lead;
 use Database\Seeders\LocalDevelopmentSeeder;
 use Illuminate\Support\Facades\DB;
@@ -81,6 +82,24 @@ it('popula dados falsos e não duplica ao rodar de novo', function () {
         ->and(Bulletin::query()->count())->toBe($bulletins)
         ->and(Lead::query()->count())->toBe($leads)
         ->and(User::query()->where('email', 'like', '%@pibls.test')->count())->toBe(9);
+});
+
+it('BR-091 popula o almoxarifado como o painel faria, uma vez só', function () {
+    seed(LocalDevelopmentSeeder::class);
+    $items = InventoryItem::query()->count();
+
+    seed(LocalDevelopmentSeeder::class);
+
+    $keeper = User::query()->where('email', 'almoxarifado@pibls.test')->value('id');
+    $inconsistent = InventoryItem::query()->get()->filter(
+        fn (InventoryItem $item) => $item->quantity !== (int) $item->history()->sum('quantity_delta'),
+    );
+
+    expect($items)->toBe(15)
+        ->and(InventoryItem::query()->count())->toBe($items)
+        ->and(InventoryItem::query()->where('created_by', $keeper)->count())->toBe($items)
+        ->and(InventoryItem::query()->where('kind', 'PATRIMONIO')->whereNotNull('conservation_state')->count())->toBe(6)
+        ->and($inconsistent)->toBeEmpty();
 });
 
 it('exige TEST_USERS_PASSWORD', function () {

@@ -1,0 +1,65 @@
+/** Respostas da API do almoxarifado usadas nos testes das telas. Tudo fictício. */
+
+export interface ItemFixture {
+  id: number;
+  name: string;
+  category: string;
+  kind: string;
+  unit: string;
+  quantity: number;
+  minimum_quantity: number | null;
+  location: string | null;
+  is_active: boolean;
+  needs_restock: boolean;
+  conservation_state: string | null;
+  notes: string | null;
+  version: number;
+  last_movement_at: string | null;
+  created_by: { id: number; name: string; is_active: boolean };
+  created_at: string;
+  updated_by: { id: number; name: string; is_active: boolean };
+  updated_at: string;
+}
+
+const AUTHOR = { id: 7, name: "Alice Almoxarife", is_active: true };
+
+export function itemFixture(overrides: Partial<ItemFixture> = {}): ItemFixture {
+  return {
+    id: 1,
+    name: "Copo plástico 200 ml",
+    category: "DESCARTAVEIS",
+    kind: "CONSUMO",
+    unit: "PACOTE",
+    quantity: 30,
+    minimum_quantity: 10,
+    location: "Despensa da cozinha",
+    is_active: true,
+    needs_restock: false,
+    conservation_state: null,
+    notes: null,
+    version: 1,
+    last_movement_at: "2026-11-20T13:00:00Z",
+    created_by: AUTHOR,
+    created_at: "2026-11-20T13:00:00Z",
+    updated_by: AUTHOR,
+    updated_at: "2026-11-20T13:00:00Z",
+    ...overrides,
+  };
+}
+
+export function listEnvelope(
+  items: ItemFixture[],
+  meta: Partial<{ page: number; total: number; last_page: number; locations: string[] }> = {},
+) {
+  return {
+    data: items,
+    meta: {
+      page: 1,
+      per_page: 25,
+      total: items.length,
+      last_page: 1,
+      locations: ["Despensa da cozinha", "Salão social"],
+      ...meta,
+    },
+  };
+}

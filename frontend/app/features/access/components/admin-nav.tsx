@@ -6,6 +6,7 @@ import {
   HouseIcon,
   InboxIcon,
   LogOutIcon,
+  PackageIcon,
   SlidersHorizontalIcon,
   UserIcon,
   UsersIcon,
@@ -16,7 +17,7 @@ import { NavLink, Link } from "react-router";
 import { cn } from "~/shared/lib/utils";
 import { useAuth } from "../auth-context";
 import { accessMessages } from "../messages";
-import { SEE_EVENTS, roleLabel, type PermissionRequirement } from "../permissions";
+import { SEE_EVENTS, SEE_INVENTORY, roleLabel, type PermissionRequirement } from "../permissions";
 
 /** Quais itens do menu mostram o selo de novos (a contagem vem de quem monta o painel, que conhece a API de contatos). */
 export type MenuBadge = "contacts" | "prayer";
@@ -100,6 +101,12 @@ export const MENU: readonly MenuGroup[] = [
         label: menu.ministries,
         icon: UsersIcon,
         permission: "ministerios.write",
+      },
+      {
+        to: "/admin/almoxarifado",
+        label: menu.inventory,
+        icon: PackageIcon,
+        permission: SEE_INVENTORY,
       },
       {
         to: "/admin/configuracoes",

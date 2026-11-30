@@ -9,6 +9,12 @@ use App\Modules\Content\Models\Bulletin;
 use App\Modules\Content\Models\PalavraVivaPost;
 use App\Modules\Events\Models\Event;
 use App\Modules\Events\Models\EventRegistration;
+use App\Modules\Inventory\Actions\CreateInventoryItem;
+use App\Modules\Inventory\Enums\ConservationState;
+use App\Modules\Inventory\Enums\InventoryCategory;
+use App\Modules\Inventory\Enums\InventoryItemKind;
+use App\Modules\Inventory\Enums\InventoryUnit;
+use App\Modules\Inventory\Models\InventoryItem;
 use App\Modules\Leads\Models\Lead;
 use App\Modules\Leads\Models\LeadActivity;
 use App\Modules\Ministries\Models\MinistryGroup;
@@ -52,6 +58,29 @@ class LocalDevelopmentSeeder extends Seeder
         'permission' => 'estoque.read',
     ];
 
+    /** Materiais de consumo: nome, categoria, unidade, local, quantidade e estoque mínimo. */
+    private const CONSUMABLES = [
+        ['Papel A4', InventoryCategory::Escritorio, InventoryUnit::Resma, 'Armário da secretaria', 12, 5],
+        ['Caneta azul', InventoryCategory::Escritorio, InventoryUnit::Caixa, 'Armário da secretaria', 3, 2],
+        ['Envelope pardo', InventoryCategory::Escritorio, InventoryUnit::Pacote, 'Armário da secretaria', 4, null],
+        ['Copo plástico 200 ml', InventoryCategory::Descartaveis, InventoryUnit::Pacote, 'Despensa da cozinha', 8, 10],
+        ['Guardanapo', InventoryCategory::Descartaveis, InventoryUnit::Pacote, 'Despensa da cozinha', 25, 10],
+        ['Café em pó 500 g', InventoryCategory::CopaCozinha, InventoryUnit::Pacote, 'Despensa da cozinha', 6, 4],
+        ['Detergente', InventoryCategory::LimpezaHigiene, InventoryUnit::Frasco, 'Depósito de limpeza', 2, 6],
+        ['Água sanitária', InventoryCategory::LimpezaHigiene, InventoryUnit::Galao, 'Depósito de limpeza', 5, 2],
+        ['Papel higiênico', InventoryCategory::LimpezaHigiene, InventoryUnit::Fardo, 'Depósito de limpeza', 0, 2],
+    ];
+
+    /** Patrimônio: nome, categoria, unidade, local, quantidade e estado de conservação. */
+    private const ASSETS = [
+        ['Cadeira plástica', InventoryCategory::Mobiliario, InventoryUnit::Unidade, 'Salão social', 120, ConservationState::Bom],
+        ['Sofá de 3 lugares', InventoryCategory::Mobiliario, InventoryUnit::Unidade, 'Recepção', 2, ConservationState::Regular],
+        ['Mesa dobrável', InventoryCategory::Mobiliario, InventoryUnit::Unidade, 'Salão social', 15, ConservationState::Bom],
+        ['Vasilha grande com tampa', InventoryCategory::CopaCozinha, InventoryUnit::Unidade, 'Cozinha', 10, ConservationState::Bom],
+        ['Caixa de som ativa', InventoryCategory::SomVideoEletronicos, InventoryUnit::Unidade, 'Sala de som', 4, ConservationState::Novo],
+        ['Furadeira', InventoryCategory::FerramentasManutencao, InventoryUnit::Unidade, 'Depósito de limpeza', 1, ConservationState::Ruim],
+    ];
+
     public function run(): void
     {
         if (app()->isProduction()) {
@@ -90,6 +119,44 @@ class LocalDevelopmentSeeder extends Seeder
         );
 
         $this->seedContent($ministry);
+        $this->seedInventory();
+    }
+
+    /** Itens de exemplo do almoxarifado, criados como o painel os cria (com histórico e autoria, BR-091). */
+    private function seedInventory(): void
+    {
+        if (InventoryItem::query()->exists()) {
+            return; // já populado: rodar de novo não duplica
+        }
+
+        $actor = User::query()->where('email', self::ROLE_USERS['ALMOXARIFADO']['email'])->firstOrFail();
+        $create = app(CreateInventoryItem::class);
+
+        foreach (self::CONSUMABLES as [$name, $category, $unit, $location, $quantity, $minimum]) {
+            $create([
+                'name' => $name,
+                'category' => $category,
+                'kind' => InventoryItemKind::Consumo,
+                'unit' => $unit,
+                'location' => $location,
+                'minimum_quantity' => $minimum,
+                'conservation_state' => null,
+                'notes' => null,
+            ], $quantity, $actor);
+        }
+
+        foreach (self::ASSETS as [$name, $category, $unit, $location, $quantity, $state]) {
+            $create([
+                'name' => $name,
+                'category' => $category,
+                'kind' => InventoryItemKind::Patrimonio,
+                'unit' => $unit,
+                'location' => $location,
+                'minimum_quantity' => null,
+                'conservation_state' => $state,
+                'notes' => null,
+            ], $quantity, $actor);
+        }
     }
 
     /** O usuário de teste com este e-mail, criado se ainda não existir. */

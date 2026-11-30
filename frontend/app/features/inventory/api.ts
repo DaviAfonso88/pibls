@@ -1,0 +1,205 @@
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
+import { api } from "~/shared/http/client";
+import {
+  array,
+  boolean,
+  nullish,
+  number,
+  object,
+  oneOf,
+  schema,
+  string,
+} from "~/shared/http/parsers";
+import { STALE_TIME } from "~/shared/lib/query-client";
+import {
+  CONSERVATION_STATES,
+  INVENTORY_CATEGORIES,
+  INVENTORY_ITEM_KINDS,
+  INVENTORY_UNITS,
+  type ConservationState,
+  type InventoryCategory,
+  type InventoryItemKind,
+  type InventoryUnit,
+} from "./labels";
+
+/* O almoxarifado no painel (spec 002). Contrato: `specs/002-controle-estoque-almoxarifado/contracts/rest-api.md`. */
+
+const author = object({ id: number, name: string, is_active: boolean });
+
+const itemShape = {
+  id: number,
+  name: string,
+  category: oneOf(INVENTORY_CATEGORIES),
+  kind: oneOf(INVENTORY_ITEM_KINDS),
+  unit: oneOf(INVENTORY_UNITS),
+  quantity: number,
+  minimum_quantity: nullish(number),
+  location: nullish(string),
+  is_active: boolean,
+  needs_restock: boolean,
+};
+
+const listItem = object(itemShape);
+
+const itemDetail = object({
+  ...itemShape,
+  conservation_state: nullish(oneOf(CONSERVATION_STATES)),
+  notes: nullish(string),
+  version: number,
+  last_movement_at: nullish(string),
+  created_by: author,
+  created_at: string,
+  updated_by: author,
+  updated_at: string,
+});
+
+export type InventoryItemSummary = ReturnType<typeof listItem>;
+export type InventoryItem = ReturnType<typeof itemDetail>;
+
+/* ---- lista e filtros ---- */
+
+export const INVENTORY_STATUS_FILTERS = ["ativos", "inativos", "todos"] as const;
+export type InventoryStatusFilter = (typeof INVENTORY_STATUS_FILTERS)[number];
+
+const API_STATUS: Record<InventoryStatusFilter, "active" | "inactive" | "all"> = {
+  ativos: "active",
+  inativos: "inactive",
+  todos: "all",
+};
+
+export interface InventoryFilters {
+  search: string;
+  category: InventoryCategory | null;
+  kind: InventoryItemKind | null;
+  location: string;
+  status: InventoryStatusFilter;
+  page: number;
+}
+
+export const NO_FILTERS: InventoryFilters = {
+  search: "",
+  category: null,
+  kind: null,
+  location: "",
+  status: "ativos",
+  page: 1,
+};
+
+function pick<T extends string>(values: readonly T[], value: string | null): T | null {
+  return values.find((candidate) => candidate === value) ?? null;
+}
+
+/** Os filtros moram no endereço, em pt-BR; valor desconhecido é ignorado (o padrão não aparece nele). */
+export function filtersFromParams(params: URLSearchParams): InventoryFilters {
+  const page = Number(params.get("pagina"));
+
+  return {
+    search: params.get("busca")?.trim().slice(0, 120) ?? "",
+    category: pick(INVENTORY_CATEGORIES, params.get("categoria")),
+    kind: pick(INVENTORY_ITEM_KINDS, params.get("tipo")),
+    location: params.get("local")?.slice(0, 120) ?? "",
+    status: pick(INVENTORY_STATUS_FILTERS, params.get("situacao")) ?? "ativos",
+    page: Number.isInteger(page) && page > 0 ? page : 1,
+  };
+}
+
+export function paramsFromFilters(filters: InventoryFilters): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.search !== "") params.set("busca", filters.search);
+  if (filters.category !== null) params.set("categoria", filters.category);
+  if (filters.kind !== null) params.set("tipo", filters.kind);
+  if (filters.location !== "") params.set("local", filters.location);
+  if (filters.status !== "ativos") params.set("situacao", filters.status);
+  if (filters.page > 1) params.set("pagina", String(filters.page));
+  return params;
+}
+
+/** O endereço da lista com estes filtros (links de página e o "Ver item inativo" do formulário). */
+export function inventoryListPath(filters: Partial<InventoryFilters> = {}): string {
+  const query = paramsFromFilters({ ...NO_FILTERS, ...filters }).toString();
+  return query === "" ? "/admin/almoxarifado" : `/admin/almoxarifado?${query}`;
+}
+
+const itemList = schema(
+  object({
+    data: array(listItem),
+    meta: object({
+      page: number,
+      per_page: number,
+      total: number,
+      last_page: number,
+      locations: array(string),
+    }),
+  }),
+);
+
+const ITEMS_PATH = "/api/admin/inventory/items";
+
+export function inventoryItemsQuery(filters: InventoryFilters) {
+  return queryOptions({
+    queryKey: ["inventory", "items", filters] as const,
+    queryFn: async ({ signal }) =>
+      itemList.parse(
+        await api.get<unknown>(ITEMS_PATH, {
+          signal,
+          query: {
+            q: filters.search || undefined,
+            category: filters.category ?? undefined,
+            kind: filters.kind ?? undefined,
+            location: filters.location || undefined,
+            status: filters.status === "ativos" ? undefined : API_STATUS[filters.status],
+            page: filters.page > 1 ? filters.page : undefined,
+          },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+    staleTime: STALE_TIME.admin,
+  });
+}
+
+/* ---- item ---- */
+
+const itemEnvelope = schema(object({ data: itemDetail }));
+
+const parseItem = (response: unknown): InventoryItem => itemEnvelope.parse(response).data;
+
+export const inventoryItemKey = (id: number) => ["inventory", "item", id] as const;
+
+export function inventoryItemQuery(id: number) {
+  return queryOptions({
+    queryKey: inventoryItemKey(id),
+    queryFn: async ({ signal }) =>
+      parseItem(await api.get<unknown>(`${ITEMS_PATH}/${id}`, { signal })),
+    staleTime: STALE_TIME.admin,
+  });
+}
+
+/** Os dados do item que o formulário grava. A quantidade não está aqui: só muda por movimentação (BR-091). */
+export interface InventoryItemInput {
+  name: string;
+  category: InventoryCategory;
+  kind: InventoryItemKind;
+  unit: InventoryUnit;
+  location: string | null;
+  minimum_quantity: number | null;
+  conservation_state: ConservationState | null;
+  notes: string | null;
+}
+
+export async function createInventoryItem(
+  input: InventoryItemInput & { initial_quantity: number },
+): Promise<InventoryItem> {
+  return parseItem(await api.post<unknown>(ITEMS_PATH, input));
+}
+
+export async function updateInventoryItem(
+  id: number,
+  input: InventoryItemInput & { version: number },
+): Promise<InventoryItem> {
+  return parseItem(await api.patch<unknown>(`${ITEMS_PATH}/${id}`, input));
+}
+
+export async function setInventoryItemActive(id: number, active: boolean): Promise<InventoryItem> {
+  const action = active ? "reactivate" : "deactivate";
+  return parseItem(await api.post<unknown>(`${ITEMS_PATH}/${id}/${action}`));
+}

@@ -1,0 +1,141 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+// Almoxarifado (spec 002). Roda contra o build servido com a API de verdade (Apache local em http://localhost:8080 ou
+// homologação), com os usuários do LocalDevelopmentSeeder. Os itens são fictícios e têm um marcador único por rodada; como
+// item nunca é excluído, os criados aqui ficam no banco local.
+//
+// Variáveis: E2E_USERS_PASSWORD (a TEST_USERS_PASSWORD do backend). Sem ela, a suíte é pulada.
+//
+// No Docker local, rode com E2E_TEST_TIMEOUT=360000 e E2E_EXPECT_TIMEOUT=90000 (cada requisição leva ~10 s).
+// Entre rodadas seguidas: `docker compose exec app php artisan cache:clear` (limite de logins).
+
+const PASSWORD = process.env.E2E_USERS_PASSWORD;
+
+test.skip(PASSWORD === undefined, "Defina E2E_USERS_PASSWORD (a TEST_USERS_PASSWORD do backend).");
+
+const RUN = `E2E${Date.now().toString(36)}`;
+const BOWL = `Vasilha de plástico ${RUN}`;
+const EMPTY_BOX = `Caixa vazia ${RUN}`;
+
+async function signIn(page: Page, email: string) {
+  await page.goto("/admin/entrar");
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha", { exact: true }).fill(PASSWORD ?? "");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+}
+
+async function checkAccessibility(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(
+    results.violations
+      .filter((violation) => violation.impact === "serious" || violation.impact === "critical")
+      .map(
+        (violation) =>
+          `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`,
+      ),
+  ).toEqual([]);
+}
+
+async function fillNewItem(page: Page, name: string, quantity: number) {
+  await page.goto("/admin/almoxarifado/novo");
+  await page.getByLabel("Nome", { exact: true }).fill(name);
+  await page.getByLabel("Categoria").selectOption({ label: "Copa e cozinha" });
+  await page.getByRole("radio", { name: "Material de consumo" }).check();
+  await page.getByLabel("Unidade", { exact: true }).selectOption({ label: "Unidade" });
+  await page.getByLabel("Quantidade inicial").fill(String(quantity));
+  await page.getByLabel(/^Local/).fill("Despensa da cozinha");
+  await page.getByRole("button", { name: "Salvar" }).click();
+}
+
+const itemsTable = (page: Page) => page.getByRole("table", { name: "Itens do almoxarifado" });
+
+test.describe.configure({ mode: "serial" });
+
+test.describe("Almoxarifado: cadastro e organização dos itens @inventory-us1", () => {
+  test("quem gerencia o estoque cadastra, encontra sem acento, edita e desativa", async ({
+    page,
+  }) => {
+    await signIn(page, "almoxarifado@pibls.test");
+    await page
+      .getByRole("navigation", { name: "Painel" })
+      .getByRole("link", { name: "Almoxarifado" })
+      .click();
+    await expect(page.getByRole("heading", { level: 1, name: "Almoxarifado" })).toBeVisible();
+    await expect(itemsTable(page)).toBeVisible();
+    await checkAccessibility(page);
+
+    await page.getByRole("link", { name: "Novo item" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Novo item" })).toBeVisible();
+    await checkAccessibility(page);
+
+    await fillNewItem(page, BOWL, 30);
+    await expect(page.getByRole("heading", { level: 1, name: BOWL })).toBeVisible();
+    await expect(page.getByText("30 unidades", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Cadastrado por Teste Almoxarifado em /)).toBeVisible();
+    await checkAccessibility(page);
+
+    // O mesmo nome, sem acento e em maiúsculas, é recusado (BR-090)
+    await fillNewItem(page, `VASILHA DE PLASTICO ${RUN}`, 1);
+    await expect(page.getByText("Já existe um item com este nome.")).toBeVisible();
+
+    // A busca ignora acentos e fica no endereço
+    await page.goto("/admin/almoxarifado");
+    await page.getByRole("searchbox", { name: "Buscar pelo nome" }).fill(`plastico ${RUN}`);
+    await expect(page).toHaveURL(/[?&]busca=plastico/);
+    await itemsTable(page).getByRole("link", { name: BOWL }).click();
+
+    await page.getByRole("link", { name: "Editar" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: `Editar ${BOWL}` })).toBeVisible();
+    await expect(page.getByLabel("Quantidade inicial")).toHaveCount(0);
+    await page.getByLabel(/^Local/).fill("Salão social");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Item atualizado.")).toBeVisible();
+    await expect(page.getByText("Salão social", { exact: true })).toBeVisible();
+
+    // Com saldo, não desativa (BR-096)
+    await page.getByRole("button", { name: "Desativar" }).click();
+    const refusal = page.getByRole("alertdialog");
+    await refusal.getByRole("button", { name: "Desativar" }).click();
+    await expect(
+      refusal.getByText("Zere o saldo com uma saída ou um ajuste antes de desativar o item."),
+    ).toBeVisible();
+    await refusal.getByRole("button", { name: "Cancelar" }).click();
+
+    // Com saldo zero, desativa: sai da lista padrão e aparece em "Inativos"
+    await fillNewItem(page, EMPTY_BOX, 0);
+    await expect(page.getByRole("heading", { level: 1, name: EMPTY_BOX })).toBeVisible();
+    await page.getByRole("button", { name: "Desativar" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Desativar" }).click();
+    await expect(page.getByText("Item desativado.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Reativar" })).toBeVisible();
+
+    await page.goto(`/admin/almoxarifado?busca=${RUN}`);
+    await expect(itemsTable(page).getByRole("link", { name: BOWL })).toBeVisible();
+    await expect(itemsTable(page).getByRole("link", { name: EMPTY_BOX })).toHaveCount(0);
+    await page.getByRole("combobox", { name: "Situação" }).selectOption({ label: "Inativos" });
+    await expect(page).toHaveURL(/[?&]situacao=inativos/);
+    await expect(itemsTable(page).getByRole("link", { name: EMPTY_BOX })).toBeVisible();
+    await checkAccessibility(page);
+  });
+
+  test("quem não tem permissão do estoque não vê o menu nem entra pelo endereço", async ({
+    page,
+  }) => {
+    await signIn(page, "pastoral@pibls.test");
+    await expect(
+      page.getByRole("navigation", { name: "Painel" }).getByRole("link", { name: "Almoxarifado" }),
+    ).toHaveCount(0);
+
+    for (const path of ["/admin/almoxarifado", "/admin/almoxarifado/novo"]) {
+      await page.goto(path);
+      await expect(
+        page.getByRole("heading", { name: "Você não tem acesso a esta área" }),
+      ).toBeVisible();
+    }
+    expect((await page.request.get("/api/admin/inventory/items")).status()).toBe(403);
+  });
+});

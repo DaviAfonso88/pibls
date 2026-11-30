@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Inventory\Http\Controllers;
+
+use App\Modules\Access\Models\User;
+use App\Modules\Inventory\Actions\CreateInventoryItem;
+use App\Modules\Inventory\Actions\DeactivateInventoryItem;
+use App\Modules\Inventory\Actions\ListInventoryItems;
+use App\Modules\Inventory\Actions\ReactivateInventoryItem;
+use App\Modules\Inventory\Actions\UpdateInventoryItem;
+use App\Modules\Inventory\Http\Requests\ListInventoryItemsRequest;
+use App\Modules\Inventory\Http\Requests\StoreInventoryItemRequest;
+use App\Modules\Inventory\Http\Requests\UpdateInventoryItemRequest;
+use App\Modules\Inventory\Http\Resources\InventoryItemDetailResource;
+use App\Modules\Inventory\Http\Resources\InventoryItemListResource;
+use App\Modules\Inventory\Models\InventoryItem;
+use App\Shared\Http\PageMeta;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * Os itens do almoxarifado no painel (CAP-21). Consultar passa pela `InventoryItemPolicy` (`estoque.read` ou
+ * `estoque.write`); escrever exige `estoque.write` na rota (BR-076). Não há rota para excluir um item (BR-098).
+ */
+final class AdminInventoryItemsController
+{
+    /** `GET /api/admin/inventory/items`: a lista filtrada e os locais já usados. */
+    public function index(ListInventoryItemsRequest $request, ListInventoryItems $list): JsonResponse
+    {
+        $items = $list(
+            $request->filters(),
+            $request->integer('page', 1),
+            $request->integer('per_page', ListInventoryItems::DEFAULT_PER_PAGE),
+        );
+
+        return response()->json([
+            'data' => InventoryItemListResource::collection($items->items())->resolve($request),
+            'meta' => [...PageMeta::of($items), 'locations' => $list->locations()],
+        ]);
+    }
+
+    /** `GET /api/admin/inventory/items/{id}`. */
+    public function show(InventoryItem $item): JsonResponse
+    {
+        Gate::authorize('view', $item);
+
+        return $this->respond($item);
+    }
+
+    /** `POST /api/admin/inventory/items` (BR-090, BR-091, BR-100). */
+    public function store(StoreInventoryItemRequest $request, CreateInventoryItem $create): JsonResponse
+    {
+        return $this->respond($create($request->fields(), $request->initialQuantity(), $this->user($request)), 201);
+    }
+
+    /** `PATCH /api/admin/inventory/items/{id}` (BR-090, BR-097, BR-100). */
+    public function update(UpdateInventoryItemRequest $request, InventoryItem $item, UpdateInventoryItem $update): JsonResponse
+    {
+        return $this->respond($update($item, $request->changes(), $request->version(), $this->user($request)));
+    }
+
+    /** `POST /api/admin/inventory/items/{id}/deactivate` (BR-096). */
+    public function deactivate(Request $request, InventoryItem $item, DeactivateInventoryItem $deactivate): JsonResponse
+    {
+        Gate::authorize('manage', $item);
+
+        return $this->respond($deactivate($item, $this->user($request)));
+    }
+
+    /** `POST /api/admin/inventory/items/{id}/reactivate`. */
+    public function reactivate(Request $request, InventoryItem $item, ReactivateInventoryItem $reactivate): JsonResponse
+    {
+        Gate::authorize('manage', $item);
+
+        return $this->respond($reactivate($item, $this->user($request)));
+    }
+
+    private function respond(InventoryItem $item, int $status = 200): JsonResponse
+    {
+        $item->load(['createdBy:id,name,is_active', 'updatedBy:id,name,is_active']);
+
+        return response()->json(['data' => (new InventoryItemDetailResource($item))->resolve()], $status);
+    }
+
+    private function user(Request $request): User
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            throw new AuthenticationException;
+        }
+
+        return $user;
+    }
+}
