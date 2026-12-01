@@ -66,7 +66,7 @@ Alvos de pelo menos 44 px; foco visível; diálogos levam o foco para dentro e o
 | `api:types:check`, typecheck, ESLint, Prettier | sem erros |
 | Vitest | 974 de 974 com prazo de 60 s; no prazo padrão (15 s), `BR-031 para em 30 perguntas` (eventos) estoura nesta máquina |
 | Build e `bundle:check` | dentro do orçamento (pior rota: 158,8 KB) |
-| Roteiro 1 a 12 do `quickstart.md`, banco limpo | `inventory.spec.ts` 7 de 7 |
+| Roteiro 1 a 12 do `quickstart.md`, banco limpo | `inventory.spec.ts` 7 de 7: cenários automatizados equivalentes, com dados próprios do teste (não foi um passo a passo manual) |
 | Roteiro 13 (Excel em pt-BR) | aberto no Excel 16: 10 colunas, acentos corretos |
 
 A suíte completa revelou que um teste de e-mail passava dos 128 MB padrão do `queue:work` (que roda no processo do Pest) e processava só um job. Os testes agora dão mais memória ao worker; o código da aplicação não mudou.
