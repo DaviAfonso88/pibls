@@ -38,6 +38,16 @@ it('lista os usuários com papéis, permissões e ministério, para quem tem use
     ]);
 })->with(['administrador técnico' => 'ADMIN_TECNICO']);
 
+it('mostra quem é do almoxarifado com o papel e as duas permissões do estoque', function () {
+    userWithRole('ALMOXARIFADO', ['email' => 'almoxarifado@pibls.test']);
+    asDirectoryReader();
+
+    $row = collect($this->getJson('/api/admin/users')->assertOk()->json('data'))->firstWhere('email', 'almoxarifado@pibls.test');
+
+    expect($row['roles'])->toBe(['ALMOXARIFADO'])
+        ->and($row['permissions'])->toBe(['estoque.read', 'estoque.write']);
+});
+
 it('nunca devolve senha, token de lembrança nem hash', function () {
     asDirectoryReader();
 

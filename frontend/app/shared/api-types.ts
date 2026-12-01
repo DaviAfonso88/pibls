@@ -95,6 +95,194 @@ export type paths = {
         patch: operations["admin.events.update"];
         trace?: never;
     };
+    "/admin/inventory/consumption": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /api/admin/inventory/consumption`: quanto se usou de cada item nos meses escolhidos (BR-101) */
+        get: operations["admin.inventory.consumption.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inventory/consumption/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /api/admin/inventory/consumption/export.csv`: o mesmo relatório em planilha (FR-027) */
+        get: operations["admin.inventory.consumption.export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inventory/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /api/admin/inventory/items`: a lista filtrada e os locais já usados */
+        get: operations["admin.inventory.items.index"];
+        put?: never;
+        /** `POST /api/admin/inventory/items` (BR-090, BR-091, BR-100) */
+        post: operations["admin.inventory.items.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inventory/items/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /api/admin/inventory/items/export.csv`: a lista filtrada, sem paginar (FR-024) */
+        get: operations["admin.inventory.items.export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inventory/items/{item}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /api/admin/inventory/items/{id}` */
+        get: operations["admin.inventory.items.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** `PATCH /api/admin/inventory/items/{id}` (BR-090, BR-097, BR-100) */
+        patch: operations["admin.inventory.items.update"];
+        trace?: never;
+    };
+    "/admin/inventory/items/{item}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /api/admin/inventory/items/{id}/history` (BR-098) */
+        get: operations["admin.inventory.items.history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inventory/items/{item}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /api/admin/inventory/items/{id}/deactivate` (BR-096) */
+        post: operations["admin.inventory.items.deactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inventory/items/{item}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /api/admin/inventory/items/{id}/reactivate` */
+        post: operations["admin.inventory.items.reactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inventory/items/{item}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /api/admin/inventory/items/{id}/movements` (BR-092 a BR-095) */
+        post: operations["admin.inventory.items.movements.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inventory/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /api/admin/inventory/movements`: as movimentações de todos os itens e quem já registrou alguma (FR-023) */
+        get: operations["admin.inventory.movements.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inventory/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.inventory.summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/leads": {
         parameters: {
             query?: never;
@@ -624,6 +812,12 @@ export type paths = {
 export type webhooks = Record<string, never>;
 export type components = {
     schemas: {
+        /**
+         * ConservationState
+         * @description Estado de conservação, só para patrimônio (BR-100).
+         * @enum {string}
+         */
+        ConservationState: "NOVO" | "BOM" | "REGULAR" | "RUIM";
         /** CurrentUserResource */
         CurrentUserResource: {
             id: number;
@@ -666,6 +860,24 @@ export type components = {
             neighborhood: string | null;
             category: unknown;
         };
+        /**
+         * InventoryCategory
+         * @description Categoria do item. A ordem é a das listas na tela.
+         * @enum {string}
+         */
+        InventoryCategory: "ESCRITORIO" | "DESCARTAVEIS" | "COPA_COZINHA" | "LIMPEZA_HIGIENE" | "MOBILIARIO" | "SOM_VIDEO_ELETRONICOS" | "DECORACAO_EVENTOS" | "FERRAMENTAS_MANUTENCAO" | "OUTROS";
+        /**
+         * InventoryItemKind
+         * @description Material de consumo (papel, copos) ou bem do patrimônio (cadeira, sofá).
+         * @enum {string}
+         */
+        InventoryItemKind: "CONSUMO" | "PATRIMONIO";
+        /**
+         * InventoryUnit
+         * @description Unidade em que o item é contado. As quantidades são sempre inteiras.
+         * @enum {string}
+         */
+        InventoryUnit: "UNIDADE" | "PACOTE" | "CAIXA" | "RESMA" | "ROLO" | "FRASCO" | "GALAO" | "FARDO" | "PAR" | "JOGO" | "KIT";
         /** LeadDetailResource */
         LeadDetailResource: {
             id: number;
@@ -743,6 +955,21 @@ export type components = {
          * @enum {string}
          */
         PublicationStatus: "AGENDADO" | "PUBLICADO";
+        /**
+         * RecordMovementRequest
+         * @description `POST /api/admin/inventory/items/{id}/movements`: entrada e saída mandam `quantity`; o ajuste manda a quantidade
+         *     contada e o motivo (BR-092, BR-094). O saldo é conferido na Action, sob bloqueio (BR-093).
+         */
+        RecordMovementRequest: {
+            /**
+             * @description O que aconteceu com o item: uma ocorrência de cadastro ou uma movimentação (que muda a quantidade, BR-091).
+             * @enum {string}
+             */
+            type: "ENTRADA" | "SAIDA" | "AJUSTE";
+            quantity: number;
+            counted_quantity: number;
+            note?: string | null;
+        };
         /**
          * RegisterForEventRequest
          * @description `POST /api/public/events/{slug}/register` (contracts/openapi.yaml → RegistrationInput; BR-001, BR-004). Aqui só o
@@ -823,6 +1050,21 @@ export type components = {
             asks_email?: boolean | null;
             is_published?: boolean | null;
             form_schema?: string[] | null;
+        };
+        /**
+         * StoreInventoryItemRequest
+         * @description `POST /api/admin/inventory/items`: os campos do item e a quantidade que existe hoje.
+         */
+        StoreInventoryItemRequest: {
+            name: string;
+            category: components["schemas"]["InventoryCategory"];
+            kind: components["schemas"]["InventoryItemKind"];
+            unit: components["schemas"]["InventoryUnit"];
+            location?: string | null;
+            minimum_quantity?: number | null;
+            conservation_state?: components["schemas"]["ConservationState"] | null;
+            notes?: string | null;
+            initial_quantity: number;
         };
         /**
          * StoreMinistryRequest
@@ -907,6 +1149,22 @@ export type components = {
             is_published?: boolean;
             form_schema?: string[];
             confirm_schema_change?: boolean | null;
+        };
+        /**
+         * UpdateInventoryItemRequest
+         * @description `PATCH /api/admin/inventory/items/{id}`: os mesmos campos do cadastro, todos opcionais, e a versão lida (BR-097). A
+         *     quantidade não pode vir: só muda por movimentação (BR-091).
+         */
+        UpdateInventoryItemRequest: {
+            name?: string;
+            category?: components["schemas"]["InventoryCategory"];
+            kind?: components["schemas"]["InventoryItemKind"];
+            unit?: components["schemas"]["InventoryUnit"];
+            location?: string | null;
+            minimum_quantity?: number | null;
+            conservation_state?: components["schemas"]["ConservationState"] | null;
+            notes?: string | null;
+            version: number;
         };
         /**
          * UpdateLeadRequest
@@ -1030,27 +1288,34 @@ export type components = {
     headers: never;
     pathItems: never;
 };
+export type SchemaConservationState = components['schemas']['ConservationState'];
 export type SchemaCurrentUserResource = components['schemas']['CurrentUserResource'];
 export type SchemaEventBannerRequest = components['schemas']['EventBannerRequest'];
 export type SchemaEventState = components['schemas']['EventState'];
 export type SchemaForgotPasswordRequest = components['schemas']['ForgotPasswordRequest'];
 export type SchemaGroupResource = components['schemas']['GroupResource'];
+export type SchemaInventoryCategory = components['schemas']['InventoryCategory'];
+export type SchemaInventoryItemKind = components['schemas']['InventoryItemKind'];
+export type SchemaInventoryUnit = components['schemas']['InventoryUnit'];
 export type SchemaLeadDetailResource = components['schemas']['LeadDetailResource'];
 export type SchemaLeadStatus = components['schemas']['LeadStatus'];
 export type SchemaLeadType = components['schemas']['LeadType'];
 export type SchemaLoginRequest = components['schemas']['LoginRequest'];
 export type SchemaMinistryCategory = components['schemas']['MinistryCategory'];
 export type SchemaPublicationStatus = components['schemas']['PublicationStatus'];
+export type SchemaRecordMovementRequest = components['schemas']['RecordMovementRequest'];
 export type SchemaRegisterForEventRequest = components['schemas']['RegisterForEventRequest'];
 export type SchemaReplaceBulletinPdfRequest = components['schemas']['ReplaceBulletinPdfRequest'];
 export type SchemaResetPasswordRequest = components['schemas']['ResetPasswordRequest'];
 export type SchemaStoreBulletinRequest = components['schemas']['StoreBulletinRequest'];
 export type SchemaStoreEventRequest = components['schemas']['StoreEventRequest'];
+export type SchemaStoreInventoryItemRequest = components['schemas']['StoreInventoryItemRequest'];
 export type SchemaStoreMinistryRequest = components['schemas']['StoreMinistryRequest'];
 export type SchemaStorePalavraVivaRequest = components['schemas']['StorePalavraVivaRequest'];
 export type SchemaSubmitLeadRequest = components['schemas']['SubmitLeadRequest'];
 export type SchemaUpdateBulletinRequest = components['schemas']['UpdateBulletinRequest'];
 export type SchemaUpdateEventRequest = components['schemas']['UpdateEventRequest'];
+export type SchemaUpdateInventoryItemRequest = components['schemas']['UpdateInventoryItemRequest'];
 export type SchemaUpdateLeadRequest = components['schemas']['UpdateLeadRequest'];
 export type SchemaUpdateMinistryRequest = components['schemas']['UpdateMinistryRequest'];
 export type SchemaUpdatePalavraVivaRequest = components['schemas']['UpdatePalavraVivaRequest'];
@@ -1386,6 +1651,419 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.inventory.consumption.index": {
+        parameters: {
+            query?: {
+                year?: number | null;
+                "months[]"?: number[];
+                category?: components["schemas"]["InventoryCategory"] | null;
+                kind?: components["schemas"]["InventoryItemKind"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                        meta: {
+                            year: number;
+                            months: number[];
+                            whole_year: boolean;
+                            years: unknown[];
+                            withdrawals: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.inventory.consumption.export": {
+        parameters: {
+            query?: {
+                year?: number | null;
+                "months[]"?: number[];
+                category?: components["schemas"]["InventoryCategory"] | null;
+                kind?: components["schemas"]["InventoryItemKind"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv; charset=UTF-8": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.inventory.items.index": {
+        parameters: {
+            query?: {
+                q?: string | null;
+                category?: components["schemas"]["InventoryCategory"] | null;
+                kind?: components["schemas"]["InventoryItemKind"] | null;
+                location?: string | null;
+                status?: "active" | "inactive" | "all" | null;
+                /** @description Só os itens com o selo "Repor" (BR-099) */
+                below_minimum?: boolean | null;
+                page?: number | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                        meta: {
+                            page: number;
+                            per_page: number;
+                            total: number;
+                            last_page: number;
+                            locations: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.inventory.items.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreInventoryItemRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.inventory.items.export": {
+        parameters: {
+            query?: {
+                q?: string | null;
+                category?: components["schemas"]["InventoryCategory"] | null;
+                kind?: components["schemas"]["InventoryItemKind"] | null;
+                location?: string | null;
+                status?: "active" | "inactive" | "all" | null;
+                /** @description Só os itens com o selo "Repor" (BR-099) */
+                below_minimum?: boolean | null;
+                page?: number | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv; charset=UTF-8": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.inventory.items.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.inventory.items.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInventoryItemRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.inventory.items.history": {
+        parameters: {
+            query?: {
+                page?: number | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                        meta: {
+                            page: number;
+                            per_page: number;
+                            total: number;
+                            last_page: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.inventory.items.deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.inventory.items.reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.inventory.items.movements.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordMovementRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            entry: unknown[];
+                            item: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.inventory.movements.index": {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                type?: "SALDO_INICIAL" | "ENTRADA" | "SAIDA" | "AJUSTE" | null;
+                item_id?: number | null;
+                actor_id?: number | null;
+                page?: number | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                        meta: {
+                            page: number;
+                            per_page: number;
+                            total: number;
+                            last_page: number;
+                            actors: {
+                                id: number;
+                                name: string;
+                                is_active: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.inventory.summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            below_minimum_count: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
         };
     };
     "admin.leads.index": {

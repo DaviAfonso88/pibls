@@ -37,12 +37,7 @@ describe("Início do painel", () => {
   it.each([
     [
       "SECRETARIA",
-      [
-        "Atender contatos",
-        "Publicar boletim",
-        "Horários e avisos do site",
-        "Ministérios e grupos",
-      ],
+      ["Atender contatos", "Publicar boletim", "Horários e avisos do site", "Ministérios e grupos"],
     ],
     [
       "COMUNICACAO",
@@ -805,5 +800,34 @@ describe("Usuários (diretório somente leitura)", () => {
 
     expect(await screen.findByText("Não foi possível carregar a lista de usuários.")).toBeVisible();
     expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
+  });
+});
+
+describe("Almoxarifado no menu e nos atalhos (spec 002)", () => {
+  const menu = async () => await screen.findByRole("navigation", { name: "Painel" });
+
+  it.each([
+    ["quem gerencia", ["estoque.read", "estoque.write"]],
+    ["quem só consulta", ["estoque.read"]],
+    ["quem só tem estoque.write", ["estoque.write"]],
+  ])("%s vê o item no grupo Igreja e o atalho no Início", async (_who, permissions) => {
+    mockMe(userFixture("TESOURARIA", { permissions }));
+
+    renderAdmin("/admin");
+
+    const nav = await menu();
+    const link = within(nav).getByRole("link", { name: "Almoxarifado" });
+    expect(link).toHaveAttribute("href", "/admin/almoxarifado");
+    expect(link.parentElement?.textContent).toMatch(/^Igreja/);
+    expect(await shortcutNames()).toEqual(["Almoxarifado"]);
+  });
+
+  it("sem nenhuma permissão do estoque, não aparece", async () => {
+    mockMe(userFixture("PASTORAL"));
+
+    renderAdmin("/admin");
+
+    expect(within(await menu()).queryByRole("link", { name: "Almoxarifado" })).toBeNull();
+    expect(await shortcutNames()).not.toContain("Almoxarifado");
   });
 });

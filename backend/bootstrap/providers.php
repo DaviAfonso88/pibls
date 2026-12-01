@@ -3,6 +3,7 @@
 use App\Modules\Access\AccessServiceProvider;
 use App\Modules\Content\ContentServiceProvider;
 use App\Modules\Events\EventsServiceProvider;
+use App\Modules\Inventory\InventoryServiceProvider;
 use App\Modules\Leads\LeadsServiceProvider;
 use App\Modules\Ministries\MinistriesServiceProvider;
 use App\Providers\AppServiceProvider;
@@ -15,4 +16,5 @@ return [
     MinistriesServiceProvider::class,
     LeadsServiceProvider::class,
     EventsServiceProvider::class,
+    InventoryServiceProvider::class,
 ];

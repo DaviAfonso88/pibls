@@ -212,6 +212,14 @@ return [
         'number' => 'número',
         'city' => 'cidade',
         'state' => 'estado',
+        'kind' => 'tipo',
+        'unit' => 'unidade',
+        'minimum_quantity' => 'estoque mínimo',
+        'conservation_state' => 'estado de conservação',
+        'notes' => 'observações',
+        'initial_quantity' => 'quantidade inicial',
+        'quantity' => 'quantidade',
+        'version' => 'versão',
     ],
 
 ];

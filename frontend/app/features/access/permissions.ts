@@ -1,5 +1,5 @@
 /**
- * As 14 chaves de permissão (Requisitos Funcionais → Matriz de permissões). O servidor é quem autoriza (BR-076); estas
+ * As 16 chaves de permissão (Requisitos Funcionais → Matriz de permissões). O servidor é quem autoriza (BR-076); estas
  * chaves só servem para a SPA montar o menu, os atalhos e os botões. O mesmo catálogo está no enum `PermissionKey` do
  * backend.
  */
@@ -18,6 +18,8 @@ export const PERMISSION_KEYS = [
   "settings.write",
   "pix.write",
   "users.read",
+  "estoque.read",
+  "estoque.write",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];
@@ -43,6 +45,12 @@ export const SEE_EVENTS = [
   ...READ_REGISTRATIONS,
 ] as const satisfies readonly PermissionKey[];
 
+/** Quem entra no almoxarifado: quem consulta e quem gerencia o estoque (ADR-029). */
+export const SEE_INVENTORY = [
+  "estoque.read",
+  "estoque.write",
+] as const satisfies readonly PermissionKey[];
+
 export function isPermissionKey(value: string): value is PermissionKey {
   return (PERMISSION_KEYS as readonly string[]).includes(value);
 }
@@ -56,6 +64,7 @@ const ROLE_LABELS: Record<string, string> = {
   PASTORAL: "Pastoral",
   LIDER_MINISTERIO: "Liderança de ministério",
   ADMIN_TECNICO: "Administrador técnico",
+  ALMOXARIFADO: "Almoxarifado",
 };
 
 export function roleLabel(roleCode: string): string {
@@ -87,6 +96,9 @@ export function permissionAreas(permissions: readonly string[]): string[] {
   if (has("ministerios.write")) areas.push("Ministérios e grupos");
   if (has("settings.write")) areas.push("Configurações");
   if (has("pix.write")) areas.push("PIX");
+  if (has("estoque.read") || has("estoque.write")) {
+    areas.push(has("estoque.write") ? "Almoxarifado" : "Almoxarifado (só consulta)");
+  }
   if (has("users.read")) areas.push("Lista de usuários");
 
   return areas;

@@ -45,6 +45,9 @@ beforeEach(function () {
     config(['queue.default' => 'database']);
 });
 
+// `--memory` nos `queue:work`: o worker roda no mesmo processo da suíte, que passa dos 128 MB padrão; sem isso ele
+// processa um job e para
+
 it('enfileira um e-mail por destinatário da lista do tipo, na hora do envio', function () {
     setRecipients(['CONTATO' => ['secretaria@pibls.test', 'pastor@pibls.test', 'diacono@pibls.test']]);
 
@@ -89,7 +92,7 @@ it('BR-007 o e-mail do pedido de oração vai sem o texto, e os demais também n
     postJson('/api/public/leads', ['type' => 'ORACAO', 'message' => 'Meu texto secreto de oração.', 'name' => 'Rita Alves', 'phone' => '31999990000', 'consent' => true])->assertCreated();
     postJson('/api/public/leads', ['type' => 'CONTATO', 'name' => 'Ana Costa', 'email' => 'ana@example.com', 'message' => 'Mensagem privada para a secretaria.', 'consent' => true])->assertCreated();
 
-    Artisan::call('queue:work', ['--stop-when-empty' => true]);
+    Artisan::call('queue:work', ['--memory' => 1024, '--stop-when-empty' => true]);
 
     $messages = app('mailer')->getSymfonyTransport()->messages();
     expect($messages)->toHaveCount(2);
@@ -111,7 +114,7 @@ it('o e-mail traz o tipo, a data em horário de Brasília e o link do contato no
     $this->travelTo(now()->setDate(2026, 11, 8)->setTime(13, 10)); // 10h10 em Brasília
 
     postJson('/api/public/leads', ['type' => 'VISITANTE', 'name' => 'Maria Souza', 'phone' => '31999998888', 'neighborhood' => 'Centro', 'wants_visit' => true, 'wants_cell_group' => true, 'consent' => true])->assertCreated();
-    Artisan::call('queue:work', ['--stop-when-empty' => true]);
+    Artisan::call('queue:work', ['--memory' => 1024, '--stop-when-empty' => true]);
 
     $message = app('mailer')->getSymfonyTransport()->messages()->first()->getOriginalMessage();
     $id = Lead::query()->value('id');

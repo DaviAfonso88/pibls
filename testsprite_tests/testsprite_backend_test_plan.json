@@ -1,47 +1,87 @@
 [
   {
     "id": "TC001",
-    "title": "get api health returns ok status and release id when healthy",
-    "description": "Verify that GET /api/health returns HTTP 200 with a JSON body containing {status: ok, release: <id>} when the application and database are responding properly."
+    "title": "storeroom user creates an item and finds it searching without accents",
+    "description": "Sign in as almoxarifado@pibls.test. POST /api/admin/inventory/items with a unique name containing accents and initial_quantity 5; expect 201, data.quantity 5 and data.version 1. GET /api/admin/inventory/items?q=<the name without accents> and expect the item in data."
   },
   {
     "id": "TC002",
-    "title": "get api health returns error status when unhealthy",
-    "description": "Verify that GET /api/health returns HTTP 503 with a JSON body containing {status: error} when the application or database is not responding."
+    "title": "duplicate item name and deactivation with stock are refused",
+    "description": "Sign in as almoxarifado@pibls.test. Create an item with a unique name and initial_quantity 3. POSTing the same name in upper case must answer 409 with error.code DUPLICATE_ITEM_NAME. POST /api/admin/inventory/items/{id}/deactivate must answer 409 with error.code ITEM_HAS_STOCK. Then create another unique item with initial_quantity 0 and deactivate it expecting 200 and data.is_active false."
   },
   {
     "id": "TC003",
-    "title": "get sanctum csrf cookie sets xsrf token and session cookies",
-    "description": "Verify that GET /sanctum/csrf-cookie returns HTTP 204 and sets the XSRF-TOKEN and session cookies required for CSRF-protected authentication."
+    "title": "user without storeroom permission is forbidden",
+    "description": "Sign in as pastoral@pibls.test. GET /api/admin/inventory/items must answer 403 and POST /api/admin/inventory/items with a valid body must answer 403."
   },
   {
     "id": "TC004",
-    "title": "post api auth login succeeds with valid credentials and xsrf token",
-    "description": "Verify that POST /api/auth/login with valid email and password along with a valid X-XSRF-TOKEN header returns HTTP 200 with user roles and permissions."
+    "title": "entry and withdrawal change the balance and record who did it",
+    "description": "Sign in as almoxarifado@pibls.test. Create an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 10}. POST movements {type:ENTRADA, quantity:5} expecting 201, data.entry.balance_before 10, data.entry.balance_after 15, data.item.quantity 15 and data.item.version 1. Then POST {type:SAIDA, quantity:3, note:'Culto de domingo'} expecting 201, data.entry.quantity_delta -3, data.item.quantity 12 and data.entry.actor.name present."
   },
   {
     "id": "TC005",
-    "title": "post api auth login fails with invalid credentials",
-    "description": "Verify that POST /api/auth/login with invalid credentials returns HTTP 422 validation error."
+    "title": "insufficient stock and adjustment rules",
+    "description": "Sign in as almoxarifado@pibls.test. Create an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 4}. POST {type:SAIDA, quantity:100} must answer 409 error.code INSUFFICIENT_STOCK. POST {type:AJUSTE, counted_quantity:4, note:'Inventario'} must answer 409 error.code NOTHING_TO_ADJUST. POST {type:AJUSTE, counted_quantity:2} without note must answer 422. POST {type:AJUSTE, counted_quantity:2, note:'Inventario'} must answer 201 with data.entry.quantity_delta -2 and data.item.quantity 2."
   },
   {
     "id": "TC006",
-    "title": "post api auth login fails without csrf cookie or xsrf token",
-    "description": "Verify that POST /api/auth/login without first obtaining CSRF cookie or without a valid X-XSRF-TOKEN header results in authentication failure or validation error."
+    "title": "user without storeroom permission cannot move stock",
+    "description": "Sign in as almoxarifado@pibls.test and create an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 1}, keeping its id. In a new separate session sign in as pastoral@pibls.test and POST /api/admin/inventory/items/{id}/movements {type:ENTRADA, quantity:1}: must answer 403."
   },
   {
     "id": "TC007",
-    "title": "get api auth me returns authenticated user with valid session",
-    "description": "Verify that GET /api/auth/me with a valid authenticated session returns HTTP 200 with the authenticated user information."
+    "title": "history records two authors newest first",
+    "description": "Sign in as almoxarifado@pibls.test. Create an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, location: Cantina, initial_quantity: 8}. In a separate session sign in as almoxarifado2@pibls.test, PATCH the item {version:1, location:'Deposito'} expecting 200 and POST movements {type:SAIDA, quantity:3} expecting 201. GET the history: data kinds must be exactly SAIDA, ALTERACAO, SALDO_INICIAL, CADASTRO in this order; data[0].actor.name and data[1].actor.name are 'Teste Almoxarifado Dois'; data[3].actor.name is 'Teste Almoxarifado'; data[0].balance_before 8 and balance_after 5; data[1].changes.location.before 'Cantina' and after 'Deposito'; meta.total 4."
   },
   {
     "id": "TC008",
-    "title": "get api auth me returns 401 without authenticated session",
-    "description": "Verify that GET /api/auth/me without an authenticated session returns HTTP 401 unauthenticated error."
+    "title": "simultaneous edit is refused with EDIT_CONFLICT",
+    "description": "Sign in as almoxarifado@pibls.test. Create an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, location: Cantina, initial_quantity: 1}. PATCH {version:1, location:'Primeiro'} expecting 200 and data.version 2. PATCH again {version:1, location:'Segundo'} expecting 409 with error.code EDIT_CONFLICT. GET the item and expect location 'Primeiro'."
   },
   {
     "id": "TC009",
-    "title": "get api public settings returns public church settings excluding notification recipients",
-    "description": "Verify that GET /api/public/settings returns HTTP 200 with public church settings including schedule, address, WhatsApp, and YouTube, and that the response does not contain the notification_recipients field."
+    "title": "history cannot be changed or deleted and is hidden without permission",
+    "description": "Sign in as almoxarifado@pibls.test. Create an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, location: Cantina, initial_quantity: 1}. DELETE /api/admin/inventory/items/{id} and DELETE /api/admin/inventory/items/{id}/history/{entryId} must answer 404 or 405, and the history keeps the same entries. In a separate session sign in as pastoral@pibls.test: GET the history must answer 403."
+  },
+  {
+    "id": "TC010",
+    "title": "read-only user can read the storeroom",
+    "description": "Sign in as consulta-estoque@pibls.test. GET /api/admin/inventory/items answers 200 with data. Take the first item id and GET the item and its history: both answer 200."
+  },
+  {
+    "id": "TC011",
+    "title": "read-only user is forbidden to write",
+    "description": "Sign in as consulta-estoque@pibls.test. GET the list and take the first item id, keeping its quantity. POST /api/admin/inventory/items with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 1}, PATCH the item {version: 1, location: 'X'}, POST its movements {type: ENTRADA, quantity: 1}, POST its deactivate and its reactivate: each must answer 403 with error.code FORBIDDEN. GET the item again and expect the same quantity."
+  },
+  {
+    "id": "TC012",
+    "title": "needs_restock and the summary follow the movements",
+    "description": "Sign in as almoxarifado@pibls.test. Read below_minimum_count from the summary (n). POST an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 6, minimum_quantity: 4}: expect 201 and data.needs_restock false. POST its movements {type: SAIDA, quantity: 2}: expect 201 and data.item.needs_restock true. The summary now answers n+1. GET items?below_minimum=1&q=<name> returns exactly that item. POST movements {type: ENTRADA, quantity: 1}: needs_restock false, summary back to n, and the filtered list is empty."
+  },
+  {
+    "id": "TC013",
+    "title": "restock summary requires a storeroom permission",
+    "description": "Sign in as pastoral@pibls.test. GET /api/admin/inventory/summary and GET /api/admin/inventory/items?below_minimum=1 must each answer 403 with error.code FORBIDDEN."
+  },
+  {
+    "id": "TC014",
+    "title": "movements are listed and filtered",
+    "description": "Sign in as almoxarifado@pibls.test. POST an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 5} and POST its movements {type: SAIDA, quantity: 2, note: 'Teste'}. GET /api/admin/inventory/movements?item_id=<id>: exactly 2 rows, data[0].kind SAIDA with quantity_delta -2, balance_after 3 and item.id <id>; data[1].kind SALDO_INICIAL; meta.actors is not empty. With &type=SAIDA exactly 1 row. GET ?from=2026-11-10&to=2026-11-09 answers 422."
+  },
+  {
+    "id": "TC015",
+    "title": "item export is a Portuguese Excel CSV and needs permission",
+    "description": "Sign in as almoxarifado@pibls.test. POST an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 7}. GET /api/admin/inventory/items/export.csv?q=<name>: status 200, Content-Type starts with text/csv, the Content-Disposition header starts with 'attachment' and contains 'almoxarifado-' and '.csv' (do not use a regular expression), the body bytes start with the UTF-8 BOM, decoded with utf-8-sig the first line starts with 'Nome;Categoria;Tipo;Unidade;Quantidade;' and the second line starts with '<name>;Copa e cozinha;Material de consumo;Unidade;7;'. In a separate session sign in as pastoral@pibls.test: the export and the movements list answer 403."
+  },
+  {
+    "id": "TC016",
+    "title": "consumption report sums only withdrawals",
+    "description": "Sign in as almoxarifado@pibls.test. POST an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 20} and POST its movements {type: SAIDA, quantity: 3}, {type: ENTRADA, quantity: 10}, {type: SAIDA, quantity: 4}, {type: AJUSTE, counted_quantity: 1, note: 'Contagem'}. GET /api/admin/inventory/consumption: status 200, meta.whole_year true, and the element of data whose item.id is the created id has total 7 and withdrawals 2, and the sum of its by_month quantities is 7. GET with ?year=2001&months[]=1 answers data []. GET ?months[]=13 answers 422."
+  },
+  {
+    "id": "TC017",
+    "title": "consumption export is a Portuguese Excel CSV and needs permission",
+    "description": "Sign in as almoxarifado@pibls.test. POST an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 9} and POST its movement {type: SAIDA, quantity: 5}. GET /api/admin/inventory/consumption/export.csv once: status 200, Content-Type starts with text/csv, the Content-Disposition header starts with 'attachment' and contains 'consumo-almoxarifado-' and '.csv' (do not use a regular expression), the body bytes start with the UTF-8 BOM; decoded with utf-8-sig the first line starts with 'Item;Categoria;Tipo;Unidade;' and ends with 'Total usado;Saídas registradas', and the line that starts with '<name>;' ends with ';5;1'. In a separate session sign in as pastoral@pibls.test: the report and the export answer 403."
   }
 ]

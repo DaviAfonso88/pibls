@@ -82,7 +82,7 @@ it('leva o correlation ID da requisição dentro do job, para o log do worker', 
 it('o worker envia o e-mail em pt-BR, em HTML e em texto, e esvazia a fila', function () {
     Mail::to('pastor@exemplo.com')->queue(notice());
 
-    Artisan::call('queue:work', ['--stop-when-empty' => true, '--max-jobs' => 20, '--max-time' => 240]);
+    Artisan::call('queue:work', ['--memory' => 1024, '--stop-when-empty' => true, '--max-jobs' => 20, '--max-time' => 240]);
 
     expect(DB::table('jobs')->count())->toBe(0)->and(sentMessages())->toHaveCount(1);
 
@@ -97,7 +97,7 @@ it('o worker envia o e-mail em pt-BR, em HTML e em texto, e esvazia a fila', fun
 it('escapa HTML nos textos do aviso', function () {
     Mail::to('pastor@exemplo.com')->queue(new NoticeMail('teste.xss', 'Assunto', '<script>alert(1)</script>', ['<b>x</b>']));
 
-    Artisan::call('queue:work', ['--stop-when-empty' => true]);
+    Artisan::call('queue:work', ['--memory' => 1024, '--stop-when-empty' => true]);
 
     $html = sentMessages()->first()->getOriginalMessage()->getHtmlBody();
     expect($html)->not->toContain('<script>alert(1)</script>')->toContain('&lt;script&gt;')->not->toContain('<b>x</b>');
@@ -108,7 +108,7 @@ it('registra mail.sent com o tipo e o atraso, sem o destinatário', function () 
     Mail::to('segredo@exemplo.com')->queue(notice('lead.received'));
     usleep(30_000);
 
-    Artisan::call('queue:work', ['--stop-when-empty' => true]);
+    Artisan::call('queue:work', ['--memory' => 1024, '--stop-when-empty' => true]);
 
     Log::shouldHaveReceived('info')->withArgs(function (string $message, array $context) {
         return $message === 'mail.sent'

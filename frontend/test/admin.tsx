@@ -36,6 +36,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
   ],
   LIDER_MINISTERIO: ["eventos.inscricoes.read.own", "eventos.write.own"],
   ADMIN_TECNICO: ["settings.write", "users.read"],
+  ALMOXARIFADO: ["estoque.read", "estoque.write"],
 };
 
 export function userFixture(role: string, overrides: Partial<AuthUser> = {}): AuthUser {
@@ -91,6 +92,7 @@ export function mockAdminDefaults() {
     http.get("*/api/admin/events", notFound),
     http.get("*/api/admin/bulletins", notFound),
     http.get("*/api/admin/palavra-viva", notFound),
+    http.get("*/api/admin/inventory/summary", notFound),
   );
 }
 

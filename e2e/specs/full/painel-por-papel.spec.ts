@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { expectNoA11yViolations, PASSWORD, signIn } from "./helpers";
 
-// QA-01: cada um dos 7 papéis de referência percorre TODAS as telas de lista do painel. Onde o papel tem a permissão, a tela
+// QA-01: cada um dos 8 papéis de referência percorre TODAS as telas de lista do painel. Onde o papel tem a permissão, a tela
 // abre e passa no axe (WCAG 2.1 AA); onde não tem, aparece o aviso "Você não tem acesso a esta área" (BR-076), nunca uma tela
 // vazia nem um erro. Os usuários vêm do LocalDevelopmentSeeder (`<papel>@pibls.test`).
 //
-// Limites: 20 logins por 15 min por IP (esta suíte faz 7). Entre rodadas seguidas, `docker compose exec app php artisan
+// Limites: 20 logins por 15 min por IP (esta suíte faz 8). Entre rodadas seguidas, `docker compose exec app php artisan
 // cache:clear`. No Docker local, rode com E2E_TEST_TIMEOUT=600000 e E2E_EXPECT_TIMEOUT=45000 (cada requisição leva ~10 s).
 
 test.skip(PASSWORD === undefined, "Defina E2E_USERS_PASSWORD (a TEST_USERS_PASSWORD do backend).");
@@ -20,6 +20,7 @@ const SCREENS = [
   { path: "/admin/pix", menu: "PIX" },
   { path: "/admin/configuracoes", menu: "Configurações" },
   { path: "/admin/ministerios", menu: "Ministérios e grupos" },
+  { path: "/admin/almoxarifado", menu: "Almoxarifado" },
   { path: "/admin/usuarios", menu: "Usuários" },
 ] as const;
 
@@ -32,6 +33,7 @@ const ROLES: ReadonlyArray<{ role: string; email: string; menu: readonly string[
   { role: "PASTORAL", email: "pastoral@pibls.test", menu: ["Início", "Contatos", "Pedidos de oração", "Palavra Viva"] },
   { role: "LIDER_MINISTERIO", email: "lider@pibls.test", menu: ["Início"] },
   { role: "ADMIN_TECNICO", email: "admin@pibls.test", menu: ["Início", "Configurações", "Usuários"] },
+  { role: "ALMOXARIFADO", email: "almoxarifado@pibls.test", menu: ["Início", "Almoxarifado"] },
 ];
 
 test.describe("painel por papel, tela a tela @a11y", () => {

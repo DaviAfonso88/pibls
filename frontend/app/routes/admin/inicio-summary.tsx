@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { useAuth } from "~/features/access/auth-context";
 import { accessMessages } from "~/features/access/messages";
-import { READ_REGISTRATIONS, SEE_EVENTS } from "~/features/access/permissions";
+import { READ_REGISTRATIONS, SEE_EVENTS, SEE_INVENTORY } from "~/features/access/permissions";
 import {
   adminBulletinsQuery,
   adminPostsQuery,
@@ -12,6 +12,8 @@ import {
   type AdminPost,
 } from "~/features/content/admin-api";
 import { nextOpenEventQuery, todayRegistrationsQuery } from "~/features/events/today-api";
+import { inventorySummaryQuery } from "~/features/inventory/api";
+import { RestockCard } from "~/features/inventory/components/restock-card";
 import { newLeadsCountQuery } from "~/features/leads/counts";
 import { formatIsoDateLong, formatTime, sundaysAround, toDateInput } from "~/shared/format";
 import { messages } from "~/shared/messages";
@@ -116,7 +118,7 @@ function SummaryCard({
   );
 }
 
-/** Os quatro números do dia (design: AdminInicio → Resumo). Cada cartão só existe para quem pode abrir o que ele conta. */
+/** Os números do dia (design: AdminInicio → Resumo). Cada cartão só existe para quem pode abrir o que ele conta. */
 function useNextOpenEvent(enabled: boolean) {
   return useQuery({ ...nextOpenEventQuery(), enabled });
 }
@@ -134,8 +136,14 @@ export function Summary() {
   const prayer = useQuery({ ...newLeadsCountQuery("oracao"), enabled: showPrayer });
   const registrations = useQuery({ ...todayRegistrationsQuery(), enabled: showRegistrations });
   const nextEvent = useNextOpenEvent(showSpots);
+  const showInventory = can(SEE_INVENTORY);
+  const inventory = useQuery({ ...inventorySummaryQuery(), enabled: showInventory });
+  // O aviso de reposição só existe quando há o que repor (BR-099)
+  const restock = showInventory ? (inventory.data?.below_minimum_count ?? 0) : 0;
 
-  if (!showContacts && !showPrayer && !showRegistrations && !showSpots) return null;
+  if (!showContacts && !showPrayer && !showRegistrations && !showSpots && restock === 0) {
+    return null;
+  }
 
   // Quem só lê inscritos abre o evento pela lista de inscritos; quem edita, pela edição
   const eventLink = nextEvent.data
@@ -183,6 +191,7 @@ export function Summary() {
             hint={nextEvent.data === null ? home.cards.noEvent : undefined}
           />
         ) : null}
+        {restock > 0 ? <RestockCard total={restock} /> : null}
       </div>
     </section>
   );

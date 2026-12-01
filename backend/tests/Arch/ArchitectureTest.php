@@ -26,6 +26,7 @@ const MODULE_DEPENDENCIES = [
     'Content' => ['Access', 'Platform'],
     'Leads' => ['Access', 'Ministries', 'Content', 'Platform'],
     'Events' => ['Access', 'Ministries', 'Platform'],
+    'Inventory' => ['Access', 'Platform'],
     'Platform' => [],
 ];
 
@@ -48,6 +49,7 @@ arch('Platform não depende de nenhum módulo de negócio')
     ->expect('App\Modules\Platform')
     ->not->toUse([
         'App\Modules\Access', 'App\Modules\Ministries', 'App\Modules\Content', 'App\Modules\Leads', 'App\Modules\Events',
+        'App\Modules\Inventory',
     ]);
 
 arch('o código compartilhado (Shared) não depende dos módulos')
@@ -180,6 +182,73 @@ it('BR-077 os models das tabelas de permissões não aceitam atribuição em mas
     expect($reflection->getAttributes(Fillable::class))->toBe([])
         ->and($reflection->getAttributes(Unguarded::class))->toBe([]);
 })->with([UserPermission::class, Permission::class, RoleTemplate::class]);
+
+/**
+ * Procura, num trecho de código, o que apagaria ou reescreveria o histórico do estoque, ou excluiria um item (BR-098):
+ * escrita no model do histórico (menos inclusão), pelo relacionamento `history()`, pelo `DB::table` e por SQL cru, e
+ * exclusão de `InventoryItem`. Alterar uma instância já carregada é barrado pelos eventos do model.
+ *
+ * @return list<string> o que foi encontrado
+ */
+function inventoryHistoryWrites(string $source): array
+{
+    $removals = 'delete|deleteQuietly|destroy|truncate|forceDelete';
+    $changes = "{$removals}|update|updateQuietly|updateOrCreate|updateOrInsert|upsert|save|saveQuietly|saveMany|fill|forceFill|increment|decrement";
+    $chain = '(?:query\(\)\s*->\s*|where\w*\([^;]*?\)\s*->\s*)?';
+
+    $patterns = [
+        "/\\bInventoryHistoryEntry\\s*::\\s*{$chain}(?:{$changes})\\s*\\(/",
+        "/\\bInventoryItem\\s*::\\s*{$chain}(?:{$removals})\\s*\\(/",
+        "/->\\s*history\\(\\)[^;]*?->\\s*(?:{$changes})\\s*\\(/s",
+        "/table\\(\\s*['\"]inventory_history['\"]\\s*\\)[^;]*?->\\s*(?:{$changes})\\s*\\(/s",
+        "/table\\(\\s*['\"]inventory_items['\"]\\s*\\)[^;]*?->\\s*(?:{$removals})\\s*\\(/s",
+        '/\b(?:UPDATE|DELETE\s+FROM|REPLACE\s+INTO|TRUNCATE(?:\s+TABLE)?|ALTER\s+TABLE|DROP\s+TABLE)\s+`?inventory_history`?\b/i',
+        '/\b(?:DELETE\s+FROM|TRUNCATE(?:\s+TABLE)?|DROP\s+TABLE)\s+`?inventory_items`?\b/i',
+    ];
+
+    $found = [];
+    foreach ($patterns as $pattern) {
+        if (preg_match_all($pattern, $source, $matches) > 0) {
+            array_push($found, ...$matches[0]);
+        }
+    }
+
+    return $found;
+}
+
+it('BR-098 nenhum código da aplicação altera ou apaga o histórico do estoque, nem exclui item', function () {
+    $violations = [];
+
+    foreach (phpSources(dirname(__DIR__, 2).'/app') as [$path, $source]) {
+        foreach (inventoryHistoryWrites($source) as $write) {
+            $violations[] = "{$path}: {$write}";
+        }
+    }
+
+    expect($violations)->toBe([]);
+});
+
+it('BR-098 o detector acerta: pega alteração e exclusão e deixa passar inclusão e leitura', function (string $code, bool $isWrite) {
+    expect(inventoryHistoryWrites($code) !== [])->toBe($isWrite);
+})->with([
+    'update pelo model' => ["InventoryHistoryEntry::where('item_id', 1)->update(['note' => null]);", true],
+    'delete pela query' => ['InventoryHistoryEntry::query()->delete();', true],
+    'destroy' => ['InventoryHistoryEntry::destroy(1);', true],
+    'upsert' => ['InventoryHistoryEntry::upsert($rows, []);', true],
+    'delete pelo relacionamento' => ['$item->history()->delete();', true],
+    'update pelo relacionamento com filtro' => ["\$item->history()->where('kind', 'ENTRADA')->update(['note' => 'x']);", true],
+    'DB::table update' => ["DB::table('inventory_history')->where('id', 1)->update(['note' => 'x']);", true],
+    'SQL DELETE' => ["DB::statement('DELETE FROM inventory_history');", true],
+    'SQL UPDATE' => ["DB::update('UPDATE inventory_history SET note = ?', [\$note]);", true],
+    'exclusão de item' => ['InventoryItem::destroy(1);', true],
+    'exclusão de item pela query' => ["InventoryItem::where('id', 1)->delete();", true],
+    'exclusão de item pelo DB' => ["DB::table('inventory_items')->delete();", true],
+    'inclusão pelo model' => ['InventoryHistoryEntry::create([...]);', false],
+    'inclusão pelo relacionamento' => ['$item->history()->create([...]);', false],
+    'leitura pelo relacionamento' => ['$item->history()->latest(\'id\')->paginate(25);', false],
+    'alteração dos dados do item' => ["InventoryItem::where('id', 1)->update(['location' => 'Sala 2']);", false],
+    'SQL SELECT' => ["DB::select('SELECT * FROM inventory_history');", false],
+]);
 
 it('Controllers não chamam Model::query() nem o Query Builder: a regra fica na Action', function () {
     $pattern = '/\bDB::|::query\s*\(|::(?:where|find|findOrFail|first|all|create|firstOrCreate|updateOrCreate|insert|upsert|destroy)\s*\(|->(?:save|delete|update)\s*\(/';

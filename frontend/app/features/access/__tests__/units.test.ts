@@ -11,14 +11,14 @@ import { PERMISSION_KEYS, isPermissionKey, permissionAreas, roleLabel } from "..
 const here = dirname(fileURLToPath(import.meta.url));
 
 describe("permissões", () => {
-  it("as 14 chaves são as do enum PermissionKey do backend", () => {
+  it("as 16 chaves são as do enum PermissionKey do backend", () => {
     const source = readFileSync(
       resolve(here, "../../../../../backend/app/Modules/Access/Authorization/PermissionKey.php"),
       "utf8",
     );
     const backend = [...source.matchAll(/case \w+ = '([^']+)';/g)].map(([, key]) => key).sort();
 
-    expect(backend).toHaveLength(14);
+    expect(backend).toHaveLength(16);
     expect([...PERMISSION_KEYS].sort()).toEqual(backend);
   });
 
@@ -30,6 +30,7 @@ describe("permissões", () => {
   it("dá nome de gente aos papéis de referência e devolve o código dos desconhecidos", () => {
     expect(roleLabel("ORACAO")).toBe("Equipe de oração");
     expect(roleLabel("LIDER_MINISTERIO")).toBe("Liderança de ministério");
+    expect(roleLabel("ALMOXARIFADO")).toBe("Almoxarifado");
     expect(roleLabel("OUTRO")).toBe("OUTRO");
   });
 
@@ -46,6 +47,13 @@ describe("permissões", () => {
     expect(permissionAreas(["eventos.write.own", "eventos.inscricoes.read.own"])).toEqual([
       "Eventos do seu ministério",
       "Inscrições do seu ministério",
+    ]);
+    expect(permissionAreas(["estoque.read", "estoque.write"])).toEqual(["Almoxarifado"]);
+    expect(permissionAreas(["estoque.write"])).toEqual(["Almoxarifado"]);
+    expect(permissionAreas(["leads.read", "estoque.read", "users.read"])).toEqual([
+      "Contatos (só consulta)",
+      "Almoxarifado (só consulta)",
+      "Lista de usuários",
     ]);
     expect(permissionAreas([])).toEqual([]);
   });

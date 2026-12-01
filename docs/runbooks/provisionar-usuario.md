@@ -22,6 +22,7 @@ Cada papel é um modelo em `role_templates`; o que vale para o usuário é a có
 | `PASTORAL` | Contatos e pedidos de oração (ver e atender), Palavra Viva | Não |
 | `LIDER_MINISTERIO` | Eventos e inscrições **só do próprio ministério** | **Sim** (BR-075) |
 | `ADMIN_TECNICO` | Diretório de usuários e configurações gerais na aplicação (menor privilégio, ADR-028) | Não |
+| `ALMOXARIFADO` | Estoque do almoxarifado: consultar e gerenciar (seção 8, ADR-029) | Não |
 
 A lista exata de permissões de cada papel está em `SELECT role_code, permission_key FROM role_templates ORDER BY 1, 2;`. Uma permissão terminada em `.own` sem `users.ministry_id` preenchido **não concede nada** (BR-075).
 
@@ -143,5 +144,62 @@ A própria pessoa usa **"Esqueci minha senha"** na tela de entrada. O link chega
 ## 7. O que nunca fazer
 
 - Nunca grave senha em texto puro: sempre o hash de `pibls:hash-password`.
-- Nunca edite `permissions` e `role_templates` pelo phpMyAdmin sem uma migration: o catálogo é do código (as 14 chaves estão no enum `PermissionKey`).
+- Nunca edite `permissions` e `role_templates` pelo phpMyAdmin sem uma migration: o catálogo é do código (as 16 chaves estão no enum `PermissionKey`).
 - Nunca compartilhe uma conta entre pessoas: a auditoria perde o sentido.
+
+## 8. Almoxarifado (ADR-029)
+
+O estoque tem duas permissões: `estoque.read` (consultar lista, itens, histórico, movimentações e exportar) e `estoque.write` (cadastrar, editar, desativar, reativar e movimentar; inclui a consulta). Quem usa o painel segue o [manual do almoxarifado](../manual-do-painel/almoxarifado.md).
+
+Dê o acesso só às pessoas indicadas pela liderança.
+
+Antes do primeiro uso, confira que a migration do deploy criou o catálogo (2 linhas em cada consulta):
+
+```sql
+SELECT `key` FROM permissions WHERE `key` LIKE 'estoque.%';
+SELECT permission_key FROM role_templates WHERE role_code = 'ALMOXARIFADO';
+```
+
+### 8.1 Quem cuida do almoxarifado (papel `ALMOXARIFADO`)
+
+Para uma pessoa **nova**, siga a seção 1 com `<PAPEL>` = `ALMOXARIFADO`. Para quem **já tem usuário**:
+
+```sql
+INSERT IGNORE INTO user_permissions (user_id, role_code, permission_key)
+SELECT <id do usuário>, role_code, permission_key
+FROM role_templates
+WHERE role_code = 'ALMOXARIFADO';
+```
+
+### 8.2 Só consulta
+
+Para alguém que já tem outro papel (por exemplo, Pastoral), conceda apenas `estoque.read`, usando o papel dessa pessoa como rótulo de origem (aqui `PASTORAL`):
+
+```sql
+INSERT IGNORE INTO user_permissions (user_id, role_code, permission_key)
+VALUES (<id do usuário>, 'PASTORAL', 'estoque.read');
+```
+
+Tirar o papel dela depois (`DELETE … WHERE role_code = 'PASTORAL'`, seção 3) tira também essa consulta.
+
+Quem **só** vai consultar e não tem outro papel recebe a linha com o rótulo `ALMOXARIFADO`:
+
+```sql
+INSERT IGNORE INTO user_permissions (user_id, role_code, permission_key)
+VALUES (<id do usuário>, 'ALMOXARIFADO', 'estoque.read');
+```
+
+Não rode para essa pessoa o alinhamento com o modelo do papel (seção 3): ele daria também o `estoque.write`.
+
+### 8.3 Conferir e retirar
+
+```sql
+SELECT role_code, permission_key FROM user_permissions
+WHERE user_id = <id> AND permission_key LIKE 'estoque.%';
+
+-- Retira todo o acesso ao estoque
+DELETE FROM user_permissions WHERE user_id = <id> AND permission_key LIKE 'estoque.%';
+```
+
+A mudança vale na **requisição seguinte**: o item "Almoxarifado" aparece ou some do menu. O histórico do estoque continua com o nome de quem registrou, mesmo depois de retirado o acesso.
+

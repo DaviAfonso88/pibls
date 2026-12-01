@@ -5,7 +5,7 @@ import importPlugin from "eslint-plugin-import";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import tseslint from "typescript-eslint";
 
-const features = ["access", "ministries", "content", "leads", "events"];
+const features = ["access", "ministries", "content", "leads", "events", "inventory"];
 
 /** As únicas features com formulário de conteúdo público, que podem guardar rascunho local (FR-077). */
 const draftFeatures = ["content", "events"];

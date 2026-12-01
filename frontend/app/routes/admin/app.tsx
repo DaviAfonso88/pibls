@@ -25,6 +25,11 @@ const Ministerios = lazy(() => import("./ministerios"));
 const Eventos = lazy(() => import("./eventos"));
 const Evento = lazy(() => import("./evento"));
 const Inscritos = lazy(() => import("./inscritos"));
+const Almoxarifado = lazy(() => import("./almoxarifado"));
+const AlmoxarifadoFormulario = lazy(() => import("./almoxarifado-form"));
+const AlmoxarifadoItem = lazy(() => import("./almoxarifado-item"));
+const AlmoxarifadoMovimentacoes = lazy(() => import("./almoxarifado-movimentacoes"));
+const AlmoxarifadoRelatorio = lazy(() => import("./almoxarifado-relatorio"));
 const NaoEncontrado = lazy(() => import("./not-found"));
 
 function Loading() {
@@ -76,6 +81,12 @@ export default function AdminApp() {
             <Route path="eventos/novo" element={<Evento />} />
             <Route path="eventos/:id" element={<Evento />} />
             <Route path="eventos/:id/inscritos" element={<Inscritos />} />
+            <Route path="almoxarifado" element={<Almoxarifado />} />
+            <Route path="almoxarifado/novo" element={<AlmoxarifadoFormulario />} />
+            <Route path="almoxarifado/movimentacoes" element={<AlmoxarifadoMovimentacoes />} />
+            <Route path="almoxarifado/relatorio" element={<AlmoxarifadoRelatorio />} />
+            <Route path="almoxarifado/:id" element={<AlmoxarifadoItem />} />
+            <Route path="almoxarifado/:id/editar" element={<AlmoxarifadoFormulario />} />
             <Route path="usuarios" element={<Usuarios />} />
             <Route path="*" element={<NaoEncontrado />} />
           </Route>

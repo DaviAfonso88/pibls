@@ -1,5 +1,10 @@
 <!--
 Sync Impact Report
+- 1.1.0 (MINOR, 2026-11-30): Princípio III passa a listar o módulo `Inventory` (almoxarifado,
+  ADR-029). Nenhum princípio removido ou redefinido. Propagação:
+  - ✅ docs/architecture.md — Domain Model, CAP-21, matriz de permissões, schema e ADR-029
+  - ✅ CLAUDE.md — lista de módulos em Project Structure
+  - ✅ .specify/templates/*.md — não citam os módulos; sem alteração
 - 1.0.1 (PATCH, 2026-10-20): Princípio I passa a citar "TBD-01 em diante" (entrou a TBD-12). Sem
   mudança de regra; templates sem impacto.
 - Version change: (template sem versão) → 1.0.0 (primeira ratificação)
@@ -65,7 +70,7 @@ BG-2). Uma solução que dependa de recurso inexistente na conta não pode ser i
 ### III. Monolito modular com fronteiras verificadas
 
 - **Backend**: um único Laravel, com os módulos `Access`, `Ministries`, `Content`, `Leads`,
-  `Events` e `Platform`.
+  `Events`, `Inventory` e `Platform`.
 - **Frontend**: um único app React Router 7 para o site público e o painel. As rotas públicas são
   pré-renderizadas; o `/admin` é carregado sob demanda.
 - Controllers não têm regra de negócio. Eles validam com Form Request e chamam uma Action
@@ -227,4 +232,4 @@ com sistema simples, alertas automáticos e procedimentos escritos.
 - Orientação do dia a dia: `CLAUDE.md` (gerado e mantido pelo Spec Kit e pelo time) e
   `architecture.md`.
 
-**Version**: 1.0.1 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-10-20
+**Version**: 1.1.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-11-30
