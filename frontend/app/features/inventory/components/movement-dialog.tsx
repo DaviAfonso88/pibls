@@ -128,7 +128,7 @@ export function MovementDialog({
             <DialogTitle className="text-xl leading-tight font-extrabold">
               {text.titles[type]}
             </DialogTitle>
-            <DialogDescription className="text-base break-words tabular-nums">
+            <DialogDescription className="text-base wrap-anywhere tabular-nums">
               {item.name}
               <span className="mt-1 block font-bold text-foreground">
                 {text.currentBalance(formatQuantity(item.quantity, item.unit))}

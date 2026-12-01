@@ -246,13 +246,13 @@ description: "Lista de tarefas do controle de estoque do almoxarifado (spec 002)
 
 **Purpose**: documentação para quem usa e para quem opera, desempenho, acessibilidade e fechamento da qualidade.
 
-- [ ] T098 [P] Escrever `docs/manual-do-painel/almoxarifado.md` em pt-BR simples: cadastrar um item, entrada, saída, ajuste de contagem, como corrigir um lançamento errado (nova movimentação), inventário anual com a lista exportada, o que não registrar na observação
-- [ ] T099 [P] Acrescentar a `docs/runbooks/provisionar-usuario.md` a seção do papel `ALMOXARIFADO` e da consulta avulsa (`estoque.read` com o papel de origem da pessoa), com o SQL de `quickstart.md` §5
-- [ ] T100 [P] Script k6 `load/inventory-list.js` e medição local do SC-006 com 2.000 itens e 50.000 ocorrências gerados pelas factories: p95 da lista, da busca e do filtro "abaixo do mínimo" ≤ 1 s, registrado no PR
-- [ ] T101 Revisar à mão a acessibilidade das 5 telas (teclado, leitor de tela, zoom de 200%, 360 px, alvos de 44 px) e revisá-las com a skill `web-design-guidelines`; corrigir em `frontend/app/features/inventory/components/` e registrar os achados no PR
-- [ ] T102 Conferir a cobertura (backend ≥ 80% em `backend/app/Modules/Inventory/{Actions,Policies,Enums}`; frontend ≥ 70% em `frontend/app/features/inventory`) e completar os testes que faltarem
-- [ ] T103 Rodar a suíte completa (`php -d memory_limit=1G ./vendor/bin/pest`, Pint, PHPStan, `npm run api:types:check`, typecheck, lint, test, build, `bundle:check`, Playwright completo) e o `quickstart.md` de ponta a ponta num banco limpo
-- [ ] T104 TestSprite final, antes do PR: reexecutar os planos das T049, T061, T069, T077, T086 e T097 contra o app local com dados fictícios e anexar o resultado ao PR
+- [X] T098 [P] Escrever `docs/manual-do-painel/almoxarifado.md` em pt-BR simples: cadastrar um item, entrada, saída, ajuste de contagem, como corrigir um lançamento errado (nova movimentação), inventário anual com a lista exportada, o que não registrar na observação
+- [X] T099 [P] Acrescentar a `docs/runbooks/provisionar-usuario.md` a seção do papel `ALMOXARIFADO` e da consulta avulsa (`estoque.read` com o papel de origem da pessoa), com o SQL de `quickstart.md` §5
+- [X] T100 [P] Script k6 `load/inventory-list.js` e medição local do SC-006 com 2.000 itens e 50.000 ocorrências gerados pelas factories: p95 da lista, da busca e do filtro "abaixo do mínimo" ≤ 1 s, registrado no PR
+- [X] T101 Revisar à mão a acessibilidade das 5 telas (teclado, leitor de tela, zoom de 200%, 360 px, alvos de 44 px) e revisá-las com a skill `web-design-guidelines`; corrigir em `frontend/app/features/inventory/components/` e registrar os achados no PR
+- [X] T102 Conferir a cobertura (backend ≥ 80% em `backend/app/Modules/Inventory/{Actions,Policies,Enums}`; frontend ≥ 70% em `frontend/app/features/inventory`) e completar os testes que faltarem
+- [X] T103 Rodar a suíte completa (`php -d memory_limit=1G ./vendor/bin/pest`, Pint, PHPStan, `npm run api:types:check`, typecheck, lint, test, build, `bundle:check`, Playwright completo) e o `quickstart.md` de ponta a ponta num banco limpo
+- [X] T104 TestSprite final, antes do PR: reexecutar os planos das T049, T061, T069, T077, T086 e T097 contra o app local com dados fictícios e anexar o resultado ao PR
 - [ ] T105 Validar em homologação (Definition of Done) e, depois do deploy em produção (segunda a quarta, 9h–18h), o administrador técnico concede o papel às pessoas indicadas pela liderança, pelo runbook `docs/runbooks/provisionar-usuario.md`
 
 ---

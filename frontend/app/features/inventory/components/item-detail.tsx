@@ -209,7 +209,7 @@ export function ItemDetail({ id, canWrite }: { id: number; canWrite: boolean }) 
 
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col items-start gap-2">
-          <h1 className="m-0 text-[28px] leading-tight font-extrabold tracking-tight break-words">
+          <h1 className="m-0 text-[28px] leading-tight font-extrabold tracking-tight wrap-anywhere">
             {item.name}
           </h1>
           <div className="flex flex-wrap gap-2">

@@ -47,11 +47,12 @@ const columns: DataTableColumn<InventoryItemSummary>[] = [
   {
     id: "name",
     header: text.columns.name,
+    className: "min-w-56 whitespace-normal",
     cell: (item) => (
       // Abaixo de `md`, o link cobre o cartão inteiro
       <Link
         to={`/admin/almoxarifado/${item.id}`}
-        className="flex min-h-11 items-center font-bold break-words text-foreground max-md:after:absolute max-md:after:inset-0"
+        className="flex min-h-11 items-center font-bold wrap-anywhere text-foreground max-md:after:absolute max-md:after:inset-0"
       >
         {item.name}
       </Link>
@@ -76,6 +77,7 @@ const columns: DataTableColumn<InventoryItemSummary>[] = [
   {
     id: "location",
     header: text.columns.location,
+    className: "min-w-40 whitespace-normal wrap-anywhere",
     cell: (item) => item.location ?? inventoryMessages.notAvailableName,
   },
   {
@@ -110,6 +112,7 @@ function FilterSelect({
       </label>
       <NativeSelect
         id={id}
+        name={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="w-full"

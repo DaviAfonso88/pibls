@@ -472,7 +472,7 @@ it('enfileira a confirmação só com e-mail, na hora da inscrição, e sem as r
     postJson('/api/public/events/acampamento/register', registrationBody(['participant_name' => 'Bia Lima', 'phone' => '31988887777', 'email' => 'bia@example.com', 'answers' => ['alergias' => 'Amendoim'], 'health_consent' => true]))->assertCreated();
     expect(DB::table('jobs')->count())->toBe(1);
 
-    Artisan::call('queue:work', ['--stop-when-empty' => true]);
+    Artisan::call('queue:work', ['--memory' => 1024, '--stop-when-empty' => true]);
 
     $messages = app('mailer')->getSymfonyTransport()->messages();
     expect($messages)->toHaveCount(1);
@@ -512,7 +512,7 @@ it('a inscrição cancelada antes do envio não recebe a confirmação (BR-034)'
     postJson('/api/public/events/acampamento/register', registrationBody())->assertCreated();
 
     EventRegistration::query()->sole()->delete();
-    Artisan::call('queue:work', ['--stop-when-empty' => true]);
+    Artisan::call('queue:work', ['--memory' => 1024, '--stop-when-empty' => true]);
 
     expect(app('mailer')->getSymfonyTransport()->messages())->toHaveCount(0)
         ->and(DB::table('failed_jobs')->count())->toBe(0)

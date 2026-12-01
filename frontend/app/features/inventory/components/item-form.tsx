@@ -73,11 +73,14 @@ export function ItemForm({ item }: { item: InventoryItem | null }) {
     handleSubmit,
     reset,
     setError,
+    setFocus,
     control,
     formState: { errors, isDirty },
   } = useForm<ItemFormValues, unknown, ItemFormData>({
     resolver,
     defaultValues: toFormValues(item),
+    // O React Hook Form focaria na ordem de registro (o tipo vem antes do nome): o foco é decidido no envio
+    shouldFocusError: false,
   });
   useUnsavedWarning(isDirty);
 
@@ -151,11 +154,18 @@ export function ItemForm({ item }: { item: InventoryItem | null }) {
       <form
         noValidate
         aria-label={title}
-        onSubmit={handleSubmit((data) => {
-          setProblem(null);
-          setInactiveName(null);
-          save.mutate(data);
-        })}
+        onSubmit={handleSubmit(
+          (data) => {
+            setProblem(null);
+            setInactiveName(null);
+            save.mutate(data);
+          },
+          (invalid) => {
+            // `ITEM_FIELDS` está na ordem em que os campos aparecem na tela
+            const first = ITEM_FIELDS.find((field) => invalid[field] !== undefined);
+            if (first !== undefined) setFocus(first);
+          },
+        )}
         className="flex flex-col gap-4 rounded-[14px] border border-border bg-card p-5"
       >
         <div className="flex flex-col gap-1">

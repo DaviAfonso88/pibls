@@ -113,7 +113,19 @@ describe("/admin/almoxarifado/novo", () => {
     expect(await screen.findByText("O nome precisa ter de 2 a 120 caracteres.")).toBeVisible();
     expect(screen.getByText("Informe um número inteiro de 0 a 999.999.")).toBeVisible();
     expect(screen.getAllByText("Este campo é obrigatório.")).toHaveLength(3);
+    // O foco vai ao primeiro erro na ordem da tela
+    expect(field("Nome")).toHaveFocus();
     expect(sent).toHaveLength(0);
+  });
+
+  it("com o nome preenchido, o foco vai ao próximo campo com erro", async () => {
+    const user = userEvent.setup();
+    await openNew();
+    await user.type(field("Nome"), "Balde");
+
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(field("Categoria")).toHaveFocus());
   });
 
   it.each(["-1", "1.5", "1000000"])("recusa a quantidade %s", async (value) => {

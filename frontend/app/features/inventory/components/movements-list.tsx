@@ -38,10 +38,11 @@ const columns: DataTableColumn<ListedMovement>[] = [
   {
     id: "item",
     header: text.columns.item,
+    className: "min-w-40 whitespace-normal",
     cell: (entry) => (
       <Link
         to={`/admin/almoxarifado/${entry.item.id}`}
-        className="flex min-h-11 items-center font-bold break-words text-foreground"
+        className="flex min-h-11 items-center font-bold wrap-anywhere text-foreground"
       >
         {entry.item.name}
       </Link>
@@ -66,10 +67,15 @@ const columns: DataTableColumn<ListedMovement>[] = [
   {
     id: "note",
     header: text.columns.note,
-    className: "min-w-48 break-words whitespace-normal",
+    className: "min-w-32 wrap-anywhere whitespace-normal",
     cell: (entry) => entry.note ?? notAvailableName,
   },
-  { id: "actor", header: text.columns.actor, cell: (entry) => authorName(entry.actor) },
+  {
+    id: "actor",
+    header: text.columns.actor,
+    className: "min-w-32 whitespace-normal",
+    cell: (entry) => authorName(entry.actor),
+  },
 ];
 
 /** Um dia do período. O texto fica no campo; o endereço recebe a data assim que ela está completa. */
@@ -204,6 +210,7 @@ export function MovementsList() {
             </label>
             <NativeSelect
               id="f-tipo-mov"
+              name="tipo"
               className="w-full"
               value={filters.kind ?? ""}
               onChange={(event) =>
@@ -227,6 +234,7 @@ export function MovementsList() {
             </label>
             <NativeSelect
               id="f-autor"
+              name="autor"
               className="w-full"
               value={filters.actorId === null ? "" : String(filters.actorId)}
               onChange={(event) =>
