@@ -258,6 +258,14 @@ return [
         'make' => fn () => '/api/admin/inventory/items/'.InventoryItem::factory()->create()->getKey().'/history',
     ],
     [
+        'method' => 'GET', 'uri' => '/api/admin/inventory/items/export.csv', 'route' => 'api/admin/inventory/items/export.csv', 'guard' => 'controller',
+        'permissions' => ['estoque.read', 'estoque.write'],
+    ],
+    [
+        'method' => 'GET', 'uri' => '/api/admin/inventory/movements', 'route' => 'api/admin/inventory/movements', 'guard' => 'controller',
+        'permissions' => ['estoque.read', 'estoque.write'],
+    ],
+    [
         'method' => 'GET', 'uri' => '/api/admin/inventory/summary', 'route' => 'api/admin/inventory/summary', 'guard' => 'controller',
         'permissions' => ['estoque.read', 'estoque.write'],
     ],

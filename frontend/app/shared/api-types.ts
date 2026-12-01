@@ -113,6 +113,23 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/admin/inventory/items/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /api/admin/inventory/items/export.csv`: a lista filtrada, sem paginar (FR-024) */
+        get: operations["admin.inventory.items.export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/inventory/items/{item}": {
         parameters: {
             query?: never;
@@ -193,6 +210,23 @@ export type paths = {
         put?: never;
         /** `POST /api/admin/inventory/items/{id}/movements` (BR-092 a BR-095) */
         post: operations["admin.inventory.items.movements.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inventory/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /api/admin/inventory/movements`: as movimentações de todos os itens e quem já registrou alguma (FR-023) */
+        get: operations["admin.inventory.movements.index"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1653,6 +1687,38 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "admin.inventory.items.export": {
+        parameters: {
+            query?: {
+                q?: string | null;
+                category?: components["schemas"]["InventoryCategory"] | null;
+                kind?: components["schemas"]["InventoryItemKind"] | null;
+                location?: string | null;
+                status?: "active" | "inactive" | "all" | null;
+                /** @description Só os itens com o selo "Repor" (BR-099) */
+                below_minimum?: boolean | null;
+                page?: number | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv; charset=UTF-8": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "admin.inventory.items.show": {
         parameters: {
             query?: never;
@@ -1834,6 +1900,48 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.inventory.movements.index": {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                type?: "SALDO_INICIAL" | "ENTRADA" | "SAIDA" | "AJUSTE" | null;
+                item_id?: number | null;
+                actor_id?: number | null;
+                page?: number | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                        meta: {
+                            page: number;
+                            per_page: number;
+                            total: number;
+                            last_page: number;
+                            actors: {
+                                id: number;
+                                name: string;
+                                is_active: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
         };
     };

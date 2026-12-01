@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectNoA11yViolations } from "../../../../test/axe";
 import { mockAdminDefaults, mockMe, renderAdmin, userFixture } from "../../../../test/admin";
 import { resetQueryCache, useSnapshots } from "../../../../test/fixtures";
@@ -216,5 +216,89 @@ describe("/admin/almoxarifado", () => {
     await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
 
     expect(await screen.findByRole("table")).toBeVisible();
+  });
+});
+
+/** O que `saveBlob` faz no navegador: o link temporário clicado, com o nome do arquivo. */
+function captureDownloads(): string[] {
+  const names: string[] = [];
+  URL.createObjectURL = vi.fn(() => "blob:teste");
+  URL.revokeObjectURL = vi.fn();
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    names.push(this.download);
+  });
+  return names;
+}
+
+describe("exportar a lista e ver as movimentações", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    ["quem gerencia", ["estoque.read", "estoque.write"]],
+    ["quem só consulta", ["estoque.read"]],
+  ])("%s baixa a planilha com os filtros da tela, sem a página", async (_, permissions) => {
+    mockMe(userFixture("ALMOXARIFADO", { permissions }));
+    mockList();
+    const downloads = captureDownloads();
+    const asked: URLSearchParams[] = [];
+    server.use(
+      http.get("*/api/admin/inventory/items/export.csv", ({ request }) => {
+        asked.push(new URL(request.url).searchParams);
+        return new HttpResponse("Nome\r\n", {
+          headers: {
+            "Content-Type": "text/csv; charset=UTF-8",
+            "Content-Disposition": 'attachment; filename="almoxarifado-20261130.csv"',
+          },
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    await open(
+      "/admin/almoxarifado?busca=copo&categoria=DESCARTAVEIS&situacao=todos&abaixo_do_minimo=1&pagina=2",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Exportar lista" }));
+
+    expect(await screen.findByText("Planilha exportada.")).toBeInTheDocument();
+    expect(downloads).toEqual(["almoxarifado-20261130.csv"]);
+    expect(Object.fromEntries(asked.at(-1) ?? [])).toEqual({
+      q: "copo",
+      category: "DESCARTAVEIS",
+      status: "all",
+      below_minimum: "1",
+    });
+  });
+
+  it("mostra a recusa do servidor quando o limite de exportações estoura", async () => {
+    mockList();
+    const downloads = captureDownloads();
+    const message = "Muitas tentativas. Aguarde alguns minutos e tente de novo.";
+    server.use(
+      http.get("*/api/admin/inventory/items/export.csv", () =>
+        HttpResponse.json(
+          { error: { code: "TOO_MANY_REQUESTS", message, details: [], traceId: "t-429" } },
+          { status: 429 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    await open();
+
+    await user.click(screen.getByRole("button", { name: "Exportar lista" }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(downloads).toEqual([]);
+  });
+
+  it("leva às movimentações", async () => {
+    mockList();
+    await open();
+
+    expect(screen.getByRole("link", { name: "Movimentações" })).toHaveAttribute(
+      "href",
+      "/admin/almoxarifado/movimentacoes",
+    );
   });
 });

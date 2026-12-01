@@ -1,5 +1,6 @@
 import { infiniteQueryOptions, keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { api } from "~/shared/http/client";
+import { downloadFile } from "~/shared/http/download";
 import {
   array,
   boolean,
@@ -142,6 +143,23 @@ const itemList = schema(
 
 const ITEMS_PATH = "/api/admin/inventory/items";
 
+/** Os filtros da lista como a API os recebe (sem a página): os mesmos da planilha. */
+function apiFilters(filters: InventoryFilters) {
+  return {
+    q: filters.search || undefined,
+    category: filters.category ?? undefined,
+    kind: filters.kind ?? undefined,
+    location: filters.location || undefined,
+    status: filters.status === "ativos" ? undefined : API_STATUS[filters.status],
+    below_minimum: filters.belowMinimum ? 1 : undefined,
+  };
+}
+
+/** A planilha dos itens com os filtros da tela, sem paginar (FR-024). */
+export function downloadInventoryCsv(filters: InventoryFilters) {
+  return downloadFile(`${ITEMS_PATH}/export.csv`, { query: apiFilters(filters) });
+}
+
 export function inventoryItemsQuery(filters: InventoryFilters) {
   return queryOptions({
     queryKey: ["inventory", "items", filters] as const,
@@ -149,15 +167,7 @@ export function inventoryItemsQuery(filters: InventoryFilters) {
       itemList.parse(
         await api.get<unknown>(ITEMS_PATH, {
           signal,
-          query: {
-            q: filters.search || undefined,
-            category: filters.category ?? undefined,
-            kind: filters.kind ?? undefined,
-            location: filters.location || undefined,
-            status: filters.status === "ativos" ? undefined : API_STATUS[filters.status],
-            below_minimum: filters.belowMinimum ? 1 : undefined,
-            page: filters.page > 1 ? filters.page : undefined,
-          },
+          query: { ...apiFilters(filters), page: filters.page > 1 ? filters.page : undefined },
         }),
       ),
     placeholderData: keepPreviousData,
@@ -273,7 +283,7 @@ const fieldChanges: Parser<FieldChanges> = (value, path = "") => {
   return result;
 };
 
-const historyEntry = object({
+const historyEntryShape = {
   id: number,
   kind: oneOf(INVENTORY_HISTORY_KINDS),
   quantity_delta: nullish(number),
@@ -283,7 +293,9 @@ const historyEntry = object({
   changes: nullish(fieldChanges),
   actor: author,
   created_at: string,
-});
+};
+
+const historyEntry = object(historyEntryShape);
 
 export type InventoryHistoryEntry = ReturnType<typeof historyEntry>;
 
@@ -328,6 +340,118 @@ export function inventoryHistoryQuery(id: number) {
       ),
     initialPageParam: 1,
     getNextPageParam: ({ meta }) => (meta.page < meta.last_page ? meta.page + 1 : undefined),
+    staleTime: STALE_TIME.admin,
+  });
+}
+
+/* ---- movimentações de todos os itens ---- */
+
+/** Os tipos que mudam a quantidade, na ordem do filtro (o saldo inicial é a primeira entrada de um item). */
+export const MOVEMENT_LIST_KINDS = ["SALDO_INICIAL", "ENTRADA", "SAIDA", "AJUSTE"] as const;
+export type MovementListKind = (typeof MOVEMENT_LIST_KINDS)[number];
+
+export interface MovementFilters {
+  /** `AAAA-MM-DD`, dia de Brasília; vazio = sem limite. */
+  from: string;
+  to: string;
+  kind: MovementListKind | null;
+  itemId: number | null;
+  actorId: number | null;
+  page: number;
+}
+
+export const NO_MOVEMENT_FILTERS: MovementFilters = {
+  from: "",
+  to: "",
+  kind: null,
+  itemId: null,
+  actorId: null,
+  page: 1,
+};
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+function positive(value: string | null): number | null {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+export function movementFiltersFromParams(params: URLSearchParams): MovementFilters {
+  const day = (name: string) => {
+    const value = params.get(name) ?? "";
+    return DAY.test(value) && !Number.isNaN(Date.parse(value)) ? value : "";
+  };
+
+  return {
+    from: day("de"),
+    to: day("ate"),
+    kind: pick(MOVEMENT_LIST_KINDS, params.get("tipo")),
+    itemId: positive(params.get("item")),
+    actorId: positive(params.get("autor")),
+    page: positive(params.get("pagina")) ?? 1,
+  };
+}
+
+export function paramsFromMovementFilters(filters: MovementFilters): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.from !== "") params.set("de", filters.from);
+  if (filters.to !== "") params.set("ate", filters.to);
+  if (filters.kind !== null) params.set("tipo", filters.kind);
+  if (filters.itemId !== null) params.set("item", String(filters.itemId));
+  if (filters.actorId !== null) params.set("autor", String(filters.actorId));
+  if (filters.page > 1) params.set("pagina", String(filters.page));
+  return params;
+}
+
+export function movementsPath(filters: Partial<MovementFilters> = {}): string {
+  const query = paramsFromMovementFilters({ ...NO_MOVEMENT_FILTERS, ...filters }).toString();
+  const path = "/admin/almoxarifado/movimentacoes";
+  return query === "" ? path : `${path}?${query}`;
+}
+
+/** O último dia antes do primeiro: a API recusaria, então a tela nem pede. */
+export const isInvertedPeriod = ({ from, to }: MovementFilters): boolean =>
+  from !== "" && to !== "" && to < from;
+
+const listedMovement = object({
+  ...historyEntryShape,
+  kind: oneOf(MOVEMENT_LIST_KINDS),
+  item: object({ id: number, name: string, unit: oneOf(INVENTORY_UNITS) }),
+});
+
+export type ListedMovement = ReturnType<typeof listedMovement>;
+
+const movementList = schema(
+  object({
+    data: array(listedMovement),
+    meta: object({
+      page: number,
+      per_page: number,
+      total: number,
+      last_page: number,
+      actors: array(author),
+    }),
+  }),
+);
+
+export function inventoryMovementsQuery(filters: MovementFilters) {
+  return queryOptions({
+    queryKey: ["inventory", "movements", filters] as const,
+    queryFn: async ({ signal }) =>
+      movementList.parse(
+        await api.get<unknown>("/api/admin/inventory/movements", {
+          signal,
+          query: {
+            from: filters.from || undefined,
+            to: filters.to || undefined,
+            type: filters.kind ?? undefined,
+            item_id: filters.itemId ?? undefined,
+            actor_id: filters.actorId ?? undefined,
+            page: filters.page > 1 ? filters.page : undefined,
+          },
+        }),
+      ),
+    placeholderData: keepPreviousData,
     staleTime: STALE_TIME.admin,
   });
 }

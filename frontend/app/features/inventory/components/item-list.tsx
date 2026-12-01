@@ -1,7 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
-import { PlusIcon } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { ArrowLeftRightIcon, DownloadIcon, PlusIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { toast } from "sonner";
+import { saveBlob } from "~/shared/http/download";
+import { isApiError } from "~/shared/http/errors";
 import { messages } from "~/shared/messages";
 import { Button } from "~/shared/ui/button";
 import { buttonClassName } from "~/shared/ui/button-variants";
@@ -12,13 +15,16 @@ import { ErrorState } from "~/shared/ui/error-state";
 import { Input } from "~/shared/ui/input";
 import { NativeSelect, NativeSelectOption } from "~/shared/ui/native-select";
 import { PageLinks } from "~/shared/ui/page-links";
+import { Spinner } from "~/shared/ui/spinner";
 import { StatusBadge } from "~/shared/ui/status-badge";
 import {
   INVENTORY_STATUS_FILTERS,
   NO_FILTERS,
+  downloadInventoryCsv,
   filtersFromParams,
   inventoryItemsQuery,
   inventoryListPath,
+  movementsPath,
   paramsFromFilters,
   type InventoryFilters,
   type InventoryItemSummary,
@@ -127,6 +133,16 @@ export function ItemList({ canWrite }: { canWrite: boolean }) {
   const filters = filtersFromParams(params);
   const query = useQuery(inventoryItemsQuery(filters));
 
+  const csv = useMutation({
+    mutationFn: async () => {
+      const file = await downloadInventoryCsv(filters);
+      saveBlob(file.blob, file.filename ?? "almoxarifado.csv");
+    },
+    onSuccess: () => toast.success(inventoryMessages.exportDone),
+    onError: (error) =>
+      toast.error(isApiError(error) ? error.message : inventoryMessages.exportFailed),
+  });
+
   const [term, setTerm] = useState(filters.search);
   // O endereço mudou por fora do campo (voltar do navegador, link): o campo acompanha
   const [seenSearch, setSeenSearch] = useState(filters.search);
@@ -198,15 +214,43 @@ export function ItemList({ canWrite }: { canWrite: boolean }) {
           </h1>
           <p className="m-0 text-muted-foreground">{inventoryMessages.subtitle}</p>
         </div>
-        {canWrite ? (
+        <div className="flex flex-wrap gap-2">
           <Link
-            to="/admin/almoxarifado/novo"
-            className={buttonClassName({ size: "lg", className: "gap-2 px-4.5 font-bold" })}
+            to={movementsPath()}
+            className={buttonClassName({
+              variant: "outline",
+              size: "lg",
+              className: "gap-2 px-4.5 font-bold",
+            })}
           >
-            <PlusIcon aria-hidden="true" className="size-[18px]" />
-            {inventoryMessages.newItem}
+            <ArrowLeftRightIcon aria-hidden="true" className="size-[18px]" />
+            {inventoryMessages.movementsLink}
           </Link>
-        ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            disabled={csv.isPending}
+            onClick={() => csv.mutate()}
+            className="gap-2 font-bold"
+          >
+            {csv.isPending ? (
+              <Spinner aria-hidden="true" data-icon="inline-start" />
+            ) : (
+              <DownloadIcon aria-hidden="true" className="size-[18px]" />
+            )}
+            {inventoryMessages.exportList}
+          </Button>
+          {canWrite ? (
+            <Link
+              to="/admin/almoxarifado/novo"
+              className={buttonClassName({ size: "lg", className: "gap-2 px-4.5 font-bold" })}
+            >
+              <PlusIcon aria-hidden="true" className="size-[18px]" />
+              {inventoryMessages.newItem}
+            </Link>
+          ) : null}
+        </div>
       </header>
 
       <section

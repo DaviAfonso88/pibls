@@ -102,3 +102,31 @@ export function historyEnvelope(
     meta: { page: 1, per_page: 25, total: entries.length, last_page: 1, ...meta },
   };
 }
+
+export interface MovementFixture extends HistoryEntryFixture {
+  item: { id: number; name: string; unit: string };
+}
+
+export function movementFixture(overrides: Partial<MovementFixture> = {}): MovementFixture {
+  return {
+    ...historyEntryFixture({
+      kind: "ENTRADA",
+      quantity_delta: 2,
+      balance_before: 28,
+      balance_after: 30,
+    }),
+    item: { id: 1, name: "Copo plástico 200 ml", unit: "PACOTE" },
+    ...overrides,
+  };
+}
+
+export function movementEnvelopeList(
+  movements: MovementFixture[],
+  actors: { id: number; name: string; is_active: boolean }[],
+  lastPage = 1,
+) {
+  return {
+    data: movements,
+    meta: { page: 1, per_page: 25, total: movements.length, last_page: lastPage, actors },
+  };
+}

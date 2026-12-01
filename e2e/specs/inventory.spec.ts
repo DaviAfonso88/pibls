@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -347,5 +348,77 @@ test.describe("Almoxarifado: aviso de reposição @inventory-us5", () => {
     await page.getByText("Só abaixo do mínimo").click();
     await expect(filter).not.toBeChecked();
     await expect(page).not.toHaveURL(/abaixo_do_minimo/);
+  });
+});
+
+test.describe("Almoxarifado: movimentações e planilha @inventory-us6", () => {
+  const MOP = `Esfregão ${RUN}`;
+
+  test("quem só consulta filtra as movimentações e baixa a planilha", async ({ browser }) => {
+    // Quem gerencia cria o item e registra uma saída
+    // O axe pede um contexto próprio por página (`browser.newPage()` não serve)
+    const keeperContext = await browser.newContext();
+    const keeper = await keeperContext.newPage();
+    await signIn(keeper, "almoxarifado@pibls.test");
+    await fillNewItem(keeper, MOP, 6);
+    await expect(keeper.getByRole("heading", { level: 1, name: MOP })).toBeVisible();
+    await keeper.getByRole("button", { name: "Saída", exact: true }).click();
+    const dialog = keeper.getByRole("dialog");
+    await dialog.getByLabel("Quantidade", { exact: true }).fill("2");
+    await dialog.getByLabel(/^Observação/).fill("Faxina do sábado");
+    await dialog.getByRole("button", { name: "Registrar" }).click();
+    await expect(keeper.getByText("Saída registrada. Saldo: 4 unidades.")).toBeVisible();
+    await keeperContext.close();
+
+    const context = await browser.newContext({ acceptDownloads: true });
+    const page = await context.newPage();
+    await signIn(page, "consulta-estoque@pibls.test");
+    await page.goto("/admin/almoxarifado");
+    await page.getByRole("link", { name: "Movimentações" }).click();
+    const movements = page.getByRole("table", { name: "Movimentações do almoxarifado" });
+    await expect(movements).toBeVisible();
+
+    await page.getByLabel("Item", { exact: true }).fill(MOP);
+    await expect(page).toHaveURL(/item=\d+/);
+    const rows = movements.locator("tbody tr");
+    await expect(rows).toHaveCount(2);
+
+    await page.getByLabel("Tipo").selectOption({ label: "Saída" });
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText("Faxina do sábado");
+    await expect(rows.first()).toContainText("−2");
+    await expect(rows.first()).toContainText("Teste Almoxarifado");
+    await page.getByLabel("Quem registrou").selectOption({ label: "Teste Almoxarifado" });
+    await expect(rows).toHaveCount(1);
+    await checkAccessibility(page);
+
+    // Um período que ainda não chegou não tem nada
+    await page.getByLabel("De", { exact: true }).fill("2099-01-01");
+    await expect(page.getByText("Nenhuma movimentação neste período.")).toBeVisible();
+    await page.getByRole("button", { name: "Limpar filtros" }).click();
+    await expect(page).toHaveURL(/\/admin\/almoxarifado\/movimentacoes$/);
+    await expect(page.getByLabel("Item", { exact: true })).toHaveValue("");
+
+    // A planilha leva o que a lista filtrada mostra
+    await page.goto(`/admin/almoxarifado?busca=${encodeURIComponent(MOP)}`);
+    await expect(itemsTable(page)).toBeVisible();
+    const waiting = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Exportar lista" }).click();
+    const download = await waiting;
+    expect(download.suggestedFilename()).toMatch(/^almoxarifado-\d{8}\.csv$/);
+    const content = readFileSync(await download.path(), "utf8");
+    const [header, ...lines] = content.split("\r\n");
+    // O arquivo começa com o BOM, para o Excel ler os acentos
+    expect(header?.charCodeAt(0)).toBe(0xfeff);
+    expect(header?.slice(1)).toBe(
+      "Nome;Categoria;Tipo;Unidade;Quantidade;Estoque mínimo;Local;Estado de conservação;Situação;Última movimentação",
+    );
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain(
+      `${MOP};Copa e cozinha;Material de consumo;Unidade;4;;Despensa da cozinha;;Ativo;`,
+    );
+    expect(lines[0]).toMatch(/;\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
+    expect(lines[1]).toBe("");
+    await context.close();
   });
 });

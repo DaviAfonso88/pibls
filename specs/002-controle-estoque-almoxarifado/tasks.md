@@ -223,20 +223,20 @@ description: "Lista de tarefas do controle de estoque do almoxarifado (spec 002)
 
 ### Tests for User Story 6
 
-- [ ] T087 [P] [US6] Testes de `GET /api/admin/inventory/movements` em `backend/tests/Feature/Inventory/ListMovementsTest.php`: só os 4 tipos de movimentação; ordem e 25 por página; `from`/`to` pelo dia de `America/Sao_Paulo` (movimentação às 23h30 de Brasília conta no dia certo); `type`, `item_id`, `actor_id`; `meta.actors`; `to` antes de `from` → 422
-- [ ] T088 [P] [US6] Testes de `GET /api/admin/inventory/items/export.csv` em `backend/tests/Feature/Inventory/ExportItemsTest.php`: BOM, `;`, CRLF, cabeçalho e colunas na ordem do contrato, rótulos pt-BR, datas em Brasília, filtros aplicados, nome começando com `=` protegido, auditoria `inventory.exported` sem dado pessoal, 429 pelo `admin-export`, arquivo `almoxarifado-AAAAMMDD.csv`, liberado para `estoque.read`
-- [ ] T089 [US6] Acrescentar `GET movements` e `GET items/export.csv` (`['estoque.read', 'estoque.write']`) em `backend/tests/Feature/Access/admin-routes.php`
-- [ ] T090 [P] [US6] Vitest em `frontend/app/features/inventory/__tests__/movements-list.test.tsx` (filtros ↔ URL `de`, `ate`, `tipo`, `item`, `autor`; colunas; estados) e o botão "Exportar lista" com os filtros atuais em `frontend/app/features/inventory/__tests__/item-list.test.tsx`
-- [ ] T091 [P] [US6] E2E em `e2e/specs/inventory.spec.ts` (bloco US6): filtrar movimentações; baixar o CSV e conferir BOM e cabeçalho; axe na tela de movimentações
+- [X] T087 [P] [US6] Testes de `GET /api/admin/inventory/movements` em `backend/tests/Feature/Inventory/ListMovementsTest.php`: só os 4 tipos de movimentação; ordem e 25 por página; `from`/`to` pelo dia de `America/Sao_Paulo` (movimentação às 23h30 de Brasília conta no dia certo); `type`, `item_id`, `actor_id`; `meta.actors`; `to` antes de `from` → 422
+- [X] T088 [P] [US6] Testes de `GET /api/admin/inventory/items/export.csv` em `backend/tests/Feature/Inventory/ExportItemsTest.php`: BOM, `;`, CRLF, cabeçalho e colunas na ordem do contrato, rótulos pt-BR, datas em Brasília, filtros aplicados, nome começando com `=` protegido, auditoria `inventory.exported` sem dado pessoal, 429 pelo `admin-export`, arquivo `almoxarifado-AAAAMMDD.csv`, liberado para `estoque.read`
+- [X] T089 [US6] Acrescentar `GET movements` e `GET items/export.csv` (`['estoque.read', 'estoque.write']`) em `backend/tests/Feature/Access/admin-routes.php`
+- [X] T090 [P] [US6] Vitest em `frontend/app/features/inventory/__tests__/movements-list.test.tsx` (filtros ↔ URL `de`, `ate`, `tipo`, `item`, `autor`; colunas; estados) e o botão "Exportar lista" com os filtros atuais em `frontend/app/features/inventory/__tests__/item-list.test.tsx`
+- [X] T091 [P] [US6] E2E em `e2e/specs/inventory.spec.ts` (bloco US6): filtrar movimentações; baixar o CSV e conferir BOM e cabeçalho; axe na tela de movimentações
 
 ### Implementation for User Story 6
 
-- [ ] T092 [US6] `backend/app/Modules/Inventory/Http/Requests/ListMovementsRequest.php`, `backend/app/Modules/Inventory/Actions/ListMovements.php` (com o item resumido e `meta.actors`), o método `index` em `backend/app/Modules/Inventory/Http/Controllers/AdminInventoryMovementsController.php` e a rota `admin.inventory.movements.index` em `backend/app/Modules/Inventory/routes.php`
-- [ ] T093 [US6] `backend/app/Modules/Inventory/Support/InventoryItemsExport.php` (*streaming* com `CsvLine` e `lazyById`), o método `export` em `backend/app/Modules/Inventory/Http/Controllers/AdminInventoryItemsController.php` com a auditoria, e a rota `admin.inventory.items.export` com `throttle:admin-export`, declarada antes de `items/{item}` em `backend/app/Modules/Inventory/routes.php`; exportar o OpenAPI e regenerar `frontend/app/shared/api-types.ts`
-- [ ] T094 [US6] `frontend/app/features/inventory/components/movements-list.tsx`, a tela `frontend/app/routes/admin/almoxarifado-movimentacoes.tsx` (guard `SEE_INVENTORY`), a rota lazy `almoxarifado/movimentacoes` em `frontend/app/routes/admin/app.tsx` (antes de `almoxarifado/:id`) e o link "Movimentações" na lista; skill `web-design-guidelines` antes e na revisão
-- [ ] T095 [US6] Botão "Exportar lista" em `frontend/app/features/inventory/components/item-list.tsx` (download com os filtros atuais, para quem consulta e para quem gerencia)
-- [ ] T096 [US6] Rodar os portões e o roteiro 12 e 13 de `quickstart.md` (abrir o CSV no Excel em pt-BR)
-- [ ] T097 [US6] TestSprite da fase: casos de filtro de movimentações e de exportação; execução com `testIds` limitados; conferência no dashboard
+- [X] T092 [US6] `backend/app/Modules/Inventory/Http/Requests/ListMovementsRequest.php`, `backend/app/Modules/Inventory/Actions/ListMovements.php` (com o item resumido e `meta.actors`), o método `index` em `backend/app/Modules/Inventory/Http/Controllers/AdminInventoryMovementsController.php` e a rota `admin.inventory.movements.index` em `backend/app/Modules/Inventory/routes.php`
+- [X] T093 [US6] `backend/app/Modules/Inventory/Support/InventoryItemsExport.php` (*streaming* com `CsvLine` e `lazyById`), o método `export` em `backend/app/Modules/Inventory/Http/Controllers/AdminInventoryItemsController.php` com a auditoria, e a rota `admin.inventory.items.export` com `throttle:admin-export`, declarada antes de `items/{item}` em `backend/app/Modules/Inventory/routes.php`; exportar o OpenAPI e regenerar `frontend/app/shared/api-types.ts`
+- [X] T094 [US6] `frontend/app/features/inventory/components/movements-list.tsx`, a tela `frontend/app/routes/admin/almoxarifado-movimentacoes.tsx` (guard `SEE_INVENTORY`), a rota lazy `almoxarifado/movimentacoes` em `frontend/app/routes/admin/app.tsx` (antes de `almoxarifado/:id`) e o link "Movimentações" na lista; skill `web-design-guidelines` antes e na revisão
+- [X] T095 [US6] Botão "Exportar lista" em `frontend/app/features/inventory/components/item-list.tsx` (download com os filtros atuais, para quem consulta e para quem gerencia)
+- [X] T096 [US6] Rodar os portões e o roteiro 12 e 13 de `quickstart.md` (abrir o CSV no Excel em pt-BR)
+- [X] T097 [US6] TestSprite da fase: casos de filtro de movimentações e de exportação; execução com `testIds` limitados; conferência no dashboard
 
 **Checkpoint**: todas as histórias funcionam sozinhas e juntas.
 

@@ -1,12 +1,12 @@
 [
   {
     "id": "TC001",
-    "title": "needs_restock and the summary follow the movements",
-    "description": "Sign in as almoxarifado@pibls.test. Read below_minimum_count from the summary (n). POST an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 6, minimum_quantity: 4}: expect 201 and data.needs_restock false. POST its movements {type: SAIDA, quantity: 2}: expect 201 and data.item.needs_restock true. The summary now answers n+1. GET items?below_minimum=1&q=<name> returns exactly that item. POST movements {type: ENTRADA, quantity: 1}: needs_restock false, summary back to n, and the filtered list is empty."
+    "title": "movements are listed and filtered",
+    "description": "Sign in as almoxarifado@pibls.test. POST an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 5} and POST its movements {type: SAIDA, quantity: 2, note: 'Teste'}. GET /api/admin/inventory/movements?item_id=<id>: exactly 2 rows, data[0].kind SAIDA with quantity_delta -2, balance_after 3 and item.id <id>; data[1].kind SALDO_INICIAL; meta.actors is not empty. With &type=SAIDA exactly 1 row. GET ?from=2026-11-10&to=2026-11-09 answers 422."
   },
   {
     "id": "TC002",
-    "title": "restock summary requires a storeroom permission",
-    "description": "Sign in as pastoral@pibls.test. GET /api/admin/inventory/summary and GET /api/admin/inventory/items?below_minimum=1 must each answer 403 with error.code FORBIDDEN."
+    "title": "item export is a Portuguese Excel CSV and needs permission",
+    "description": "Sign in as almoxarifado@pibls.test. POST an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 7}. GET /api/admin/inventory/items/export.csv?q=<name>: status 200, Content-Type starts with text/csv, the Content-Disposition header starts with 'attachment' and contains 'almoxarifado-' and '.csv' (do not use a regular expression), the body bytes start with the UTF-8 BOM, decoded with utf-8-sig the first line starts with 'Nome;Categoria;Tipo;Unidade;Quantidade;' and the second line starts with '<name>;Copa e cozinha;Material de consumo;Unidade;7;'. In a separate session sign in as pastoral@pibls.test: the export and the movements list answer 403."
   }
 ]

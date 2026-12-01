@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Http\Controllers;
 use App\Modules\Access\Models\User;
 use App\Modules\Inventory\Actions\CreateInventoryItem;
 use App\Modules\Inventory\Actions\DeactivateInventoryItem;
+use App\Modules\Inventory\Actions\ExportInventoryItems;
 use App\Modules\Inventory\Actions\ListInventoryItems;
 use App\Modules\Inventory\Actions\ListItemHistory;
 use App\Modules\Inventory\Actions\ReactivateInventoryItem;
@@ -24,6 +25,7 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Os itens do almoxarifado no painel (CAP-21). Consultar passa pela `InventoryItemPolicy` (`estoque.read` ou
@@ -43,6 +45,23 @@ final class AdminInventoryItemsController
         return response()->json([
             'data' => InventoryItemListResource::collection($items->items())->resolve($request),
             'meta' => [...PageMeta::of($items), 'locations' => $list->locations()],
+        ]);
+    }
+
+    /** `GET /api/admin/inventory/items/export.csv`: a lista filtrada, sem paginar (FR-024). */
+    public function export(ListInventoryItemsRequest $request, ExportInventoryItems $export): StreamedResponse
+    {
+        $csv = $export($request->filters());
+
+        return response()->stream(function () use ($csv): void {
+            foreach ($csv->lines() as $line) {
+                echo $line;
+            }
+        }, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$csv->filename().'"',
+            'Cache-Control' => 'no-store',
+            'X-Accel-Buffering' => 'no',
         ]);
     }
 

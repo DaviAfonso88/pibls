@@ -6,6 +6,7 @@ use App\Modules\Access\Http\PanelMiddleware;
 use App\Modules\Inventory\Http\Controllers\AdminInventoryItemsController;
 use App\Modules\Inventory\Http\Controllers\AdminInventoryMovementsController;
 use App\Modules\Inventory\Http\Controllers\AdminInventorySummaryController;
+use App\Shared\Http\RateLimiters;
 use Illuminate\Support\Facades\Route;
 
 // Carregado por routes/api.php, já sob o prefixo /api e o grupo de middleware `api`.
@@ -16,6 +17,10 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(PanelMiddleware::STACK)->prefix('admin/inventory/items')->group(function () {
     Route::get('/', [AdminInventoryItemsController::class, 'index'])->name('admin.inventory.items.index');
     Route::post('/', [AdminInventoryItemsController::class, 'store'])->middleware('can:estoque.write')->name('admin.inventory.items.store');
+    // Antes de `{item}`, para o nome do arquivo nunca ser lido como um id
+    Route::get('export.csv', [AdminInventoryItemsController::class, 'export'])
+        ->middleware('throttle:'.RateLimiters::ADMIN_EXPORT)
+        ->name('admin.inventory.items.export');
     Route::get('{item}', [AdminInventoryItemsController::class, 'show'])->whereNumber('item')->name('admin.inventory.items.show');
     Route::get('{item}/history', [AdminInventoryItemsController::class, 'history'])->whereNumber('item')->name('admin.inventory.items.history');
 
@@ -29,3 +34,6 @@ Route::middleware(PanelMiddleware::STACK)->prefix('admin/inventory/items')->grou
 
 Route::middleware(PanelMiddleware::STACK)->get('admin/inventory/summary', [AdminInventorySummaryController::class, 'show'])
     ->name('admin.inventory.summary');
+
+Route::middleware(PanelMiddleware::STACK)->get('admin/inventory/movements', [AdminInventoryMovementsController::class, 'index'])
+    ->name('admin.inventory.movements.index');

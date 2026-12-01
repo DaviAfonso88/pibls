@@ -32,6 +32,8 @@ export const inventoryMessages = {
   movementsLink: "Movimentações",
   newItem: "Novo item",
   exportList: "Exportar lista",
+  exportDone: "Planilha exportada.",
+  exportFailed: "Não foi possível exportar a lista.",
   notAvailableName: "—",
 
   /** O cartão do início do painel (BR-099). */
@@ -201,6 +203,9 @@ export const inventoryMessages = {
     },
     caption: "Movimentações do almoxarifado",
     empty: "Nenhuma movimentação neste período.",
+    itemHint: "Escolha um nome da lista de sugestões.",
+    periodError: "A data final precisa ser igual ou depois da inicial.",
+    fixPeriod: "Ajuste o período para ver as movimentações.",
     loadError: "Não foi possível carregar as movimentações.",
   },
 } as const;
