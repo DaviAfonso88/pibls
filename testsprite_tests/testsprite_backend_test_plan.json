@@ -73,5 +73,15 @@
     "id": "TC015",
     "title": "item export is a Portuguese Excel CSV and needs permission",
     "description": "Sign in as almoxarifado@pibls.test. POST an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 7}. GET /api/admin/inventory/items/export.csv?q=<name>: status 200, Content-Type starts with text/csv, the Content-Disposition header starts with 'attachment' and contains 'almoxarifado-' and '.csv' (do not use a regular expression), the body bytes start with the UTF-8 BOM, decoded with utf-8-sig the first line starts with 'Nome;Categoria;Tipo;Unidade;Quantidade;' and the second line starts with '<name>;Copa e cozinha;Material de consumo;Unidade;7;'. In a separate session sign in as pastoral@pibls.test: the export and the movements list answer 403."
+  },
+  {
+    "id": "TC016",
+    "title": "consumption report sums only withdrawals",
+    "description": "Sign in as almoxarifado@pibls.test. POST an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 20} and POST its movements {type: SAIDA, quantity: 3}, {type: ENTRADA, quantity: 10}, {type: SAIDA, quantity: 4}, {type: AJUSTE, counted_quantity: 1, note: 'Contagem'}. GET /api/admin/inventory/consumption: status 200, meta.whole_year true, and the element of data whose item.id is the created id has total 7 and withdrawals 2, and the sum of its by_month quantities is 7. GET with ?year=2001&months[]=1 answers data []. GET ?months[]=13 answers 422."
+  },
+  {
+    "id": "TC017",
+    "title": "consumption export is a Portuguese Excel CSV and needs permission",
+    "description": "Sign in as almoxarifado@pibls.test. POST an item with JSON body {name: unique, category: COPA_COZINHA, kind: CONSUMO, unit: UNIDADE, initial_quantity: 9} and POST its movement {type: SAIDA, quantity: 5}. GET /api/admin/inventory/consumption/export.csv once: status 200, Content-Type starts with text/csv, the Content-Disposition header starts with 'attachment' and contains 'consumo-almoxarifado-' and '.csv' (do not use a regular expression), the body bytes start with the UTF-8 BOM; decoded with utf-8-sig the first line starts with 'Item;Categoria;Tipo;Unidade;' and ends with 'Total usado;Saídas registradas', and the line that starts with '<name>;' ends with ';5;1'. In a separate session sign in as pastoral@pibls.test: the report and the export answer 403."
   }
 ]

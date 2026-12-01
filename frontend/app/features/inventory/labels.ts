@@ -140,3 +140,38 @@ export const historyKindLabels: Record<InventoryHistoryKind, string> = {
   SAIDA: "Saída",
   AJUSTE: "Ajuste de contagem",
 };
+
+/** Os meses do ano, de 1 (janeiro) a 12. */
+export const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+
+// O dia 15 em UTC não muda de mês em fuso nenhum
+const monthName = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" });
+
+/** `10` → `outubro`. */
+export const monthLabel = (month: number): string =>
+  monthName.format(new Date(Date.UTC(2000, month - 1, 15)));
+
+/** `10` → `Out`, para o título das colunas. */
+export const monthShortLabel = (month: number): string => {
+  const name = monthLabel(month);
+  return `${name.charAt(0).toUpperCase()}${name.slice(1, 3)}`;
+};
+
+const monthList = new Intl.ListFormat("pt-BR", { type: "conjunction" });
+
+/** O período por extenso: "outubro de 2026", "janeiro e março de 2026" ou "2026 (janeiro a dezembro)". */
+export function describePeriod({
+  year,
+  months,
+  whole_year: wholeYear,
+}: {
+  year: number;
+  months: readonly number[];
+  whole_year: boolean;
+}): string {
+  if (!wholeYear) return `${monthList.format(months.map(monthLabel))} de ${year}`;
+
+  const last = months.at(-1) ?? 1;
+  const span = last === 1 ? monthLabel(1) : `${monthLabel(1)} a ${monthLabel(last)}`;
+  return `${year} (${span})`;
+}

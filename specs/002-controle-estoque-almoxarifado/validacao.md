@@ -92,3 +92,22 @@ Tudo passou, exceto os casos abaixo. Nenhum passa por código do almoxarifado e 
 
 - Validar em homologação.
 - Publicar em produção (segunda a quarta, 9h–18h) e conceder o papel pelo runbook `docs/runbooks/provisionar-usuario.md`, seção 8.
+
+## Fase 10: relatório de consumo (US7, T106 a T113)
+
+**Data**: 2026-12-01 · Mesmo ambiente descrito acima.
+
+| Portão | Resultado |
+|---|---|
+| Pest completo | 2.314 passaram, 2 pulados; cobertura 97,8% (`ConsumptionReport` e `ExportConsumptionReport`: 100%) |
+| Pint, PHPStan | sem erros |
+| typecheck, ESLint, Prettier (frontend), Vitest | sem erros; 66 arquivos de teste, com prazo de 60 s |
+| Build e `bundle:check` | dentro do orçamento |
+| Playwright, `inventory.spec.ts`, banco limpo | 8 de 8 |
+| TestSprite | 5 de 5 (`testsprite_tests/testsprite-mcp-test-report-almoxarifado-us7.md`) |
+
+Conferidos por imagem: a tela em 1280 e 360 px (sem rolagem lateral) e o PDF gerado.
+
+**Não foi feito**: o Playwright completo das outras áreas, a medição de desempenho do relatório com volume grande, a abertura da planilha no Excel (o formato é o mesmo da lista de itens) e o teste com leitor de tela.
+
+**Limitação conhecida**: uma saída lançada por engano e corrigida com uma entrada continua somando no consumo (o histórico não se apaga, BR-098). O manual avisa.

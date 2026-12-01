@@ -253,7 +253,7 @@
       },
       {
         "type": "action",
-        "description": "Fill the field Nome with TS Pilha 7ez8c"
+        "description": "Fill the field Nome with TS Pilha otmth"
       },
       {
         "type": "action",
@@ -277,7 +277,7 @@
       },
       {
         "type": "assertion",
-        "description": "Verify the heading TS Pilha 7ez8c is visible"
+        "description": "Verify the heading TS Pilha otmth is visible"
       },
       {
         "type": "action",
@@ -314,7 +314,7 @@
       },
       {
         "type": "action",
-        "description": "Fill the field Nome with TS Copo 7ez8c"
+        "description": "Fill the field Nome with TS Copo otmth"
       },
       {
         "type": "action",
@@ -338,7 +338,7 @@
       },
       {
         "type": "assertion",
-        "description": "Verify the heading TS Copo 7ez8c is visible"
+        "description": "Verify the heading TS Copo otmth is visible"
       },
       {
         "type": "action",
@@ -383,7 +383,7 @@
       },
       {
         "type": "action",
-        "description": "Fill the field Nome with TS Guardanapo 7ez8c"
+        "description": "Fill the field Nome with TS Guardanapo otmth"
       },
       {
         "type": "action",
@@ -407,7 +407,7 @@
       },
       {
         "type": "assertion",
-        "description": "Verify the heading TS Guardanapo 7ez8c is visible"
+        "description": "Verify the heading TS Guardanapo otmth is visible"
       },
       {
         "type": "action",
@@ -452,7 +452,7 @@
       },
       {
         "type": "action",
-        "description": "Fill the field Nome with TS Detergente 7ez8c"
+        "description": "Fill the field Nome with TS Detergente otmth"
       },
       {
         "type": "action",
@@ -476,7 +476,7 @@
       },
       {
         "type": "assertion",
-        "description": "Verify the heading TS Detergente 7ez8c is visible"
+        "description": "Verify the heading TS Detergente otmth is visible"
       },
       {
         "type": "action",
@@ -525,7 +525,7 @@
       },
       {
         "type": "action",
-        "description": "Fill the field Nome with TS Toalha 7ezek"
+        "description": "Fill the field Nome with TS Toalha otmz0"
       },
       {
         "type": "action",
@@ -549,7 +549,7 @@
       },
       {
         "type": "assertion",
-        "description": "Verify the heading TS Toalha 7ezek is visible"
+        "description": "Verify the heading TS Toalha otmz0 is visible"
       },
       {
         "type": "action",
@@ -565,7 +565,7 @@
       },
       {
         "type": "action",
-        "description": "Search for TS Toalha 7ezek and open the item"
+        "description": "Search for TS Toalha otmz0 and open the item"
       },
       {
         "type": "action",
@@ -602,7 +602,7 @@
       },
       {
         "type": "action",
-        "description": "Fill the field Nome with TS Bandeja 7ezek"
+        "description": "Fill the field Nome with TS Bandeja otmz0"
       },
       {
         "type": "action",
@@ -626,7 +626,7 @@
       },
       {
         "type": "assertion",
-        "description": "Verify the heading TS Bandeja 7ezek is visible"
+        "description": "Verify the heading TS Bandeja otmz0 is visible"
       },
       {
         "type": "action",
@@ -717,7 +717,7 @@
       },
       {
         "type": "action",
-        "description": "Fill the field Nome with TS Esponja 7ezph"
+        "description": "Fill the field Nome with TS Esponja otnaz"
       },
       {
         "type": "action",
@@ -741,7 +741,7 @@
       },
       {
         "type": "assertion",
-        "description": "Verify the heading TS Esponja 7ezph is visible"
+        "description": "Verify the heading TS Esponja otnaz is visible"
       },
       {
         "type": "action",
@@ -819,7 +819,7 @@
       },
       {
         "type": "action",
-        "description": "Fill the field Nome with TS Balde 7ezu6"
+        "description": "Fill the field Nome with TS Balde otnhi"
       },
       {
         "type": "action",
@@ -843,7 +843,7 @@
       },
       {
         "type": "assertion",
-        "description": "Verify the heading TS Balde 7ezu6 is visible"
+        "description": "Verify the heading TS Balde otnhi is visible"
       },
       {
         "type": "action",
@@ -855,7 +855,7 @@
       },
       {
         "type": "action",
-        "description": "Type TS Balde 7ezu6 in the field Item and wait up to 60 seconds until the table shows only this item"
+        "description": "Type TS Balde otnhi in the field Item and wait up to 60 seconds until the table shows only this item"
       },
       {
         "type": "assertion",
@@ -893,6 +893,129 @@
       {
         "type": "assertion",
         "description": "Wait up to 60 seconds and verify the message Planilha exportada. is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC018",
+    "title": "The consumption report sums the withdrawals of the item",
+    "description": "Create an item, withdraw twice and read the report.",
+    "category": "Storeroom",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Sign in at /admin/entrar as almoxarifado@pibls.test with the password given in the instructions"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /admin/almoxarifado/novo"
+      },
+      {
+        "type": "action",
+        "description": "Fill the field Nome with TS Sabao otnnm"
+      },
+      {
+        "type": "action",
+        "description": "Select Copa e cozinha in the field Categoria"
+      },
+      {
+        "type": "action",
+        "description": "Choose the radio option Material de consumo"
+      },
+      {
+        "type": "action",
+        "description": "Select Unidade in the field Unidade"
+      },
+      {
+        "type": "action",
+        "description": "Fill the field Quantidade inicial with 20"
+      },
+      {
+        "type": "action",
+        "description": "Click the button Salvar and wait up to 60 seconds for the item page"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the heading TS Sabao otnnm is visible"
+      },
+      {
+        "type": "action",
+        "description": "Click the button Saída, fill Quantidade with 3, click Registrar and wait up to 60 seconds until the dialog closes"
+      },
+      {
+        "type": "action",
+        "description": "Click the button Saída, fill Quantidade with 4, click Registrar and wait up to 60 seconds until the dialog closes"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /admin/almoxarifado, click the link Relatório de consumo and wait up to 60 seconds for the table"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the table has a row for TS Sabao otnnm whose last cell (Total usado) is 7"
+      },
+      {
+        "type": "action",
+        "description": "Click the button Baixar PDF"
+      },
+      {
+        "type": "assertion",
+        "description": "Wait up to 60 seconds and verify the message PDF gerado. is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC019",
+    "title": "A month without withdrawals shows the empty report",
+    "description": "The read-only user picks a past year month with no data.",
+    "category": "Storeroom",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Sign in at /admin/entrar as consulta-estoque@pibls.test with the password given in the instructions"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /admin/almoxarifado/relatorio?ano=2001&meses=1 and wait up to 60 seconds"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the text Nenhuma saída neste período. is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the buttons Baixar PDF and Exportar planilha are disabled"
+      },
+      {
+        "type": "action",
+        "description": "Click the button Limpar filtros and wait up to 60 seconds"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the address no longer has the parameters ano and meses"
+      }
+    ]
+  },
+  {
+    "id": "TC020",
+    "title": "A user without storeroom permission cannot open the report",
+    "description": "The pastoral user opens the report address.",
+    "category": "Storeroom",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Sign in at /admin/entrar as pastoral@pibls.test with the password given in the instructions"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /admin/almoxarifado/relatorio and wait up to 60 seconds"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the heading Você não tem acesso a esta área is visible"
       }
     ]
   }

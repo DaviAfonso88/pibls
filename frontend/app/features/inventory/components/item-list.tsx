@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeftRightIcon, DownloadIcon, PlusIcon } from "lucide-react";
+import { ArrowLeftRightIcon, ChartColumnIcon, DownloadIcon, PlusIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -218,6 +218,17 @@ export function ItemList({ canWrite }: { canWrite: boolean }) {
           <p className="m-0 text-muted-foreground">{inventoryMessages.subtitle}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link
+            to="/admin/almoxarifado/relatorio"
+            className={buttonClassName({
+              variant: "outline",
+              size: "lg",
+              className: "gap-2 px-4.5 font-bold",
+            })}
+          >
+            <ChartColumnIcon aria-hidden="true" className="size-[18px]" />
+            {inventoryMessages.consumptionLink}
+          </Link>
           <Link
             to={movementsPath()}
             className={buttonClassName({

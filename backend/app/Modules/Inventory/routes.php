@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Access\Http\PanelMiddleware;
+use App\Modules\Inventory\Http\Controllers\AdminInventoryConsumptionController;
 use App\Modules\Inventory\Http\Controllers\AdminInventoryItemsController;
 use App\Modules\Inventory\Http\Controllers\AdminInventoryMovementsController;
 use App\Modules\Inventory\Http\Controllers\AdminInventorySummaryController;
@@ -37,3 +38,10 @@ Route::middleware(PanelMiddleware::STACK)->get('admin/inventory/summary', [Admin
 
 Route::middleware(PanelMiddleware::STACK)->get('admin/inventory/movements', [AdminInventoryMovementsController::class, 'index'])
     ->name('admin.inventory.movements.index');
+
+Route::middleware(PanelMiddleware::STACK)->prefix('admin/inventory/consumption')->group(function () {
+    Route::get('/', [AdminInventoryConsumptionController::class, 'index'])->name('admin.inventory.consumption.index');
+    Route::get('export.csv', [AdminInventoryConsumptionController::class, 'export'])
+        ->middleware('throttle:'.RateLimiters::ADMIN_EXPORT)
+        ->name('admin.inventory.consumption.export');
+});

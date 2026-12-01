@@ -19,6 +19,7 @@ import {
   INVENTORY_HISTORY_KINDS,
   INVENTORY_ITEM_KINDS,
   INVENTORY_UNITS,
+  MONTHS,
   type ConservationState,
   type InventoryCategory,
   type InventoryItemKind,
@@ -454,4 +455,100 @@ export function inventoryMovementsQuery(filters: MovementFilters) {
     placeholderData: keepPreviousData,
     staleTime: STALE_TIME.admin,
   });
+}
+
+/* ---- relatório de consumo ---- */
+
+export interface ConsumptionFilters {
+  /** `null`: o ano atual, que o servidor decide. */
+  year: number | null;
+  /** De 1 a 12, em ordem; vazio = o ano inteiro. */
+  months: number[];
+  category: InventoryCategory | null;
+  kind: InventoryItemKind | null;
+}
+
+export function consumptionFiltersFromParams(params: URLSearchParams): ConsumptionFilters {
+  const year = Number(params.get("ano"));
+  const asked = (params.get("meses") ?? "").split(",").map(Number);
+
+  return {
+    year: Number.isInteger(year) && year >= 2000 && year <= 2100 ? year : null,
+    months: MONTHS.filter((month) => asked.includes(month)),
+    category: pick(INVENTORY_CATEGORIES, params.get("categoria")),
+    kind: pick(INVENTORY_ITEM_KINDS, params.get("tipo")),
+  };
+}
+
+export function paramsFromConsumptionFilters(filters: ConsumptionFilters): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.year !== null) params.set("ano", String(filters.year));
+  if (filters.months.length > 0) {
+    params.set("meses", [...filters.months].sort((a, b) => a - b).join(","));
+  }
+  if (filters.category !== null) params.set("categoria", filters.category);
+  if (filters.kind !== null) params.set("tipo", filters.kind);
+  return params;
+}
+
+const consumptionRow = object({
+  item: object({
+    id: number,
+    name: string,
+    category: oneOf(INVENTORY_CATEGORIES),
+    kind: oneOf(INVENTORY_ITEM_KINDS),
+    unit: oneOf(INVENTORY_UNITS),
+    is_active: boolean,
+  }),
+  by_month: array(object({ month: number, quantity: number })),
+  total: number,
+  withdrawals: number,
+});
+
+const consumptionReport = schema(
+  object({
+    data: array(consumptionRow),
+    meta: object({
+      year: number,
+      months: array(number),
+      whole_year: boolean,
+      years: array(number),
+      withdrawals: number,
+    }),
+  }),
+);
+
+export type ConsumptionRow = ReturnType<typeof consumptionRow>;
+export type ConsumptionReport = ReturnType<typeof consumptionReport.parse>;
+
+const CONSUMPTION_PATH = "/api/admin/inventory/consumption";
+
+function consumptionApiFilters(filters: ConsumptionFilters) {
+  return {
+    year: filters.year ?? undefined,
+    months: filters.months.length > 0 ? filters.months : undefined,
+    category: filters.category ?? undefined,
+    kind: filters.kind ?? undefined,
+  };
+}
+
+/** Quanto se usou de cada item no período (BR-101), sem paginar. */
+export function consumptionQuery(filters: ConsumptionFilters) {
+  return queryOptions({
+    queryKey: ["inventory", "consumption", filters] as const,
+    queryFn: async ({ signal }) =>
+      consumptionReport.parse(
+        await api.get<unknown>(CONSUMPTION_PATH, {
+          signal,
+          query: consumptionApiFilters(filters),
+        }),
+      ),
+    placeholderData: keepPreviousData,
+    staleTime: STALE_TIME.admin,
+  });
+}
+
+/** A planilha do relatório, com os filtros da tela (FR-027). */
+export function downloadConsumptionCsv(filters: ConsumptionFilters) {
+  return downloadFile(`${CONSUMPTION_PATH}/export.csv`, { query: consumptionApiFilters(filters) });
 }

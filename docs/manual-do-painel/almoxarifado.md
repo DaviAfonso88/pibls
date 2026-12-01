@@ -86,6 +86,22 @@ O item sai da lista, mas o histórico continua guardado. Para vê-lo, filtre a s
 - O **Histórico**, no item, lista tudo o que aconteceu, do mais novo para o mais antigo.
 - **Movimentações** (botão na lista) reúne as entradas, saídas e ajustes de todos os itens. Filtre por período, tipo, item ou quem registrou. No filtro de item, digite e **escolha o nome da lista de sugestões**.
 
+## Fechamento: quanto foi usado no mês ou no ano
+
+Na lista do almoxarifado, clique em **Relatório de consumo**.
+
+1. Escolha o **Ano**.
+2. Marque o **mês** ou os **meses** que quer fechar (podem ser salteados). Sem marcar nenhum, o relatório cobre o ano inteiro; no ano atual, até o mês de hoje.
+3. Se quiser, filtre por **Categoria** ou **Tipo**.
+4. Confira na tela: cada linha é um item, com o que foi usado em cada mês e o **Total usado**, na unidade do item.
+5. Use **Baixar PDF** para imprimir ou enviar, ou **Exportar planilha** para abrir no Excel.
+
+O relatório soma só as **saídas**. Entradas e **ajustes de contagem** não entram: se alguém usou um material e não registrou a saída, o ajuste corrige o saldo, mas o uso não aparece no fechamento. Registre a saída na hora.
+
+Uma saída lançada por engano e corrigida com uma entrada **continua somando** no consumo. Anote a correção na observação e desconte ao conferir o relatório.
+
+Não há total geral, porque os itens são contados em unidades diferentes. O sistema não registra preços.
+
 ## Inventário anual do patrimônio
 
 1. Na lista, filtre o **Tipo** por **Patrimônio** (para conferir também o material de consumo, deixe em **Todos**) e a **Situação** por **Ativos**.

@@ -13,6 +13,7 @@
 | `/admin/almoxarifado/:id` | Detalhe do item + histórico | `estoque.read` ou `estoque.write` | "Entrada", "Saída", "Ajuste de contagem", "Editar", "Desativar"/"Reativar" só com `estoque.write` |
 | `/admin/almoxarifado/:id/editar` | Formulário de edição | `estoque.write` | — |
 | `/admin/almoxarifado/movimentacoes` | Movimentações de todos os itens | `estoque.read` ou `estoque.write` | — |
+| `/admin/almoxarifado/relatorio` | Relatório de consumo | `estoque.read` ou `estoque.write` | "Baixar PDF" e "Exportar planilha" (também para quem só consulta) |
 
 - **Menu** (`AdminNav`): grupo "Igreja", item "Almoxarifado", ícone `PackageIcon`, `permission: SEE_INVENTORY` (`["estoque.read", "estoque.write"]`).
 - **Início do painel**: atalho "Almoxarifado" (mesma permissão) e, quando `below_minimum_count > 0`, o cartão "N itens precisam de reposição" com link para `/admin/almoxarifado?abaixo_do_minimo=1`. Com 1: "1 item precisa de reposição".
@@ -71,6 +72,16 @@
 - Filtros: período (de/até, `date-picker`), tipo, item (busca), quem registrou (`meta.actors`). Na URL: `de`, `ate`, `tipo`, `item`, `autor`, `pagina`.
 - Colunas: Data e hora · Item (link) · Tipo · Quantidade (com sinal e unidade) · Saldo depois · Observação · Quem registrou. Cartões abaixo de `md`.
 - Estados: carregando, vazio ("Nenhuma movimentação neste período."), erro.
+
+## 6. Relatório de consumo (`/admin/almoxarifado/relatorio`)
+
+- Chega-se pelo botão "Relatório de consumo" da lista. Título "Relatório de consumo"; subtítulo "Quanto foi usado de cada item no período.".
+- Filtros: Ano (`meta.years`), Categoria, Tipo e o grupo "Meses" (12 caixas; nenhuma marcada = ano inteiro; "Ver o ano inteiro" desmarca). Na URL: `ano`, `meses` (`10,11`), `categoria`, `tipo`.
+- Acima da tabela: "Consumo de <período>" e "N itens com consumo · N saídas registradas".
+- Colunas: Item (link; marca "Inativo") · Categoria · Unidade · um mês por coluna (só com mais de um mês) · Total usado. Sem linha de soma geral: as unidades são diferentes. Cartões abaixo de `md`.
+- Rodapé: "O consumo é a soma das saídas registradas. Entradas e ajustes de contagem não entram.".
+- "Baixar PDF" (gerado no navegador, A4, itens agrupados por categoria; deitado com mais de 3 meses) e "Exportar planilha" (`consumo-almoxarifado-AAAA[-MM_MM].csv`). Desligados sem itens ou enquanto o período novo carrega.
+- Estados: carregando, vazio ("Nenhuma saída neste período." + "Limpar filtros"), erro.
 
 ## Textos fixos (em `features/inventory/messages.ts`)
 

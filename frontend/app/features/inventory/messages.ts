@@ -3,6 +3,8 @@
  * (orçamento de bundle, RNF-05).
  */
 
+import { formatInteger } from "~/shared/format";
+
 /**
  * Textos exatos das regras de negócio (architecture.md → Business Rules), os mesmos de `backend/lang/pt_BR/business.php`.
  * Um teste confere cada um contra aquele arquivo. O servidor é a validação final.
@@ -30,6 +32,7 @@ export const inventoryMessages = {
   title: "Almoxarifado",
   subtitle: "Materiais e patrimônio da igreja",
   movementsLink: "Movimentações",
+  consumptionLink: "Relatório de consumo",
   newItem: "Novo item",
   exportList: "Exportar lista",
   exportDone: "Planilha exportada.",
@@ -207,5 +210,32 @@ export const inventoryMessages = {
     periodError: "A data final precisa ser igual ou depois da inicial.",
     fixPeriod: "Ajuste o período para ver as movimentações.",
     loadError: "Não foi possível carregar as movimentações.",
+  },
+
+  /** O fechamento do período: quanto se usou de cada item (BR-101). */
+  consumption: {
+    title: "Relatório de consumo",
+    subtitle: "Quanto foi usado de cada item no período.",
+    year: "Ano",
+    months: "Meses",
+    monthsHint: "Sem marcar nenhum, o relatório cobre o ano inteiro.",
+    wholeYear: "Ver o ano inteiro",
+    heading: (period: string): string => `Consumo de ${period}`,
+    summary: (items: number, withdrawals: number): string =>
+      `${formatInteger(items)} ${items === 1 ? "item" : "itens"} com consumo · ` +
+      `${formatInteger(withdrawals)} ${withdrawals === 1 ? "saída registrada" : "saídas registradas"}`,
+    columns: { item: "Item", category: "Categoria", unit: "Unidade", total: "Total usado" },
+    caption: "Consumo por item",
+    rule: "O consumo é a soma das saídas registradas. Entradas e ajustes de contagem não entram.",
+    empty: "Nenhuma saída neste período.",
+    loadError: "Não foi possível carregar o relatório.",
+    downloadPdf: "Baixar PDF",
+    downloadCsv: "Exportar planilha",
+    pdfTitle: "Relatório de consumo do almoxarifado",
+    periodLine: (period: string): string => `Período: ${period}`,
+    generatedAt: (when: string): string => `Gerado em ${when}`,
+    pdfDone: "PDF gerado.",
+    pdfFailed: "Não foi possível gerar o PDF.",
+    csvFailed: "Não foi possível exportar o relatório.",
   },
 } as const;

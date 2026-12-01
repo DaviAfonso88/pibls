@@ -116,6 +116,7 @@ Migration `2026_12_01_100000_add_inventory_permissions_and_role.php`: `insertOrI
 | BR-098 | Histórico só de inclusão; itens nunca são excluídos | `InventoryHistoryEntry`, `InventoryItem` | — (invariante; teste de arquitetura e de rota) | — | Sem rota de `DELETE`; `PATCH`/`DELETE` no histórico = 405/404 |
 | BR-099 | Selo "Repor": item ativo, com mínimo definido e saldo ≤ mínimo | `InventoryItem` | WARNING | "Repor" / "N itens precisam de reposição" | — |
 | BR-100 | Estado de conservação só para `PATRIMONIO`; ao mudar para `CONSUMO`, é apagado (e o valor anterior fica no histórico) | `InventoryItem` | ERROR (enviado com `CONSUMO`) | "O estado de conservação vale só para patrimônio." | 422 |
+| BR-101 | O consumo de um período é a soma das saídas registradas, por mês do calendário de Brasília; entradas, saldo inicial e ajustes de contagem não contam | `InventoryHistoryEntry` | — (invariante; teste obrigatório) | — | — |
 
 ## Transições do item
 

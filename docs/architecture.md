@@ -571,6 +571,7 @@ Nome, telefone e e-mail aparecem conforme as chaves do evento (`asks_participant
 4. O item sai de uso pela **desativação**, só com saldo zero; pode ser reativado. Não há exclusão.
 5. O que chegou ao estoque mínimo aparece como "Repor", na lista e no início do painel.
 6. Há a lista geral de movimentações, com filtros, e a exportação da lista de itens em CSV.
+7. O relatório de consumo soma as saídas de cada item nos meses escolhidos de um ano (BR-101), para o fechamento do período, com PDF (gerado no navegador, ADR-015) e CSV. Não há preço nem valor.
 
 ## Capacidades do sistema (agendadas)
 
@@ -605,7 +606,7 @@ Nome, telefone e e-mail aparecem conforme as chaves do evento (`asks_participant
 | `settings.write` | Gerenciar configurações gerais (CAP-17) |
 | `pix.write` | Gerenciar dados PIX (CAP-18) |
 | `users.read` | Ver o diretório de usuários (CAP-09) |
-| `estoque.read` | Consultar o estoque do almoxarifado: lista, itens, histórico, movimentações e exportação (CAP-21) |
+| `estoque.read` | Consultar o estoque do almoxarifado: lista, itens, histórico, movimentações, relatório de consumo e exportação (CAP-21) |
 | `estoque.write` | Gerenciar o estoque do almoxarifado: cadastrar, editar, desativar, reativar e movimentar; inclui a consulta (CAP-21) |
 
 **Regras gerais**
@@ -1112,6 +1113,7 @@ Severidade: **ERROR** bloqueia a operação. **WARNING** permite a operação e 
 | BR-098 | O histórico do estoque é só de inclusão, e itens nunca são excluídos. | `InventoryHistoryEntry`, `InventoryItem` | — (invariante; teste de arquitetura e de rota) | — |
 | BR-099 | Item ativo, com estoque mínimo definido e saldo menor ou igual a ele, aparece como a repor. | `InventoryItem` | WARNING | "Repor" / "N itens precisam de reposição" |
 | BR-100 | Estado de conservação só para patrimônio; ao mudar para material de consumo, é apagado e o valor anterior fica no histórico. | `InventoryItem` | ERROR | "O estado de conservação vale só para patrimônio." |
+| BR-101 | O consumo de um período é a soma das saídas registradas, por mês do calendário de Brasília; entradas, saldo inicial e ajustes de contagem não contam. | `InventoryHistoryEntry` | — (invariante; teste obrigatório) | — |
 
 # Current State & Migration Strategy
 
@@ -2868,6 +2870,10 @@ Leitura com `estoque.read` **ou** `estoque.write`; escrita só com `estoque.writ
 
 #### `GET /api/admin/inventory/movements`
 - **Query**: `from`, `to` (dia em `America/Sao_Paulo`), `type`, `item_id`, `actor_id`, `page`. `meta.actors` traz quem já movimentou.
+
+#### `GET /api/admin/inventory/consumption` e `GET /api/admin/inventory/consumption/export.csv`
+- **Query**: `year` (padrão, o atual), `months[]` (sem nenhum, o ano inteiro; no atual, até o mês de hoje), `category`, `kind`.
+- **200**: por item com saída no período, `item`, `by_month`, `total` e `withdrawals` (BR-101), sem paginar; `meta.years` alimenta o filtro. O CSV tem uma coluna por mês, usa o limite `admin-export` e audita `inventory.exported`.
 
 #### `GET /api/admin/inventory/summary`
 - **200**: `{ "data": { "below_minimum_count" } }`.

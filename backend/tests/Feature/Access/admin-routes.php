@@ -262,6 +262,14 @@ return [
         'permissions' => ['estoque.read', 'estoque.write'],
     ],
     [
+        'method' => 'GET', 'uri' => '/api/admin/inventory/consumption', 'route' => 'api/admin/inventory/consumption', 'guard' => 'controller',
+        'permissions' => ['estoque.read', 'estoque.write'],
+    ],
+    [
+        'method' => 'GET', 'uri' => '/api/admin/inventory/consumption/export.csv', 'route' => 'api/admin/inventory/consumption/export.csv', 'guard' => 'controller',
+        'permissions' => ['estoque.read', 'estoque.write'],
+    ],
+    [
         'method' => 'GET', 'uri' => '/api/admin/inventory/movements', 'route' => 'api/admin/inventory/movements', 'guard' => 'controller',
         'permissions' => ['estoque.read', 'estoque.write'],
     ],

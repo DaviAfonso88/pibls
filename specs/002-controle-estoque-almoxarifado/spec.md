@@ -129,6 +129,25 @@ Uma vez por ano (ou quando a liderança pedir), a equipe faz o inventário: baix
 
 ---
 
+### User Story 7 - Equipe faz o fechamento do consumo de um mês, de vários meses ou do ano (Priority: P3)
+
+No fim do mês ou do ano, a equipe quer saber quanto foi usado de cada produto: escolhe o ano e os meses e recebe o relatório, para conferir na tela, imprimir ou abrir numa planilha. "Gasto" aqui é a **quantidade usada**; o sistema não registra preços.
+
+**Why this priority**: acrescentada depois da entrega das histórias 1 a 6, a pedido de quem usa; aproveita as saídas que a História 2 já registra.
+
+**Independent Test**: com saídas em meses diferentes, abrir o relatório, escolher um mês, vários meses e o ano inteiro, conferir as somas por item e baixar o PDF e a planilha.
+
+**Acceptance Scenarios**:
+
+1. **Given** saídas registradas, **When** o responsável abre "Relatório de consumo", **Then** vê, do ano atual (de janeiro até o mês de hoje), cada item que teve saída, com categoria, unidade, a quantidade usada em cada mês e o total.
+2. **Given** o relatório, **When** o responsável marca um ou mais meses (seguidos ou não) e o ano, **Then** vê só o consumo desses meses; com um mês só, aparece apenas o total.
+3. **Given** o relatório, **When** o responsável filtra por categoria ou tipo, **Then** vê só os itens correspondentes.
+4. **Given** um item com entradas, saídas e ajustes no período, **When** aparece no relatório, **Then** o total é a soma **só das saídas** (BR-101).
+5. **Given** o relatório com itens, **When** o responsável escolhe "Baixar PDF" ou "Exportar planilha", **Then** baixa o arquivo do mesmo período e filtros; o PDF traz o período, a data de geração e os itens por categoria, e a planilha abre no Excel em pt-BR.
+6. **Given** um usuário só com a permissão de consultar, **When** abre o relatório e baixa os arquivos, **Then** consegue; sem permissão do estoque, não vê a área.
+
+---
+
 ### Edge Cases
 
 - **Nome repetido com grafia diferente**: "Copo Plástico", "copo plastico" e "COPO PLÁSTICO" são o mesmo nome; o segundo cadastro é recusado (FR-005). Item inativo também conta, para não criar duplicata de algo desativado: o sistema sugere reativar.
@@ -206,6 +225,11 @@ Uma vez por ano (ou quando a liderança pedir), a equipe faz o inventário: baix
 - **FR-023**: O sistema MUST ter uma lista geral de movimentações de todos os itens, do mais recente para o mais antigo, com filtros por período, tipo, item e quem registrou, 25 por página.
 - **FR-024**: Quem tem acesso ao estoque MUST poder exportar a lista de itens, com os filtros aplicados, num arquivo de planilha que abre corretamente no Excel em pt-BR (acentos e separador), com as colunas da História 6, cenário 3.
 
+**Relatório de consumo (História 7)**
+
+- **FR-026**: Quem tem acesso ao estoque MUST poder ver quanto foi usado de cada item num ano, escolhendo meses (um, vários ou nenhum, que vale o ano inteiro; no ano atual, até o mês de hoje), com filtros por categoria e tipo. O consumo é a soma das saídas registradas, por mês no horário de Brasília (BR-101): entradas, saldo inicial e ajustes de contagem não contam. Aparecem os itens com saída no período, inclusive os hoje inativos.
+- **FR-027**: O relatório MUST poder ser baixado em PDF e em planilha, com o mesmo período e filtros.
+
 **Registro de auditoria**
 
 - **FR-025**: Cadastro, alteração, desativação e reativação de itens e a exportação MUST entrar também no registro de auditoria geral do sistema (quem, o quê, quando, de onde), sem dados pessoais.
@@ -230,6 +254,7 @@ Uma vez por ano (ou quando a liderança pedir), a equipe faz o inventário: baix
 - **SC-007**: No primeiro inventário anual depois da entrega, a equipe confere o estoque pela lista exportada e registra os ajustes no próprio painel, sem planilha paralela.
 - **SC-008**: Nos testes por papel, 100% das tentativas de consultar o estoque sem permissão, e de alterá-lo só com a permissão de consulta, são recusadas.
 - **SC-009**: A área do almoxarifado não tem violação de acessibilidade grave ou crítica e não aumenta o custo mensal de infraestrutura.
+- **SC-010**: O fechamento de um mês sai em até 1 minuto (escolher o período e baixar o arquivo), sem somar nada à mão.
 
 ## Assumptions
 

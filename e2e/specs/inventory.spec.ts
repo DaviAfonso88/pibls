@@ -422,3 +422,79 @@ test.describe("Almoxarifado: movimentações e planilha @inventory-us6", () => {
     await context.close();
   });
 });
+
+test.describe("Almoxarifado: relatório de consumo @inventory-us7", () => {
+  const SOAP = `Sabão do fechamento ${RUN}`;
+
+  test("quem só consulta vê o consumo do mês e baixa o PDF e a planilha", async ({ browser }) => {
+    // Quem gerencia cria o item, usa duas vezes e repõe uma: só as saídas são consumo
+    const keeperContext = await browser.newContext();
+    const keeper = await keeperContext.newPage();
+    await signIn(keeper, "almoxarifado@pibls.test");
+    await fillNewItem(keeper, SOAP, 20);
+    await expect(keeper.getByRole("heading", { level: 1, name: SOAP })).toBeVisible();
+    for (const [movement, quantity, balance] of [
+      ["Saída", "3", "17"],
+      ["Entrada", "10", "27"],
+      ["Saída", "4", "23"],
+    ] as const) {
+      await keeper.getByRole("button", { name: movement, exact: true }).click();
+      const dialog = keeper.getByRole("dialog");
+      await dialog.getByLabel("Quantidade", { exact: true }).fill(quantity);
+      await dialog.getByRole("button", { name: "Registrar" }).click();
+      await expect(
+        keeper.getByText(`${movement} registrada. Saldo: ${balance} unidades.`),
+      ).toBeVisible();
+      await expect(dialog).toHaveCount(0);
+    }
+    await keeperContext.close();
+
+    const context = await browser.newContext({ acceptDownloads: true });
+    const page = await context.newPage();
+    await signIn(page, "consulta-estoque@pibls.test");
+    await page.goto("/admin/almoxarifado");
+    await page.getByRole("link", { name: "Relatório de consumo" }).click();
+    const table = page.getByRole("table", { name: "Consumo por item" });
+    const row = table.getByRole("row", { name: new RegExp(SOAP) });
+    // O ano inteiro: o total é a última célula
+    await expect(row.getByRole("cell").last()).toHaveText("7");
+
+    const month = new Intl.DateTimeFormat("pt-BR", {
+      month: "long",
+      timeZone: "America/Sao_Paulo",
+    }).format(new Date());
+    // A marca vem do endereço, que muda um instante depois do clique: `check()` conferiria cedo demais
+    const monthBox = page.getByRole("checkbox", { name: month });
+    await monthBox.click();
+    await expect(monthBox).toBeChecked();
+    await expect(page).toHaveURL(/[?&]meses=\d+/);
+    await expect(
+      page.getByRole("heading", { level: 2, name: new RegExp(`^Consumo de ${month} de`) }),
+    ).toBeVisible();
+    await expect(row.getByRole("cell")).toHaveText([SOAP, "Copa e cozinha", "Unidade", "7"]);
+    await checkAccessibility(page);
+
+    const pdfWaiting = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Baixar PDF" }).click();
+    const pdf = await pdfWaiting;
+    expect(pdf.suggestedFilename()).toMatch(/^consumo-almoxarifado-\d{4}-\d{2}\.pdf$/);
+    expect(readFileSync(await pdf.path()).subarray(0, 5).toString()).toBe("%PDF-");
+
+    const csvWaiting = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Exportar planilha" }).click();
+    const csv = await csvWaiting;
+    expect(csv.suggestedFilename()).toMatch(/^consumo-almoxarifado-\d{4}-\d{2}\.csv$/);
+    const content = readFileSync(await csv.path(), "utf8");
+    expect(content.charCodeAt(0)).toBe(0xfeff);
+    expect(content).toContain(`${SOAP};Copa e cozinha;Material de consumo;Unidade;7;7;2\r\n`);
+
+    // No celular a tabela vira cartões, sem rolagem para o lado
+    await page.setViewportSize({ width: 360, height: 800 });
+    await expect(page.getByRole("list", { name: "Consumo por item" })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
+    await checkAccessibility(page);
+    await context.close();
+  });
+});

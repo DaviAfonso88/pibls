@@ -40,6 +40,8 @@ Entrar em `http://localhost:5173/admin/entrar` com `almoxarifado@pibls.test`.
 | 11 | H5 | Saídas até o copo chegar a 10 | Selo "Repor"; início do painel com "1 item precisa de reposição" |
 | 12 | H6 | "Movimentações", filtrar por tipo Saída e pelo autor | Só as saídas daquele autor |
 | 13 | H6 | "Exportar lista" e abrir no Excel em pt-BR | Acentos e colunas certos; nome `almoxarifado-AAAAMMDD.csv` |
+| 14 | H7 | "Relatório de consumo": marcar o mês atual | Cada item usado, com o total igual à soma das saídas; entrada e ajuste não entram |
+| 15 | H7 | "Baixar PDF" e "Exportar planilha" | Arquivos `consumo-almoxarifado-AAAA-MM` com os mesmos itens e totais |
 
 ## 4. Portões de qualidade (os do CLAUDE.md)
 

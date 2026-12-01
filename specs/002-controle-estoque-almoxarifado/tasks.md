@@ -257,6 +257,23 @@ description: "Lista de tarefas do controle de estoque do almoxarifado (spec 002)
 
 ---
 
+## Phase 10: User Story 7 - Fechamento do consumo por mês, meses ou ano (Priority: P3)
+
+**Goal**: ver e baixar quanto foi usado de cada item no período (FR-026, FR-027, BR-101). Pedido depois da Phase 9; sem preços.
+
+**Independent Test**: roteiro 14 e 15 de `quickstart.md`.
+
+- [X] T106 [US7] `specs/002-controle-estoque-almoxarifado/` (spec, contratos, data-model, roteiro) e `docs/architecture.md`: história 7, FR-026, FR-027, BR-101 e as duas rotas
+- [X] T107 [US7] Pest em `backend/tests/Feature/Inventory/ConsumptionReportTest.php` e as rotas em `backend/tests/Feature/Access/admin-routes.php`
+- [X] T108 [US7] `ConsumptionReport` e `ExportConsumptionReport` (Actions), `ConsumptionReportRequest`, controller, resource e rotas; `docs/openapi.json` regenerado
+- [X] T109 [US7] Vitest em `frontend/app/features/inventory/__tests__/consumption-{report,pdf}.test.ts*`
+- [X] T110 [US7] Tela `/admin/almoxarifado/relatorio`, PDF (`features/inventory/consumption-pdf.ts`, `shared/lib/pdf.ts`) e botão na lista; revisão com `web-design-guidelines`
+- [X] T111 [US7] E2E em `e2e/specs/inventory.spec.ts` (bloco US7) e `docs/manual-do-painel/almoxarifado.md`
+- [X] T112 [US7] Rodar os portões
+- [X] T113 [US7] TestSprite da fase: relatório por mês, filtros e recusa sem permissão; execução com `testIds` limitados; conferência no dashboard
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
@@ -363,4 +380,4 @@ Uma pessoa com um agente de código. O `/speckit.implement` pode executar fase a
   - antes, conferir o saldo com `testsprite_check_account_info`; sem crédito, parar e avisar;
   - a Fase 1 não tem comportamento testável e fecha junto com a Fase 2 (T024);
   - o *Checkpoint* só fecha com o TestSprite passando; se falhar, corrigir e rodar de novo, ou relatar no PR.
-- **Total**: 105 tarefas. Setup 4 · Foundational 20 · US1 25 · US2 12 · US3 8 · US4 8 · US5 9 · US6 11 · Polish 8.
+- **Total**: 113 tarefas. Setup 4 · Foundational 20 · US1 25 · US2 12 · US3 8 · US4 8 · US5 9 · US6 11 · Polish 8 · US7 8.

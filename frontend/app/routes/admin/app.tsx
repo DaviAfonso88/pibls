@@ -29,6 +29,7 @@ const Almoxarifado = lazy(() => import("./almoxarifado"));
 const AlmoxarifadoFormulario = lazy(() => import("./almoxarifado-form"));
 const AlmoxarifadoItem = lazy(() => import("./almoxarifado-item"));
 const AlmoxarifadoMovimentacoes = lazy(() => import("./almoxarifado-movimentacoes"));
+const AlmoxarifadoRelatorio = lazy(() => import("./almoxarifado-relatorio"));
 const NaoEncontrado = lazy(() => import("./not-found"));
 
 function Loading() {
@@ -83,6 +84,7 @@ export default function AdminApp() {
             <Route path="almoxarifado" element={<Almoxarifado />} />
             <Route path="almoxarifado/novo" element={<AlmoxarifadoFormulario />} />
             <Route path="almoxarifado/movimentacoes" element={<AlmoxarifadoMovimentacoes />} />
+            <Route path="almoxarifado/relatorio" element={<AlmoxarifadoRelatorio />} />
             <Route path="almoxarifado/:id" element={<AlmoxarifadoItem />} />
             <Route path="almoxarifado/:id/editar" element={<AlmoxarifadoFormulario />} />
             <Route path="usuarios" element={<Usuarios />} />

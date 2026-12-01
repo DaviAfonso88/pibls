@@ -130,3 +130,46 @@ export function movementEnvelopeList(
     meta: { page: 1, per_page: 25, total: movements.length, last_page: lastPage, actors },
   };
 }
+
+export interface ConsumptionRowFixture {
+  item: Pick<ItemFixture, "id" | "name" | "category" | "kind" | "unit" | "is_active">;
+  by_month: { month: number; quantity: number }[];
+  total: number;
+  withdrawals: number;
+}
+
+export function consumptionRowFixture(
+  overrides: Partial<ConsumptionRowFixture> = {},
+): ConsumptionRowFixture {
+  return {
+    item: {
+      id: 1,
+      name: "Copo plástico 200 ml",
+      category: "DESCARTAVEIS",
+      kind: "CONSUMO",
+      unit: "PACOTE",
+      is_active: true,
+    },
+    by_month: [
+      { month: 10, quantity: 5 },
+      { month: 11, quantity: 7 },
+    ],
+    total: 12,
+    withdrawals: 2,
+    ...overrides,
+  };
+}
+
+export function consumptionEnvelope(
+  rows: ConsumptionRowFixture[],
+  period: { year: number; months: number[]; whole_year: boolean },
+) {
+  return {
+    data: rows,
+    meta: {
+      ...period,
+      years: [2026, 2025],
+      withdrawals: rows.reduce((sum, row) => sum + row.withdrawals, 0),
+    },
+  };
+}
