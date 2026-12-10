@@ -34,7 +34,7 @@ describe("quantidade com unidade", () => {
 
 describe("textos do almoxarifado x textos do backend", () => {
   it.each(Object.entries(inventoryRuleMessages))(
-    "BR-090 a BR-100: %s existe em business.php",
+    "BR-090 a BR-102: %s existe em business.php",
     (_rule, text) => {
       expect(business).toContain(`'${text}'`);
     },

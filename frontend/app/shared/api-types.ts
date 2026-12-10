@@ -175,7 +175,8 @@ export type paths = {
         get: operations["admin.inventory.items.show"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** `DELETE /api/admin/inventory/items/{id}` (BR-102) */
+        delete: operations["admin.inventory.items.destroy"];
         options?: never;
         head?: never;
         /** `PATCH /api/admin/inventory/items/{id}` (BR-090, BR-097, BR-100) */
@@ -1836,6 +1837,30 @@ export interface operations {
                         data: unknown[];
                     };
                 };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.inventory.items.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];

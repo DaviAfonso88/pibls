@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon, PencilIcon } from "lucide-react";
 import { useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { formatDateTime } from "~/shared/format";
 import { isApiError } from "~/shared/http/errors";
@@ -13,6 +13,7 @@ import { LoadingBlock } from "~/shared/ui/loading-block";
 import { Spinner } from "~/shared/ui/spinner";
 import { StatusBadge } from "~/shared/ui/status-badge";
 import {
+  deleteInventoryItem,
   inventoryHistoryKey,
   inventoryItemKey,
   inventorySummaryKey,
@@ -104,6 +105,70 @@ function ActivationAction({ item }: { item: InventoryItem }) {
           setRefusal(null);
           try {
             await change.mutateAsync(false);
+          } catch (error) {
+            setRefusal(errorMessage(error));
+            throw error;
+          }
+        }}
+      />
+    </>
+  );
+}
+
+/** Excluir o cadastro feito por engano, com confirmação; item com movimentação é recusado no diálogo (BR-102). */
+function DeleteAction({ item }: { item: InventoryItem }) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
+
+  const remove = useMutation({
+    mutationFn: () => deleteInventoryItem(item.id),
+    onSuccess: async () => {
+      toast.success(text.removed);
+      // Sai da tela antes de esquecer o item: com ela aberta, a consulta voltaria a buscá-lo
+      await navigate("/admin/almoxarifado", { replace: true });
+      queryClient.removeQueries({ queryKey: inventoryItemKey(item.id) });
+      queryClient.removeQueries({ queryKey: inventoryHistoryKey(item.id) });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["inventory", "items"] }),
+        queryClient.invalidateQueries({ queryKey: ["inventory", "movements"] }),
+        queryClient.invalidateQueries({ queryKey: inventorySummaryKey }),
+      ]);
+    },
+  });
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="destructive"
+        size="lg"
+        onClick={() => {
+          setRefusal(null);
+          setConfirming(true);
+        }}
+      >
+        {text.remove}
+      </Button>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={text.removeTitle(item.name)}
+        description={
+          <>
+            {text.removeBody}
+            <span role="alert" className="mt-3 block font-semibold text-destructive empty:hidden">
+              {refusal}
+            </span>
+          </>
+        }
+        confirmLabel={text.remove}
+        destructive
+        onConfirm={async () => {
+          setRefusal(null);
+          try {
+            await remove.mutateAsync();
           } catch (error) {
             setRefusal(errorMessage(error));
             throw error;
@@ -229,6 +294,7 @@ export function ItemDetail({ id, canWrite }: { id: number; canWrite: boolean }) 
               {text.edit}
             </Link>
             <ActivationAction item={item} />
+            <DeleteAction item={item} />
           </div>
         ) : null}
       </header>

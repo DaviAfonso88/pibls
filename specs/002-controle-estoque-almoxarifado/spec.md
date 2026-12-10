@@ -31,6 +31,8 @@ O voluntário responsável pelo almoxarifado entra no painel e vê o novo item d
 8. **Given** o formulário de edição de um item, **When** o responsável tenta mudar a quantidade diretamente, **Then** não encontra esse campo: a quantidade só muda por movimentação (História 2).
 9. **Given** um item com saldo zero, **When** o responsável o desativa, **Then** ele sai da lista padrão, aparece no filtro "Inativos", não aceita movimentações e pode ser reativado.
 10. **Given** um item com saldo maior que zero, **When** o responsável tenta desativá-lo, **Then** a ação é recusada com "Zere o saldo com uma saída ou um ajuste antes de desativar o item.".
+11. **Given** um item cadastrado por engano, sem entrada, saída nem ajuste, **When** o responsável o exclui e confirma, **Then** ele e o histórico dele são apagados e o nome fica livre.
+12. **Given** um item com entrada, saída ou ajuste, **When** o responsável tenta excluí-lo, **Then** a ação é recusada com "Este item já tem movimentações e não pode ser excluído. Use a desativação para tirá-lo da lista.".
 
 ---
 
@@ -189,7 +191,8 @@ No fim do mês ou do ano, a equipe quer saber quanto foi usado de cada produto: 
 - **FR-006**: Ao cadastrar um item com quantidade inicial maior que zero, o sistema MUST registrar automaticamente uma entrada "Saldo inicial" com essa quantidade, de modo que o saldo seja sempre explicado pelas movimentações.
 - **FR-007**: Quem gerencia o estoque MUST poder editar todos os dados do item, **exceto a quantidade**, que só muda por movimentação (FR-011 a FR-016).
 - **FR-008**: O sistema MUST recusar a gravação de dados de um item que outra pessoa alterou depois que o formulário foi aberto, com "Este item foi alterado por outra pessoa enquanto você editava. Recarregue para ver a versão atual.".
-- **FR-009**: Quem gerencia o estoque MUST poder desativar um item **só com saldo zero** ("Zere o saldo com uma saída ou um ajuste antes de desativar o item.") e reativar um item inativo. Itens nunca são excluídos.
+- **FR-009**: Quem gerencia o estoque MUST poder desativar um item **só com saldo zero** ("Zere o saldo com uma saída ou um ajuste antes de desativar o item.") e reativar um item inativo. Item com movimentação nunca é excluído (FR-028).
+- **FR-028**: Quem gerencia o estoque MUST poder excluir, com confirmação, um item sem entrada, saída ou ajuste (o saldo inicial não conta), ativo ou inativo. A exclusão apaga o item e o histórico dele, é definitiva e entra na auditoria (BR-102, ADR-030).
 - **FR-010**: A lista do almoxarifado MUST:
   - mostrar nome, categoria, tipo, quantidade com a unidade, local, situação e o selo "Repor" (FR-021);
   - ter busca por nome (sem diferenciar maiúsculas, minúsculas e acentos) e filtros por categoria, tipo, local, situação (padrão: só ativos) e "Abaixo do mínimo";
@@ -213,7 +216,7 @@ No fim do mês ou do ano, a equipe quer saber quanto foi usado de cada produto: 
 
 - **FR-018**: O sistema MUST registrar no histórico do item, com autor e data/hora: o cadastro (dados iniciais), cada alteração de dados (só os campos alterados, com valor anterior e novo), cada movimentação, a desativação e a reativação.
 - **FR-019**: A tela do item MUST mostrar "Cadastrado por {nome} em {data, hora}", "Última alteração por {nome} em {data, hora}" e o histórico completo, do mais recente para o mais antigo, 25 ocorrências por vez. Autor desativado aparece com "(inativo)".
-- **FR-020**: O histórico MUST ser só de inclusão: nenhuma tela ou operação do sistema altera ou apaga uma ocorrência. O histórico do estoque não expira com o tempo (não contém dados pessoais do público).
+- **FR-020**: O histórico MUST ser só de inclusão: nenhuma tela ou operação do sistema altera ou apaga uma ocorrência, salvo a exclusão de um item sem movimentação (FR-028). O histórico do estoque não expira com o tempo (não contém dados pessoais do público).
 
 **Estoque mínimo (História 5)**
 
@@ -236,7 +239,7 @@ No fim do mês ou do ano, a equipe quer saber quanto foi usado de cada produto: 
 
 ### Key Entities *(include if feature involves data)*
 
-- **Item do almoxarifado**: algo que a igreja guarda e conta. Nome único, categoria, tipo (consumo ou patrimônio), unidade, local, estoque mínimo, estado de conservação (patrimônio), observações, saldo atual, situação (ativo/inativo), quem cadastrou e quando, quem alterou por último e quando. Nunca é excluído.
+- **Item do almoxarifado**: algo que a igreja guarda e conta. Nome único, categoria, tipo (consumo ou patrimônio), unidade, local, estoque mínimo, estado de conservação (patrimônio), observações, saldo atual, situação (ativo/inativo), quem cadastrou e quando, quem alterou por último e quando. Só é excluído enquanto não tem entrada, saída nem ajuste.
 - **Movimentação**: entrada, saída ou ajuste de contagem de um item. Quantidade com sinal, saldo anterior, saldo novo, observação, quem registrou e quando. Imutável. A soma das movimentações de um item é o saldo dele.
 - **Ocorrência do histórico do item**: o registro imutável de um cadastro, de uma alteração de dados (campos com valor anterior e novo), de uma desativação ou de uma reativação, com autor e data/hora. Junto com as movimentações, forma o histórico do item.
 - **Papel Almoxarifado e permissões do estoque**: o papel de referência novo e as duas permissões (consultar, gerenciar), concedidas fora da aplicação como as demais.
@@ -248,7 +251,7 @@ No fim do mês ou do ano, a equipe quer saber quanto foi usado de cada produto: 
 - **SC-001**: Um voluntário que nunca usou a área cadastra um item novo com quantidade inicial em até 2 minutos, sem ajuda, no teste de usabilidade.
 - **SC-002**: Pelo celular, dentro do almoxarifado, o responsável encontra um item e registra uma saída em até 30 segundos.
 - **SC-003**: Em teste com 3 voluntários, todos descobrem em até 1 minuto quem registrou a última saída de um item e quando.
-- **SC-004**: 100% das movimentações e alterações de itens têm autor e data/hora no histórico; zero ocorrências alteradas ou apagadas.
+- **SC-004**: 100% das movimentações e alterações de itens têm autor e data/hora no histórico; zero ocorrências alteradas ou apagadas (fora a exclusão de item sem movimentação, FR-028).
 - **SC-005**: Para 100% dos itens, o saldo é igual à soma das movimentações, e nenhum saldo fica negativo, inclusive num teste com 10 saídas simultâneas do mesmo item.
 - **SC-006**: Com 2.000 itens e 50.000 movimentações cadastrados, a busca e os filtros da lista respondem em até 1 segundo.
 - **SC-007**: No primeiro inventário anual depois da entrega, a equipe confere o estoque pela lista exportada e registra os ajustes no próprio painel, sem planilha paralela.

@@ -26,6 +26,8 @@ export const inventoryRuleMessages = {
   restockBadge: "Repor", // BR-099
   restockCount: "N itens precisam de reposição", // BR-099
   conservationOnlyAssets: "O estado de conservação vale só para patrimônio.", // BR-100
+  itemHasMovements:
+    "Este item já tem movimentações e não pode ser excluído. Use a desativação para tirá-lo da lista.", // BR-102
 } as const;
 
 export const inventoryMessages = {
@@ -129,6 +131,11 @@ export const inventoryMessages = {
     deactivated: "Item desativado.",
     reactivate: "Reativar",
     reactivated: "Item reativado.",
+    remove: "Excluir",
+    removeTitle: (name: string): string => `Excluir ${name}?`,
+    removeBody:
+      "Use só para um item cadastrado por engano. O item e o histórico dele são apagados, e não dá para desfazer.",
+    removed: "Item excluído.",
     entry: "Entrada",
     exit: "Saída",
     adjustment: "Ajuste de contagem",

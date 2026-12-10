@@ -15,7 +15,14 @@ import {
 
 /* Quem só consulta o estoque (spec 002, US4): nenhuma tela oferece escrita; a API recusa de qualquer jeito (BR-076). */
 
-const WRITE_BUTTONS = ["Desativar", "Reativar", "Entrada", "Saída", "Ajuste de contagem"];
+const WRITE_BUTTONS = [
+  "Desativar",
+  "Reativar",
+  "Excluir",
+  "Entrada",
+  "Saída",
+  "Ajuste de contagem",
+];
 
 let items: ItemFixture[];
 

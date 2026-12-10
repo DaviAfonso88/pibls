@@ -240,6 +240,11 @@ export async function setInventoryItemActive(id: number, active: boolean): Promi
   return parseItem(await api.post<unknown>(`${ITEMS_PATH}/${id}/${action}`));
 }
 
+/** Apaga um item cadastrado por engano; com entrada, saída ou ajuste, a API recusa (BR-102). */
+export async function deleteInventoryItem(id: number): Promise<void> {
+  await api.delete<unknown>(`${ITEMS_PATH}/${id}`);
+}
+
 /* ---- movimentações ---- */
 
 /** Um valor que um campo do item tinha ou passou a ter, cru (a tela traduz os códigos). */
