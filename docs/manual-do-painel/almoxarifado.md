@@ -6,7 +6,7 @@ O almoxarifado do painel guarda os materiais e o patrimônio da igreja: papel, c
 
 | Quem | O que faz |
 |---|---|
-| Quem cuida do almoxarifado | Cadastra, edita, desativa, reativa e registra entradas, saídas e ajustes |
+| Quem cuida do almoxarifado | Cadastra, edita, desativa, reativa, exclui cadastro errado e registra entradas, saídas e ajustes |
 | Quem só consulta | Vê os itens, o histórico e as movimentações, e exporta a lista. Não vê os botões que alteram |
 
 O acesso é dado pelo administrador técnico. Depois de entrar no painel, abra **Almoxarifado** no menu. Se o item não aparece, peça o acesso a ele.
@@ -79,6 +79,15 @@ Use **Desativar** quando o item não existe mais na igreja (um sofá descartado,
 2. Clique em **Desativar** e confirme.
 
 O item sai da lista, mas o histórico continua guardado. Para vê-lo, filtre a situação por **Inativos**. **Reativar** o traz de volta.
+
+## Excluir um item cadastrado por engano
+
+Use **Excluir** só para o que não devia ter sido cadastrado (nome errado, item repetido, teste).
+
+1. Abra o item e clique em **Excluir**.
+2. Confirme. O item e o histórico dele são apagados, e **não dá para desfazer**.
+
+Só é possível enquanto o item não tem entrada, saída nem ajuste (a quantidade inicial do cadastro não conta). Se ele já foi movimentado, **desative-o**.
 
 ## Quem fez o quê
 

@@ -216,10 +216,15 @@ function inventoryHistoryWrites(string $source): array
     return $found;
 }
 
-it('BR-098 nenhum código da aplicação altera ou apaga o histórico do estoque, nem exclui item', function () {
+it('BR-098 nenhum código da aplicação altera ou apaga o histórico do estoque, nem exclui item, fora da BR-102', function () {
     $violations = [];
+    $onlyException = 'Inventory'.DIRECTORY_SEPARATOR.'Actions'.DIRECTORY_SEPARATOR.'DeleteInventoryItem.php';
 
     foreach (phpSources(dirname(__DIR__, 2).'/app') as [$path, $source]) {
+        if (str_ends_with($path, $onlyException)) {
+            continue;
+        }
+
         foreach (inventoryHistoryWrites($source) as $write) {
             $violations[] = "{$path}: {$write}";
         }

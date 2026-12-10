@@ -10,7 +10,7 @@
 |---|---|---|---|
 | `/admin/almoxarifado` | Lista de itens | `estoque.read` ou `estoque.write` | "Novo item", "Exportar lista" (este também para quem só consulta) |
 | `/admin/almoxarifado/novo` | Formulário de item novo | `estoque.write` | — |
-| `/admin/almoxarifado/:id` | Detalhe do item + histórico | `estoque.read` ou `estoque.write` | "Entrada", "Saída", "Ajuste de contagem", "Editar", "Desativar"/"Reativar" só com `estoque.write` |
+| `/admin/almoxarifado/:id` | Detalhe do item + histórico | `estoque.read` ou `estoque.write` | "Entrada", "Saída", "Ajuste de contagem", "Editar", "Desativar"/"Reativar", "Excluir" só com `estoque.write` |
 | `/admin/almoxarifado/:id/editar` | Formulário de edição | `estoque.write` | — |
 | `/admin/almoxarifado/movimentacoes` | Movimentações de todos os itens | `estoque.read` ou `estoque.write` | — |
 | `/admin/almoxarifado/relatorio` | Relatório de consumo | `estoque.read` ou `estoque.write` | "Baixar PDF" e "Exportar planilha" (também para quem só consulta) |
@@ -53,7 +53,7 @@
 
 - **Cabeçalho**: nome (h1), selos (categoria, tipo, "Repor", "Inativo"), **quantidade em destaque** ("25 pacotes"), mínimo, local, estado de conservação (patrimônio), observações.
 - **Autoria**: "Cadastrado por {nome} em {dd/mm/aaaa, hh:mm}" e "Última alteração por {nome} em {…}"; autor desativado com "(inativo)".
-- **Ações** (só `estoque.write`): "Entrada", "Saída", "Ajuste de contagem" (cada uma abre o diálogo de movimentação), "Editar", "Desativar" (confirmação; recusa 409 `ITEM_HAS_STOCK` mostrada no diálogo) ou "Reativar". Item inativo: botões de movimentação desabilitados com o texto "Reative o item para movimentar.".
+- **Ações** (só `estoque.write`): "Entrada", "Saída", "Ajuste de contagem" (cada uma abre o diálogo de movimentação), "Editar", "Desativar" (confirmação; recusa 409 `ITEM_HAS_STOCK` mostrada no diálogo) ou "Reativar", e "Excluir" (confirmação destrutiva; recusa 409 `ITEM_HAS_MOVEMENTS` mostrada no diálogo; no sucesso, toast "Item excluído." e volta para a lista). Item inativo: botões de movimentação desabilitados com o texto "Reative o item para movimentar.".
 - **Histórico** (todos com acesso): lista do mais recente para o mais antigo, 25 por vez com "Ver anteriores". Cada linha: ícone por tipo, rótulo ("Saída", "Ajuste de contagem"…), quantidade com sinal ("−5 pacotes"), "de 30 para 25", observação, "por {nome} · {data, hora}". Alteração de dados: "Alterou Local: 'Cantina' → 'Almoxarifado'", um campo por linha, com os rótulos pt-BR dos enums. Cadastro: "Cadastrou o item".
 - Item inexistente ou sem acesso: tela "Item não encontrado" com link para a lista.
 

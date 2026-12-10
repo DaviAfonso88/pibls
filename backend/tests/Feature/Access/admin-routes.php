@@ -238,6 +238,11 @@ return [
         'make' => fn () => '/api/admin/inventory/items/'.InventoryItem::factory()->create()->getKey(),
     ],
     [
+        'method' => 'DELETE', 'uri' => '', 'route' => 'api/admin/inventory/items/{item}',
+        'permissions' => ['estoque.write'],
+        'make' => fn () => '/api/admin/inventory/items/'.InventoryItem::factory()->create()->getKey(),
+    ],
+    [
         'method' => 'POST', 'uri' => '', 'route' => 'api/admin/inventory/items/{item}/deactivate',
         'permissions' => ['estoque.write'],
         'make' => fn () => '/api/admin/inventory/items/'.InventoryItem::factory()->create()->getKey().'/deactivate',

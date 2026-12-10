@@ -169,6 +169,23 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorEnvelope' }
         '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [Painel — almoxarifado]
+      summary: Exclui um item sem entrada, saída ou ajuste, com o histórico dele (FR-028; BR-102)
+      x-permission: estoque.write
+      security:
+        - sessionCookie: []
+          xsrf: []
+      responses:
+        '204':
+          description: Item excluído
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: ITEM_HAS_MOVEMENTS (BR-102)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
 
   /api/admin/inventory/items/{id}/deactivate:
     parameters:
@@ -566,6 +583,7 @@ components:
                 - NOTHING_TO_ADJUST
                 - ITEM_INACTIVE
                 - ITEM_HAS_STOCK
+                - ITEM_HAS_MOVEMENTS
                 - EDIT_CONFLICT
             message: { type: string }
             details:

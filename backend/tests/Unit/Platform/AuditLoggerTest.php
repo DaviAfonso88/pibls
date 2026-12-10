@@ -136,7 +136,7 @@ it('cobre todas as ações auditadas de Security → Audit logs', function () {
         'event.unpublished', 'event.deleted', 'registration.cancelled', 'registration.erased',
         'registrations.exported', 'ministry.created', 'ministry.updated', 'ministry.deleted', 'setting.updated',
         'pix.updated', 'retention.purged', 'release.activated', 'release.rolled_back', 'inventory_item.created',
-        'inventory_item.updated', 'inventory_item.deactivated', 'inventory_item.reactivated', 'inventory.exported',
+        'inventory_item.updated', 'inventory_item.deactivated', 'inventory_item.reactivated', 'inventory_item.deleted', 'inventory.exported',
     ];
 
     expect(array_map(fn (AuditAction $a) => $a->value, AuditAction::cases()))->toEqualCanonicalizing($expected);

@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Http\Controllers;
 use App\Modules\Access\Models\User;
 use App\Modules\Inventory\Actions\CreateInventoryItem;
 use App\Modules\Inventory\Actions\DeactivateInventoryItem;
+use App\Modules\Inventory\Actions\DeleteInventoryItem;
 use App\Modules\Inventory\Actions\ExportInventoryItems;
 use App\Modules\Inventory\Actions\ListInventoryItems;
 use App\Modules\Inventory\Actions\ListItemHistory;
@@ -24,12 +25,13 @@ use App\Shared\Http\PageMeta;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Os itens do almoxarifado no painel (CAP-21). Consultar passa pela `InventoryItemPolicy` (`estoque.read` ou
- * `estoque.write`); escrever exige `estoque.write` na rota (BR-076). Não há rota para excluir um item (BR-098).
+ * `estoque.write`); escrever exige `estoque.write` na rota (BR-076). Excluir só vale para item sem movimentação (BR-102).
  */
 final class AdminInventoryItemsController
 {
@@ -114,6 +116,16 @@ final class AdminInventoryItemsController
         Gate::authorize('manage', $item);
 
         return $this->respond($reactivate($item, $this->user($request)));
+    }
+
+    /** `DELETE /api/admin/inventory/items/{id}` (BR-102). */
+    public function destroy(Request $request, InventoryItem $item, DeleteInventoryItem $delete): Response
+    {
+        Gate::authorize('manage', $item);
+
+        $delete($item, $this->user($request));
+
+        return response()->noContent();
     }
 
     private function respond(InventoryItem $item, int $status = 200): JsonResponse

@@ -112,5 +112,6 @@ return [
     'BR-097' => 'Este item foi alterado por outra pessoa enquanto você editava. Recarregue para ver a versão atual.',
     'BR-099' => ['Repor', 'N itens precisam de reposição'],
     'BR-100' => 'O estado de conservação vale só para patrimônio.',
+    'BR-102' => 'Este item já tem movimentações e não pode ser excluído. Use a desativação para tirá-lo da lista.',
 
 ];

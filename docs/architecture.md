@@ -567,8 +567,8 @@ Nome, telefone e e-mail aparecem conforme as chaves do evento (`asks_participant
 
 1. O operador cadastra o item. A quantidade inicial maior que zero vira a movimentação "Saldo inicial".
 2. A quantidade muda só por **entrada**, **saída** ou **ajuste de contagem** (com o motivo), e nunca fica negativa.
-3. Cada item guarda o histórico de quem cadastrou, alterou (valor anterior e novo) e movimentou, com data e hora. Nada nele é alterado ou apagado.
-4. O item sai de uso pela **desativação**, só com saldo zero; pode ser reativado. Não há exclusão.
+3. Cada item guarda o histórico de quem cadastrou, alterou (valor anterior e novo) e movimentou, com data e hora. Nada nele é alterado ou apagado (a não ser junto com um item excluído pela BR-102).
+4. O item sai de uso pela **desativação**, só com saldo zero; pode ser reativado. O cadastrado por engano, ainda sem entrada, saída ou ajuste, pode ser **excluído** (BR-102, ADR-030).
 5. O que chegou ao estoque mínimo aparece como "Repor", na lista e no início do painel.
 6. Há a lista geral de movimentações, com filtros, e a exportação da lista de itens em CSV.
 7. O relatório de consumo soma as saídas de cada item nos meses escolhidos de um ano (BR-101), para o fechamento do período, com PDF (gerado no navegador, ADR-015) e CSV. Não há preço nem valor.
@@ -607,7 +607,7 @@ Nome, telefone e e-mail aparecem conforme as chaves do evento (`asks_participant
 | `pix.write` | Gerenciar dados PIX (CAP-18) |
 | `users.read` | Ver o diretório de usuários (CAP-09) |
 | `estoque.read` | Consultar o estoque do almoxarifado: lista, itens, histórico, movimentações, relatório de consumo e exportação (CAP-21) |
-| `estoque.write` | Gerenciar o estoque do almoxarifado: cadastrar, editar, desativar, reativar e movimentar; inclui a consulta (CAP-21) |
+| `estoque.write` | Gerenciar o estoque do almoxarifado: cadastrar, editar, desativar, reativar, excluir e movimentar; inclui a consulta (CAP-21) |
 
 **Regras gerais**
 
@@ -967,8 +967,8 @@ classDiagram
 | `LeadActivity` | N:1 `Lead` (cascata); N:1 `User` (autor) | — | Só inclusão; excluído junto com o contato | É o histórico |
 | `Event` | N:1 `MinistryGroup`; 1:N `EventRegistration` | Slug único; datas coerentes (BR-025, BR-026) | Rascunho → publicado → (inscrições encerradas, derivado) → realizado (derivado). **Exclusão definitiva só sem inscrições** (BR-028); com inscrições, apenas despublicar. | Criação, alteração, publicação e exclusão → `audit_logs` |
 | `EventRegistration` | N:1 `Event` | Única por (evento, telefone, nome normalizado) (BR-022) | Criada pelo público. **Cancelamento pelo painel = exclusão definitiva**, que libera a vaga (BR-034). Expurgo por retenção. | Cancelamento e exportação → `audit_logs` (sem dados pessoais) |
-| `InventoryItem` | N:1 `User` (cadastrou, alterou); 1:N `InventoryHistoryEntry` | Nome único (BR-090); saldo entre 0 e 999.999 (BR-093) | Cadastrado e editado no painel; desativado só com saldo zero (BR-096) e reativável; **nunca excluído** | Cadastro, alteração, desativação, reativação e exportação → `audit_logs` |
-| `InventoryHistoryEntry` | N:1 `InventoryItem`; N:1 `User` (autor) | Movimentação com saldo antes e depois; ocorrência de cadastro com os campos alterados | Só inclusão (BR-098); não expira | É o histórico |
+| `InventoryItem` | N:1 `User` (cadastrou, alterou); 1:N `InventoryHistoryEntry` | Nome único (BR-090); saldo entre 0 e 999.999 (BR-093) | Cadastrado e editado no painel; desativado só com saldo zero (BR-096) e reativável; excluído só sem entrada, saída ou ajuste (BR-102) | Cadastro, alteração, desativação, reativação, exclusão e exportação → `audit_logs` |
+| `InventoryHistoryEntry` | N:1 `InventoryItem`; N:1 `User` (autor) | Movimentação com saldo antes e depois; ocorrência de cadastro com os campos alterados | Só inclusão (BR-098); não expira; sai só junto com o item excluído (BR-102) | É o histórico |
 | `AuditLog` | N:1 `User` (ator, opcional) | — | Só inclusão; retenção na Etapa 14 | — |
 
 **Estados derivados (não gravados)**
@@ -1110,10 +1110,11 @@ Severidade: **ERROR** bloqueia a operação. **WARNING** permite a operação e 
 | BR-095 | Item inativo não recebe movimentação. | `InventoryItem` | ERROR | "Este item está inativo. Reative-o para movimentar." |
 | BR-096 | Só é desativado o item com saldo zero. | `InventoryItem` | ERROR | "Zere o saldo com uma saída ou um ajuste antes de desativar o item." |
 | BR-097 | A alteração de dados do item exige a versão lida; se for diferente da gravada, nada é sobrescrito. | `InventoryItem` | ERROR | "Este item foi alterado por outra pessoa enquanto você editava. Recarregue para ver a versão atual." |
-| BR-098 | O histórico do estoque é só de inclusão, e itens nunca são excluídos. | `InventoryHistoryEntry`, `InventoryItem` | — (invariante; teste de arquitetura e de rota) | — |
+| BR-098 | O histórico do estoque é só de inclusão, e item com movimentação nunca é excluído. A única exceção é a exclusão da BR-102. | `InventoryHistoryEntry`, `InventoryItem` | — (invariante; teste de arquitetura e de rota) | — |
 | BR-099 | Item ativo, com estoque mínimo definido e saldo menor ou igual a ele, aparece como a repor. | `InventoryItem` | WARNING | "Repor" / "N itens precisam de reposição" |
 | BR-100 | Estado de conservação só para patrimônio; ao mudar para material de consumo, é apagado e o valor anterior fica no histórico. | `InventoryItem` | ERROR | "O estado de conservação vale só para patrimônio." |
 | BR-101 | O consumo de um período é a soma das saídas registradas, por mês do calendário de Brasília; entradas, saldo inicial e ajustes de contagem não contam. | `InventoryHistoryEntry` | — (invariante; teste obrigatório) | — |
+| BR-102 | Só é excluído o item sem entrada, saída ou ajuste (o saldo inicial não conta); o histórico dele sai junto, sem volta, e a exclusão fica na auditoria (ADR-030). | `InventoryItem` | ERROR | "Este item já tem movimentações e não pode ser excluído. Use a desativação para tirá-lo da lista." |
 
 # Current State & Migration Strategy
 
@@ -2085,6 +2086,14 @@ O site público é pré-renderizado e tem o JS inicial limitado a 160 KB gzip po
 
 **Decisão**: o painel ganha o almoxarifado num módulo novo, `Inventory` (depende só de `Access` e `Platform`), com as permissões `estoque.read` e `estoque.write`, o papel `ALMOXARIFADO` e as tabelas `inventory_items` e `inventory_history` (só inclusão, sem expiração). O saldo muda sob bloqueio da linha do item; a edição dos dados é conferida por `version` (BR-090 a BR-100, CAP-21).
 
+### ADR-030 — Almoxarifado: exclusão de item sem movimentação
+
+- **Status:** Aceita
+- **Data:** 2026-12-10 (pedido do responsável)
+- Texto completo em `docs/adr/0030-exclusao-de-item-sem-movimentacao.md`.
+
+**Decisão**: o item sem entrada, saída ou ajuste pode ser excluído, com o histórico dele, e a exclusão fica em `audit_logs` (BR-102). Altera a ADR-029: item com movimentação continua só podendo ser desativado.
+
 # Technology Stack
 
 > **Regra de versões**: a tabela traz a **linha de versão** escolhida. A versão exata (patch) é fixada no início da implementação (tarefa F0-01) com a última estável disponível, e passa a ser a fonte de verdade em `composer.lock` e `package-lock.json`, ambos versionados. `engines` (package.json) e `config.platform.php` (composer.json) travam os runtimes. A compatibilidade com a hospedagem segue a página da HostGator (Links úteis).
@@ -2858,6 +2867,9 @@ Leitura com `estoque.read` **ou** `estoque.write`; escrita só com `estoque.writ
 #### `GET /api/admin/inventory/items/{id}` · `PATCH /api/admin/inventory/items/{id}`
 - **PATCH**: só os campos enviados mais a `version` lida; a quantidade não é aceita. **409**: `EDIT_CONFLICT`, `DUPLICATE_ITEM_NAME`.
 
+#### `DELETE /api/admin/inventory/items/{id}`
+- **204**. **409**: `ITEM_HAS_MOVEMENTS` (BR-102). Auditoria `inventory_item.deleted`.
+
 #### `POST /api/admin/inventory/items/{id}/deactivate` · `/reactivate`
 - **200** com o item. **409**: `ITEM_HAS_STOCK` (desativação).
 
@@ -3237,7 +3249,7 @@ Parâmetros na tabela "Limites por rota" (API Standards). Store `database`, chav
 
 **Campos obrigatórios**: `occurred_at`, `actor_user_id` (ou nulo = sistema/anônimo), `action`, `resource_type`, `resource_id`, `ip_address`, `user_agent`, `correlation_id`, `changes` (só dados não pessoais).
 
-**Ações auditadas (`AuditAction`)**: `auth.login_succeeded`, `auth.login_failed` (sem e-mail quando o usuário não existe), `auth.logout`, `auth.password_reset_requested`, `auth.password_changed`, `lead.status_changed`, `lead.assigned`, `lead.erased`, `bulletin.created|updated|pdf_replaced|deleted`, `palavra_viva.created|updated|deleted`, `event.created|updated|published|unpublished|deleted`, `registration.cancelled|erased`, `registrations.exported`, `ministry.created|updated|deleted`, `setting.updated`, `pix.updated`, `inventory_item.created|updated|deactivated|reactivated`, `inventory.exported`, `retention.purged`, `release.activated|rolled_back`.
+**Ações auditadas (`AuditAction`)**: `auth.login_succeeded`, `auth.login_failed` (sem e-mail quando o usuário não existe), `auth.logout`, `auth.password_reset_requested`, `auth.password_changed`, `lead.status_changed`, `lead.assigned`, `lead.erased`, `bulletin.created|updated|pdf_replaced|deleted`, `palavra_viva.created|updated|deleted`, `event.created|updated|published|unpublished|deleted`, `registration.cancelled|erased`, `registrations.exported`, `ministry.created|updated|deleted`, `setting.updated`, `pix.updated`, `inventory_item.created|updated|deactivated|reactivated|deleted`, `inventory.exported`, `retention.purged`, `release.activated|rolled_back`.
 
 **Retenção**: 24 meses (expurgo mensal). Leitura: só pelo phpMyAdmin nesta versão (Future Improvements: tela de auditoria).
 

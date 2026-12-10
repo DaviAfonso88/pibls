@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Almoxarifado (spec 002). Roda contra o build servido com a API de verdade (Apache local em http://localhost:8080 ou
 // homologação), com os usuários do LocalDevelopmentSeeder. Os itens são fictícios e têm um marcador único por rodada; como
-// item nunca é excluído, os criados aqui ficam no banco local.
+// item com movimentação não é excluído, os criados aqui ficam no banco local.
 //
 // Variáveis: E2E_USERS_PASSWORD (a TEST_USERS_PASSWORD do backend). Sem ela, a suíte é pulada.
 //
@@ -57,7 +57,7 @@ const itemsTable = (page: Page) => page.getByRole("table", { name: "Itens do alm
 test.describe.configure({ mode: "serial" });
 
 test.describe("Almoxarifado: cadastro e organização dos itens @inventory-us1", () => {
-  test("quem gerencia o estoque cadastra, encontra sem acento, edita e desativa", async ({
+  test("quem gerencia o estoque cadastra, encontra sem acento, edita, desativa e exclui", async ({
     page,
   }) => {
     await signIn(page, "almoxarifado@pibls.test");
@@ -121,6 +121,17 @@ test.describe("Almoxarifado: cadastro e organização dos itens @inventory-us1",
     await expect(page).toHaveURL(/[?&]situacao=inativos/);
     await expect(itemsTable(page).getByRole("link", { name: EMPTY_BOX })).toBeVisible();
     await checkAccessibility(page);
+
+    // Sem entrada, saída ou ajuste, o cadastro pode ser excluído (BR-102)
+    await itemsTable(page).getByRole("link", { name: EMPTY_BOX }).click();
+    await page.getByRole("button", { name: "Excluir" }).click();
+    await checkAccessibility(page);
+    await page.getByRole("alertdialog").getByRole("button", { name: "Excluir" }).click();
+    await expect(page.getByText("Item excluído.")).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/almoxarifado$/);
+    await page.goto(`/admin/almoxarifado?situacao=todos&busca=${RUN}`);
+    await expect(itemsTable(page).getByRole("link", { name: BOWL })).toBeVisible();
+    await expect(itemsTable(page).getByRole("link", { name: EMPTY_BOX })).toHaveCount(0);
   });
 
   test("quem não tem permissão do estoque não vê o menu nem entra pelo endereço", async ({
@@ -278,7 +289,14 @@ test.describe("Almoxarifado: quem só consulta @inventory-us4", () => {
     await expect(
       page.getByRole("region", { name: "Histórico" }).getByRole("listitem").first(),
     ).toBeVisible();
-    for (const name of ["Entrada", "Saída", "Ajuste de contagem", "Desativar", "Reativar"]) {
+    for (const name of [
+      "Entrada",
+      "Saída",
+      "Ajuste de contagem",
+      "Desativar",
+      "Reativar",
+      "Excluir",
+    ]) {
       await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
     }
     await expect(page.getByRole("link", { name: "Editar" })).toHaveCount(0);

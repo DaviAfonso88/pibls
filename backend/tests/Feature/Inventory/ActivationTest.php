@@ -85,12 +85,3 @@ it('responde 404 para item que não existe', function (string $action) {
 
     postJson("/api/admin/inventory/items/999999/{$action}")->assertNotFound()->assertJsonPath('error.code', 'NOT_FOUND');
 })->with(['deactivate', 'reactivate']);
-
-it('BR-098 não existe rota para excluir um item', function () {
-    $item = InventoryItem::factory()->create();
-    asStaff('ALMOXARIFADO');
-
-    $this->deleteJson("/api/admin/inventory/items/{$item->getKey()}")->assertStatus(405);
-
-    expect($item->refresh()->exists)->toBeTrue();
-});
