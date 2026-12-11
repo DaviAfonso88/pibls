@@ -1,10 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeftIcon, PencilIcon } from "lucide-react";
+import {
+  ArrowDownToLineIcon,
+  ArrowUpFromLineIcon,
+  ClipboardCheckIcon,
+  PencilIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { formatDateTime } from "~/shared/format";
 import { isApiError } from "~/shared/http/errors";
+import { cn } from "~/shared/lib/utils";
 import { messages } from "~/shared/messages";
 import { Button } from "~/shared/ui/button";
 import { buttonClassName } from "~/shared/ui/button-variants";
@@ -30,6 +37,8 @@ import {
 } from "../labels";
 import { inventoryMessages } from "../messages";
 import type { MovementType } from "../schemas";
+import { panelClass } from "../table-style";
+import { BackLink } from "./inventory-header";
 import { ItemHistory } from "./item-history";
 import { ItemLoadError, ItemNotFound } from "./item-load";
 import { MovementDialog } from "./movement-dialog";
@@ -63,7 +72,6 @@ function ActivationAction({ item }: { item: InventoryItem }) {
     return (
       <Button
         type="button"
-        size="lg"
         disabled={change.isPending}
         onClick={() =>
           change.mutate(true, { onError: (error) => toast.error(errorMessage(error)) })
@@ -80,7 +88,6 @@ function ActivationAction({ item }: { item: InventoryItem }) {
       <Button
         type="button"
         variant="outline"
-        size="lg"
         onClick={() => {
           setRefusal(null);
           setConfirming(true);
@@ -142,8 +149,8 @@ function DeleteAction({ item }: { item: InventoryItem }) {
     <>
       <Button
         type="button"
-        variant="destructive"
-        size="lg"
+        variant="ghost"
+        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
         onClick={() => {
           setRefusal(null);
           setConfirming(true);
@@ -179,10 +186,10 @@ function DeleteAction({ item }: { item: InventoryItem }) {
   );
 }
 
-const MOVEMENT_ACTIONS: readonly { type: MovementType; label: string }[] = [
-  { type: "ENTRADA", label: text.entry },
-  { type: "SAIDA", label: text.exit },
-  { type: "AJUSTE", label: text.adjustment },
+const MOVEMENT_ACTIONS: readonly { type: MovementType; label: string; icon: LucideIcon }[] = [
+  { type: "ENTRADA", label: text.entry, icon: ArrowDownToLineIcon },
+  { type: "SAIDA", label: text.exit, icon: ArrowUpFromLineIcon },
+  { type: "AJUSTE", label: text.adjustment, icon: ClipboardCheckIcon },
 ];
 
 /** Os três botões que mudam o saldo (BR-091). Item inativo não aceita movimentação (BR-095). */
@@ -196,14 +203,15 @@ function MovementActions({ item }: { item: InventoryItem }) {
   });
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
-        {MOVEMENT_ACTIONS.map(({ type, label }) => (
+    <div className="flex flex-col gap-2 max-sm:w-full">
+      <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">
+        {MOVEMENT_ACTIONS.map(({ type, label, icon: Icon }) => (
           <Button
             key={type}
             type="button"
             size="lg"
             variant={type === "AJUSTE" ? "outline" : "default"}
+            className={type === "AJUSTE" ? "max-sm:col-span-full" : undefined}
             disabled={!item.is_active}
             aria-describedby={item.is_active ? undefined : "i-movimentar-inativo"}
             onClick={(event) => {
@@ -211,6 +219,7 @@ function MovementActions({ item }: { item: InventoryItem }) {
               setDialog((current) => ({ type, session: current.session + 1, open: true }));
             }}
           >
+            <Icon aria-hidden="true" className="size-[18px]" />
             {label}
           </Button>
         ))}
@@ -234,18 +243,18 @@ function MovementActions({ item }: { item: InventoryItem }) {
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <dt className="text-sm font-bold text-muted-foreground">{label}</dt>
-      <dd className="m-0 break-words whitespace-pre-line">{value}</dd>
+    <div className={cn("flex min-w-0 flex-col gap-0.5", wide && "col-span-full")}>
+      <dt className="text-sm font-semibold text-muted-foreground">{label}</dt>
+      <dd className="m-0 wrap-anywhere whitespace-pre-line">{value}</dd>
     </div>
   );
 }
 
 /**
- * O item aberto (contracts/admin-screens.md §3): o saldo em destaque, os dados e quem cadastrou e alterou. `canWrite` só
- * decide o que a tela oferece; a API recusa de qualquer jeito (BR-076).
+ * O item aberto (contracts/admin-screens.md §3): o saldo em destaque com as ações que o mudam, a ficha, quem cadastrou e
+ * alterou, e o histórico em tabela. `canWrite` só decide o que a tela oferece; a API recusa de qualquer jeito (BR-076).
  */
 export function ItemDetail({ id, canWrite }: { id: number; canWrite: boolean }) {
   const query = useQuery(inventoryItemQuery(id));
@@ -256,58 +265,56 @@ export function ItemDetail({ id, canWrite }: { id: number; canWrite: boolean }) 
     if (query.isError) {
       return <ItemLoadError onRetry={() => void query.refetch()} retrying={query.isFetching} />;
     }
-    return <LoadingBlock count={4} className="mx-auto max-w-3xl" />;
+    return <LoadingBlock count={4} className="mx-auto max-w-6xl" />;
   }
 
   const empty = inventoryMessages.notAvailableName;
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+    <div className="mx-auto flex max-w-6xl flex-col gap-5">
       <title>{`${item.name} — Painel PIBLS`}</title>
-      <Link
-        to="/admin/almoxarifado"
-        className="inline-flex min-h-11 items-center gap-1.5 self-start font-bold"
-      >
-        <ArrowLeftIcon aria-hidden="true" className="size-4" />
-        {text.backToList}
-      </Link>
-
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col items-start gap-2">
-          <h1 className="m-0 text-[28px] leading-tight font-extrabold tracking-tight wrap-anywhere">
-            {item.name}
-          </h1>
-          <div className="flex flex-wrap gap-2">
-            <StatusBadge tone="info">{categoryLabels[item.category]}</StatusBadge>
-            <StatusBadge tone="info">{itemKindLabels[item.kind]}</StatusBadge>
+      <header className="flex flex-col gap-1">
+        <BackLink to="/admin/almoxarifado">{text.backToList}</BackLink>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+            <h1 className="m-0 text-[28px] leading-tight font-extrabold tracking-tight wrap-anywhere">
+              {item.name}
+            </h1>
             {item.needs_restock ? <RestockBadge /> : null}
             {item.is_active ? null : <StatusBadge>{badges.inactive}</StatusBadge>}
           </div>
+          {canWrite ? (
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to={`/admin/almoxarifado/${item.id}/editar`}
+                className={buttonClassName({ variant: "outline" })}
+              >
+                <PencilIcon aria-hidden="true" className="size-4" />
+                {text.edit}
+              </Link>
+              <ActivationAction item={item} />
+              <DeleteAction item={item} />
+            </div>
+          ) : null}
         </div>
-        {canWrite ? (
-          <div className="flex flex-wrap gap-2.5">
-            <Link
-              to={`/admin/almoxarifado/${item.id}/editar`}
-              className={buttonClassName({ size: "lg", variant: "outline", className: "gap-2" })}
-            >
-              <PencilIcon aria-hidden="true" className="size-4" />
-              {text.edit}
-            </Link>
-            <ActivationAction item={item} />
-            <DeleteAction item={item} />
-          </div>
-        ) : null}
       </header>
 
-      <section className="flex flex-col gap-5 rounded-[14px] border border-border bg-card p-5">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="m-0 text-sm font-bold text-muted-foreground">{text.quantity}</h2>
-          <p className="m-0 text-[34px] leading-tight font-extrabold tabular-nums">
-            {formatQuantity(item.quantity, item.unit)}
-          </p>
+      <section aria-labelledby="i-saldo" className={panelClass}>
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 px-4 py-5 md:px-5">
+          <div className="flex flex-col gap-0.5">
+            <h2 id="i-saldo" className="m-0 text-[15px] font-semibold text-muted-foreground">
+              {text.quantity}
+            </h2>
+            <p className="m-0 text-[34px] leading-tight font-extrabold tabular-nums">
+              {formatQuantity(item.quantity, item.unit)}
+            </p>
+          </div>
+          {canWrite ? <MovementActions item={item} /> : null}
         </div>
-        {canWrite ? <MovementActions item={item} /> : null}
-        <dl className="m-0 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border px-4 py-4 md:grid-cols-4 md:px-5">
+          <Fact label={text.category} value={categoryLabels[item.category]} />
+          <Fact label={text.kind} value={itemKindLabels[item.kind]} />
+          <Fact label={text.location} value={item.location ?? empty} />
           <Fact
             label={text.minimum}
             value={
@@ -316,25 +323,23 @@ export function ItemDetail({ id, canWrite }: { id: number; canWrite: boolean }) 
                 : formatQuantity(item.minimum_quantity, item.unit)
             }
           />
-          <Fact label={text.location} value={item.location ?? empty} />
           {item.kind === "PATRIMONIO" ? (
             <Fact
               label={text.conservation}
               value={item.conservation_state ? conservationLabels[item.conservation_state] : empty}
             />
           ) : null}
-          <Fact label={text.notes} value={item.notes ?? empty} />
+          {item.notes ? <Fact label={text.notes} value={item.notes} wide /> : null}
         </dl>
+        <div className="flex flex-wrap gap-x-6 gap-y-1 border-t border-border bg-muted/60 px-4 py-3 text-sm text-muted-foreground md:px-5">
+          <p className="m-0">
+            {text.createdBy(authorName(item.created_by), formatDateTime(item.created_at))}
+          </p>
+          <p className="m-0">
+            {text.updatedBy(authorName(item.updated_by), formatDateTime(item.updated_at))}
+          </p>
+        </div>
       </section>
-
-      <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-        <p className="m-0">
-          {text.createdBy(authorName(item.created_by), formatDateTime(item.created_at))}
-        </p>
-        <p className="m-0">
-          {text.updatedBy(authorName(item.updated_by), formatDateTime(item.updated_at))}
-        </p>
-      </div>
 
       <ItemHistory item={item} />
     </div>

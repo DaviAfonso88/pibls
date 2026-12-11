@@ -1,4 +1,4 @@
-import { infiniteQueryOptions, keepPreviousData, queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { api } from "~/shared/http/client";
 import { downloadFile } from "~/shared/http/download";
 import {
@@ -176,6 +176,17 @@ export function inventoryItemsQuery(filters: InventoryFilters) {
   });
 }
 
+/** Quantos itens ativos existem, para o resumo da tela: só interessa o total, então pede uma linha. */
+export function activeItemsCountQuery() {
+  return queryOptions({
+    queryKey: ["inventory", "items", "count"] as const,
+    queryFn: async ({ signal }) =>
+      itemList.parse(await api.get<unknown>(ITEMS_PATH, { signal, query: { per_page: 1 } })).meta
+        .total,
+    staleTime: STALE_TIME.admin,
+  });
+}
+
 /* ---- resumo ---- */
 
 const summaryEnvelope = schema(object({ data: object({ below_minimum_count: number }) }));
@@ -333,22 +344,28 @@ const historyPage = schema(
 
 export const inventoryHistoryKey = (id: number) => ["inventory", "history", id] as const;
 
-/** O histórico do item, da ocorrência mais recente para a mais antiga, uma página por vez ("Ver anteriores"). */
-export function inventoryHistoryQuery(id: number) {
-  return infiniteQueryOptions({
-    queryKey: inventoryHistoryKey(id),
-    queryFn: async ({ pageParam, signal }) =>
+/** O histórico do item, da ocorrência mais recente para a mais antiga, uma página por vez. */
+export function inventoryHistoryQuery(id: number, page: number) {
+  return queryOptions({
+    queryKey: [...inventoryHistoryKey(id), page] as const,
+    queryFn: async ({ signal }) =>
       historyPage.parse(
         await api.get<unknown>(`${ITEMS_PATH}/${id}/history`, {
           signal,
-          query: { page: pageParam > 1 ? pageParam : undefined },
+          query: { page: page > 1 ? page : undefined },
         }),
       ),
-    initialPageParam: 1,
-    getNextPageParam: ({ meta }) => (meta.page < meta.last_page ? meta.page + 1 : undefined),
+    placeholderData: keepPreviousData,
     staleTime: STALE_TIME.admin,
   });
 }
+
+/** A página do histórico mora no endereço do item (`?pagina=2`), como nas outras listas. */
+export const historyPageFromParams = (params: URLSearchParams): number =>
+  positive(params.get("pagina")) ?? 1;
+
+export const itemPath = (id: number, historyPageNumber = 1): string =>
+  `/admin/almoxarifado/${id}${historyPageNumber > 1 ? `?pagina=${historyPageNumber}` : ""}`;
 
 /* ---- movimentações de todos os itens ---- */
 
@@ -458,6 +475,21 @@ export function inventoryMovementsQuery(filters: MovementFilters) {
         }),
       ),
     placeholderData: keepPreviousData,
+    staleTime: STALE_TIME.admin,
+  });
+}
+
+/** Quantas movimentações houve desde um dia (`AAAA-MM-DD`), para o resumo da tela. */
+export function movementsCountQuery(from: string) {
+  return queryOptions({
+    queryKey: ["inventory", "movements", "count", from] as const,
+    queryFn: async ({ signal }) =>
+      movementList.parse(
+        await api.get<unknown>("/api/admin/inventory/movements", {
+          signal,
+          query: { from, per_page: 1 },
+        }),
+      ).meta.total,
     staleTime: STALE_TIME.admin,
   });
 }

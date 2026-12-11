@@ -11,11 +11,24 @@ O almoxarifado do painel guarda os materiais e o patrimônio da igreja: papel, c
 
 O acesso é dado pelo administrador técnico. Depois de entrar no painel, abra **Almoxarifado** no menu. Se o item não aparece, peça o acesso a ele.
 
+## Como a tela é organizada
+
+No topo há três abas: **Itens** (a lista), **Movimentações** (tudo o que entrou e saiu) e **Relatório de consumo** (o fechamento do mês ou do ano).
+
 ## A lista de itens
+
+Acima da lista, três números resumem o estoque. Clique em um deles para ver o que ele conta:
+
+- **Itens ativos**: quantos itens estão em uso;
+- **Para repor**: quantos chegaram ao estoque mínimo;
+- **Movimentações no mês**: quantas entradas, saídas e ajustes houve desde o dia 1º.
+
+Para achar um item:
 
 - **Buscar pelo nome**: não precisa de acento nem de maiúscula.
 - **Filtros**: categoria, tipo, local, situação (ativos, inativos ou todos) e **Só abaixo do mínimo**.
 - **Limpar filtros** volta à lista completa.
+- No celular, os filtros ficam atrás do botão **Filtros**.
 
 Clique no nome para abrir o item, com o saldo, os dados e o histórico.
 
@@ -92,12 +105,12 @@ Só é possível enquanto o item não tem entrada, saída nem ajuste (a quantida
 ## Quem fez o quê
 
 - Cada item mostra quem cadastrou e quem fez a última alteração.
-- O **Histórico**, no item, lista tudo o que aconteceu, do mais novo para o mais antigo.
-- **Movimentações** (botão na lista) reúne as entradas, saídas e ajustes de todos os itens. Filtre por período, tipo, item ou quem registrou. No filtro de item, digite e **escolha o nome da lista de sugestões**.
+- O **Histórico**, no item, é uma tabela com tudo o que aconteceu, do mais novo para o mais antigo: a data, o que houve, a quantidade, o saldo antes e depois (30 → 25), os detalhes e quem fez. Os registros mais antigos ficam nas páginas seguintes, pelos números embaixo da tabela.
+- **Movimentações** (aba no topo) reúne as entradas, saídas e ajustes de todos os itens. Filtre por período, tipo, item ou quem registrou. No filtro de item, digite e **escolha o nome da lista que aparece**.
 
 ## Fechamento: quanto foi usado no mês ou no ano
 
-Na lista do almoxarifado, clique em **Relatório de consumo**.
+No almoxarifado, abra a aba **Relatório de consumo**.
 
 1. Escolha o **Ano**.
 2. Marque o **mês** ou os **meses** que quer fechar (podem ser salteados). Sem marcar nenhum, o relatório cobre o ano inteiro; no ano atual, até o mês de hoje.

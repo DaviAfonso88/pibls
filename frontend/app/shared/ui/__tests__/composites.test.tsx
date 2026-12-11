@@ -241,6 +241,40 @@ describe("DataTable", () => {
     await expectNoA11yViolations(container);
   });
 
+  it("com `renderCompact`, a lista do celular usa a linha de quem chama, no lugar dos cartões", () => {
+    render(
+      <DataTable
+        caption="Contatos"
+        columns={colunas}
+        rows={contatos}
+        getRowId={(c) => c.id}
+        renderCompact={(contato) => <p>{`${contato.nome}, ${contato.tipo}`}</p>}
+      />,
+    );
+
+    const first = within(screen.getByRole("list", { name: "Contatos" })).getAllByRole(
+      "listitem",
+    )[0] as HTMLElement;
+    expect(first).toHaveTextContent("Maria Souza, Visitante");
+    expect(within(first).queryByText("Recebido em")).not.toBeInTheDocument();
+  });
+
+  it("`hideWhenNarrow` some com o título e as células da coluna na tabela estreita", () => {
+    render(
+      <DataTable
+        caption="Contatos"
+        columns={colunas.map((column) => ({ ...column, hideWhenNarrow: column.id === "tipo" }))}
+        rows={contatos}
+        getRowId={(c) => c.id}
+      />,
+    );
+
+    const table = within(screen.getByRole("table", { name: "Contatos" }));
+    expect(table.getByRole("columnheader", { name: "Tipo" })).toHaveClass("@max-4xl:hidden");
+    expect(table.getByRole("columnheader", { name: "Nome" })).not.toHaveClass("@max-4xl:hidden");
+    expect(table.getAllByRole("cell", { name: "Visitante" })[0]).toHaveClass("@max-4xl:hidden");
+  });
+
   it("deixa uma coluna de fora dos cartões", () => {
     render(
       <DataTable

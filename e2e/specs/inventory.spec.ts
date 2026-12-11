@@ -251,16 +251,16 @@ test.describe("Almoxarifado: quem cadastrou, alterou e movimentou @inventory-us3
     await expect(page.getByText(/^Última alteração por Teste Almoxarifado Dois em /)).toBeVisible();
 
     const history = page.getByRole("region", { name: "Histórico" });
-    const entries = history.getByRole("listitem");
+    const entries = history.getByRole("table", { name: "Histórico" }).locator("tbody tr");
     await expect(entries).toHaveCount(4);
     await expect(entries.nth(0)).toContainText("Saída");
     await expect(entries.nth(0)).toContainText("−3 unidades");
     await expect(entries.nth(0)).toContainText("de 8 para 5");
-    await expect(entries.nth(0)).toContainText("por Teste Almoxarifado Dois");
+    await expect(entries.nth(0).getByRole("cell").last()).toHaveText("Teste Almoxarifado Dois");
     await expect(entries.nth(1)).toContainText(
       "Alterou Local: “Despensa da cozinha” → “Salão social”",
     );
-    await expect(entries.nth(1)).toContainText("por Teste Almoxarifado Dois");
+    await expect(entries.nth(1).getByRole("cell").last()).toHaveText("Teste Almoxarifado Dois");
     await expect(entries.nth(2)).toContainText("Saldo inicial");
     await expect(entries.nth(3)).toContainText("Cadastrou o item");
     await expect(entries.nth(3)).not.toContainText("Dois");
@@ -287,7 +287,7 @@ test.describe("Almoxarifado: quem só consulta @inventory-us4", () => {
     await itemsTable(page).getByRole("link", { name: "Papel A4", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Papel A4" })).toBeVisible();
     await expect(
-      page.getByRole("region", { name: "Histórico" }).getByRole("listitem").first(),
+      page.getByRole("table", { name: "Histórico" }).locator("tbody tr").first(),
     ).toBeVisible();
     for (const name of [
       "Entrada",
@@ -392,7 +392,8 @@ test.describe("Almoxarifado: movimentações e planilha @inventory-us6", () => {
     const page = await context.newPage();
     await signIn(page, "consulta-estoque@pibls.test");
     await page.goto("/admin/almoxarifado");
-    await page.getByRole("link", { name: "Movimentações" }).click();
+    const sections = page.getByRole("navigation", { name: "Seções do almoxarifado" });
+    await sections.getByRole("link", { name: "Movimentações" }).click();
     const movements = page.getByRole("table", { name: "Movimentações do almoxarifado" });
     await expect(movements).toBeVisible();
 

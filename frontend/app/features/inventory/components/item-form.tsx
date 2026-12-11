@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlertIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -52,9 +52,21 @@ import {
   type ItemFormData,
   type ItemFormValues,
 } from "../schemas";
+import { panelClass } from "../table-style";
+import { BackLink } from "./inventory-header";
 import { ItemLoadError, ItemNotFound } from "./item-load";
 
 const { form: text } = inventoryMessages;
+
+/** Um grupo de campos do formulário: o assunto à esquerda (em cima, no celular) e os campos à direita. */
+function FormSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="grid grid-cols-1 gap-x-8 gap-y-4 border-b border-border px-4 py-5 md:grid-cols-[10rem_1fr] md:px-5">
+      <h2 className="m-0 text-lg font-extrabold">{title}</h2>
+      <div className="flex min-w-0 flex-col gap-4">{children}</div>
+    </section>
+  );
+}
 
 /**
  * Cadastro e edição de um item (contracts/admin-screens.md §2). A edição não tem campo de quantidade (BR-091) e manda a
@@ -145,11 +157,16 @@ export function ItemForm({ item }: { item: InventoryItem | null }) {
   const unitChanged = base !== null && unit !== base.unit;
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+    <div className="mx-auto flex max-w-4xl flex-col gap-5">
       <title>{`${title} — Painel PIBLS`}</title>
-      <h1 className="m-0 text-[28px] leading-tight font-extrabold tracking-tight break-words">
-        {title}
-      </h1>
+      <header className="flex flex-col gap-1">
+        <BackLink to={cancelPath}>
+          {base === null ? inventoryMessages.detail.backToList : text.backToItem}
+        </BackLink>
+        <h1 className="m-0 text-[28px] leading-tight font-extrabold tracking-tight break-words">
+          {title}
+        </h1>
+      </header>
 
       <form
         noValidate
@@ -166,111 +183,132 @@ export function ItemForm({ item }: { item: InventoryItem | null }) {
             if (first !== undefined) setFocus(first);
           },
         )}
-        className="flex flex-col gap-4 rounded-[14px] border border-border bg-card p-5"
+        className={panelClass}
       >
-        <div className="flex flex-col gap-1">
-          <FormField id="i-nome" label={text.name} error={errors.name?.message}>
-            {(field) => (
-              <Input
-                {...field}
-                type="text"
-                maxLength={120}
-                autoComplete="off"
-                {...register("name")}
-              />
-            )}
-          </FormField>
-          {inactiveName !== null && errors.name ? (
-            <Link
-              to={inventoryListPath({ search: inactiveName, status: "inativos" })}
-              className="inline-flex min-h-11 items-center self-start font-bold"
-            >
-              {text.seeInactive}
-            </Link>
-          ) : null}
-        </div>
-
-        <FormField id="i-categoria" label={text.category} error={errors.category?.message}>
-          {(field) => (
-            <NativeSelect {...field} className="w-full" {...register("category")}>
-              <NativeSelectOption value="">{text.choose}</NativeSelectOption>
-              {INVENTORY_CATEGORIES.map((value) => (
-                <NativeSelectOption key={value} value={value}>
-                  {categoryLabels[value]}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          )}
-        </FormField>
-
-        <fieldset
-          className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
-          aria-describedby={errors.kind ? "i-tipo-error" : undefined}
-        >
-          <legend className="mb-2 font-bold">{text.kind}</legend>
-          <div className="flex flex-col gap-2.5 sm:flex-row">
-            {INVENTORY_ITEM_KINDS.map((value) => (
-              <label
-                key={value}
-                className="flex min-h-12 flex-1 cursor-pointer items-center gap-2.5 rounded-[10px] border border-border-strong px-3.5 has-[:checked]:border-primary has-[:checked]:bg-info has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
-              >
-                <input
-                  type="radio"
-                  value={value}
-                  className="size-5 accent-primary"
-                  {...register("kind")}
+        <FormSection title={text.identification}>
+          <div className="flex flex-col gap-1">
+            <FormField id="i-nome" label={text.name} error={errors.name?.message}>
+              {(field) => (
+                <Input
+                  {...field}
+                  type="text"
+                  maxLength={120}
+                  autoComplete="off"
+                  {...register("name")}
                 />
-                {itemKindLabels[value]}
-              </label>
-            ))}
-          </div>
-          {errors.kind ? <FieldError id="i-tipo-error">{errors.kind.message}</FieldError> : null}
-        </fieldset>
-
-        <FormField id="i-unidade" label={text.unit} error={errors.unit?.message}>
-          {(field) => (
-            <div className="flex flex-col gap-1">
-              <NativeSelect
-                {...field}
-                className="w-full"
-                aria-describedby={
-                  [field["aria-describedby"], unitChanged ? "i-unidade-aviso" : null]
-                    .filter(Boolean)
-                    .join(" ") || undefined
-                }
-                {...register("unit")}
+              )}
+            </FormField>
+            {inactiveName !== null && errors.name ? (
+              <Link
+                to={inventoryListPath({ search: inactiveName, status: "inativos" })}
+                className="inline-flex min-h-11 items-center self-start font-bold"
               >
+                {text.seeInactive}
+              </Link>
+            ) : null}
+          </div>
+
+          <FormField id="i-categoria" label={text.category} error={errors.category?.message}>
+            {(field) => (
+              <NativeSelect {...field} className="w-full" {...register("category")}>
                 <NativeSelectOption value="">{text.choose}</NativeSelectOption>
-                {INVENTORY_UNITS.map((value) => (
+                {INVENTORY_CATEGORIES.map((value) => (
                   <NativeSelectOption key={value} value={value}>
-                    {unitLabels[value]}
+                    {categoryLabels[value]}
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
-              <p
-                id="i-unidade-aviso"
-                role="status"
-                className="m-0 text-sm font-semibold text-warning-foreground empty:hidden"
-              >
-                {unitChanged ? text.unitChangeWarning : null}
-              </p>
+            )}
+          </FormField>
+
+          <fieldset
+            className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
+            aria-describedby={errors.kind ? "i-tipo-error" : undefined}
+          >
+            <legend className="mb-2 font-bold">{text.kind}</legend>
+            <div className="flex flex-col gap-2.5 sm:flex-row">
+              {INVENTORY_ITEM_KINDS.map((value) => (
+                <label
+                  key={value}
+                  className="flex min-h-12 flex-1 cursor-pointer items-center gap-2.5 rounded-[10px] border border-border-strong px-3.5 has-[:checked]:border-primary has-[:checked]:bg-info has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
+                >
+                  <input
+                    type="radio"
+                    value={value}
+                    className="size-5 accent-primary"
+                    {...register("kind")}
+                  />
+                  {itemKindLabels[value]}
+                </label>
+              ))}
             </div>
+            {errors.kind ? <FieldError id="i-tipo-error">{errors.kind.message}</FieldError> : null}
+          </fieldset>
+        </FormSection>
+
+        <FormSection title={text.stock}>
+          <FormField id="i-unidade" label={text.unit} error={errors.unit?.message}>
+            {(field) => (
+              <div className="flex flex-col gap-1">
+                <NativeSelect
+                  {...field}
+                  className="w-full"
+                  aria-describedby={
+                    [field["aria-describedby"], unitChanged ? "i-unidade-aviso" : null]
+                      .filter(Boolean)
+                      .join(" ") || undefined
+                  }
+                  {...register("unit")}
+                >
+                  <NativeSelectOption value="">{text.choose}</NativeSelectOption>
+                  {INVENTORY_UNITS.map((value) => (
+                    <NativeSelectOption key={value} value={value}>
+                      {unitLabels[value]}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+                <p
+                  id="i-unidade-aviso"
+                  role="status"
+                  className="m-0 text-sm font-semibold text-warning-foreground empty:hidden"
+                >
+                  {unitChanged ? text.unitChangeWarning : null}
+                </p>
+              </div>
+            )}
+          </FormField>
+
+          {base === null ? null : (
+            <p className="m-0 rounded-[10px] bg-muted px-3.5 py-3 font-semibold tabular-nums">
+              {text.currentQuantity(formatQuantity((item ?? base).quantity, (item ?? base).unit))}
+            </p>
           )}
-        </FormField>
 
-        {base === null ? null : (
-          <p className="m-0 rounded-[10px] bg-muted px-3.5 py-3 font-semibold tabular-nums">
-            {text.currentQuantity(formatQuantity((item ?? base).quantity, (item ?? base).unit))}
-          </p>
-        )}
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {base === null ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {base === null ? (
+              <FormField
+                id="i-quantidade"
+                label={text.initialQuantity}
+                hint={text.initialQuantityHint}
+                error={errors.initial_quantity?.message}
+              >
+                {(field) => (
+                  <Input
+                    {...field}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    {...register("initial_quantity")}
+                  />
+                )}
+              </FormField>
+            ) : null}
             <FormField
-              id="i-quantidade"
-              label={text.initialQuantity}
-              hint={text.initialQuantityHint}
-              error={errors.initial_quantity?.message}
+              id="i-minimo"
+              label={text.minimumQuantity}
+              optionalLabel={optional}
+              hint={text.minimumQuantityHint}
+              error={errors.minimum_quantity?.message}
             >
               {(field) => (
                 <Input
@@ -278,108 +316,95 @@ export function ItemForm({ item }: { item: InventoryItem | null }) {
                   type="text"
                   inputMode="numeric"
                   autoComplete="off"
-                  {...register("initial_quantity")}
+                  {...register("minimum_quantity")}
                 />
               )}
             </FormField>
+          </div>
+        </FormSection>
+
+        <FormSection title={text.more}>
+          <FormField
+            id="i-local"
+            label={text.location}
+            optionalLabel={optional}
+            error={errors.location?.message}
+          >
+            {(field) => (
+              <>
+                <Input
+                  {...field}
+                  type="text"
+                  maxLength={120}
+                  list="i-locais"
+                  autoComplete="off"
+                  placeholder={text.locationPlaceholder}
+                  {...register("location")}
+                />
+                <datalist id="i-locais">
+                  {locations.map((location) => (
+                    <option key={location} value={location} />
+                  ))}
+                </datalist>
+              </>
+            )}
+          </FormField>
+
+          {kind === "PATRIMONIO" ? (
+            <FormField
+              id="i-conservacao"
+              label={text.conservation}
+              optionalLabel={optional}
+              error={errors.conservation_state?.message}
+            >
+              {(field) => (
+                <NativeSelect {...field} className="w-full" {...register("conservation_state")}>
+                  <NativeSelectOption value="">{text.choose}</NativeSelectOption>
+                  {CONSERVATION_STATES.map((value) => (
+                    <NativeSelectOption key={value} value={value}>
+                      {conservationLabels[value]}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              )}
+            </FormField>
           ) : null}
+
           <FormField
-            id="i-minimo"
-            label={text.minimumQuantity}
+            id="i-obs"
+            label={text.notes}
             optionalLabel={optional}
-            hint={text.minimumQuantityHint}
-            error={errors.minimum_quantity?.message}
+            error={errors.notes?.message}
           >
-            {(field) => (
-              <Input
-                {...field}
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                {...register("minimum_quantity")}
-              />
-            )}
+            {(field) => <Textarea {...field} maxLength={1000} {...register("notes")} />}
           </FormField>
-        </div>
+        </FormSection>
 
-        <FormField
-          id="i-local"
-          label={text.location}
-          optionalLabel={optional}
-          error={errors.location?.message}
-        >
-          {(field) => (
-            <>
-              <Input
-                {...field}
-                type="text"
-                maxLength={120}
-                list="i-locais"
-                autoComplete="off"
-                placeholder={text.locationPlaceholder}
-                {...register("location")}
-              />
-              <datalist id="i-locais">
-                {locations.map((location) => (
-                  <option key={location} value={location} />
-                ))}
-              </datalist>
-            </>
-          )}
-        </FormField>
+        <div className="flex flex-col gap-4 px-4 py-5 md:px-5">
+          {conflict ? (
+            <Alert variant="warning" className="flex flex-col items-start gap-3">
+              <p className="m-0">{conflict}</p>
+              <Button type="button" variant="outline" onClick={() => setConfirmReload(true)}>
+                {text.reload}
+              </Button>
+            </Alert>
+          ) : null}
+          {problem ? (
+            <Alert variant="destructive" className="border-destructive/40 bg-destructive/5">
+              <CircleAlertIcon aria-hidden="true" />
+              {problem}
+            </Alert>
+          ) : null}
 
-        {kind === "PATRIMONIO" ? (
-          <FormField
-            id="i-conservacao"
-            label={text.conservation}
-            optionalLabel={optional}
-            error={errors.conservation_state?.message}
-          >
-            {(field) => (
-              <NativeSelect {...field} className="w-full" {...register("conservation_state")}>
-                <NativeSelectOption value="">{text.choose}</NativeSelectOption>
-                {CONSERVATION_STATES.map((value) => (
-                  <NativeSelectOption key={value} value={value}>
-                    {conservationLabels[value]}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            )}
-          </FormField>
-        ) : null}
-
-        <FormField
-          id="i-obs"
-          label={text.notes}
-          optionalLabel={optional}
-          error={errors.notes?.message}
-        >
-          {(field) => <Textarea {...field} maxLength={1000} {...register("notes")} />}
-        </FormField>
-
-        {conflict ? (
-          <Alert variant="warning" className="flex flex-col items-start gap-3">
-            <p className="m-0">{conflict}</p>
-            <Button type="button" variant="outline" onClick={() => setConfirmReload(true)}>
-              {text.reload}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button type="submit" size="lg" disabled={save.isPending}>
+              {save.isPending ? <Spinner aria-hidden="true" data-icon="inline-start" /> : null}
+              {save.isPending ? text.saving : text.save}
             </Button>
-          </Alert>
-        ) : null}
-        {problem ? (
-          <Alert variant="destructive" className="border-destructive/40 bg-destructive/5">
-            <CircleAlertIcon aria-hidden="true" />
-            {problem}
-          </Alert>
-        ) : null}
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button type="submit" size="lg" disabled={save.isPending}>
-            {save.isPending ? <Spinner aria-hidden="true" data-icon="inline-start" /> : null}
-            {save.isPending ? text.saving : text.save}
-          </Button>
-          <Link to={cancelPath} className={buttonClassName({ variant: "outline", size: "lg" })}>
-            {text.cancel}
-          </Link>
+            <Link to={cancelPath} className={buttonClassName({ variant: "outline", size: "lg" })}>
+              {text.cancel}
+            </Link>
+          </div>
         </div>
       </form>
 
@@ -404,5 +429,5 @@ export function ItemEdit({ id }: { id: number }) {
   if (query.isError) {
     return <ItemLoadError onRetry={() => void query.refetch()} retrying={query.isFetching} />;
   }
-  return <LoadingBlock count={4} className="mx-auto max-w-3xl" />;
+  return <LoadingBlock count={4} className="mx-auto max-w-4xl" />;
 }
