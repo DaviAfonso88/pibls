@@ -19,17 +19,27 @@
 - **Início do painel**: atalho "Almoxarifado" (mesma permissão) e, quando `below_minimum_count > 0`, o cartão "N itens precisam de reposição" com link para `/admin/almoxarifado?abaixo_do_minimo=1`. Com 1: "1 item precisa de reposição".
 - Os guards são só experiência; a API decide (BR-076).
 
+## Moldura comum (revisão de 2026-12-11)
+
+- **Topo** das três telas (lista, movimentações, relatório): título, subtítulo, as ações da tela à direita e as **abas** "Itens" · "Movimentações" · "Relatório de consumo" (links, `nav` "Seções do almoxarifado", `aria-current="page"` na aberta). O item e o formulário não têm abas: têm "Voltar para a lista" / "Voltar para o item".
+- **Filtros** numa faixa acima da tabela, com rótulo visível. Abaixo de `md` os campos recolhem atrás do botão "Filtros" (com "N em uso"); na lista, a busca e "Só abaixo do mínimo" ficam sempre à vista. "Limpar filtros" aparece só com filtro em uso, na própria faixa.
+- **Tabelas** (`DataTable` + `table-style.ts`): cabeçalho com fundo claro, números à direita, nome do item como link. Com menos de 56rem de largura útil, a tabela junta colunas (`hideWhenNarrow`) em vez de rolar para o lado; abaixo de `md`, vira uma lista de linhas compactas (`renderCompact`).
+- **Tipo da ocorrência** em selo com ícone: verde para o que entra, azul para o que sai, neutro para o resto. O nome sempre está escrito.
+
 ## 1. Lista (`/admin/almoxarifado`)
 
-- **Título** "Almoxarifado"; subtítulo "Materiais e patrimônio da igreja". Link secundário "Movimentações".
+- **Título** "Almoxarifado"; subtítulo "Materiais e patrimônio da igreja". Ação "Novo item".
+- **Resumo do estoque**: três números, cada um um link. "Itens ativos" (lista sem filtro), "Para repor" (`below_minimum_count`, com cor de aviso quando maior que zero; lista filtrada) e "Movimentações no mês" (movimentações desde o dia 1º). Não mudam com os filtros; uma falha vira "—" e não derruba a lista. Usam as rotas que já existem, com `per_page=1` para ler só `meta.total`.
 - **Filtros** (no endereço, para voltar e compartilhar): busca `q` ("Buscar pelo nome"), Categoria, Tipo, Local (opções de `meta.locations`), Situação (Ativos · Inativos · Todos; padrão Ativos), caixa "Só abaixo do mínimo". Parâmetros na URL em pt-BR: `busca`, `categoria`, `tipo`, `local`, `situacao`, `abaixo_do_minimo`, `pagina`.
-- **Colunas** (`md`+): Nome (link para o detalhe) · Categoria · Quantidade ("30 pacotes"; singular/plural pelo rótulo da unidade) · Local · Situação. Selo "Repor" (variante de aviso) ao lado da quantidade (BR-099). Item inativo com selo "Inativo".
-- **Cartões** (< `md`): nome, quantidade em destaque, categoria e local; o cartão inteiro é o link.
+- **Colunas** (`md`+): Item (link para o detalhe) · Categoria · Local · Em estoque ("30 pacotes"; singular/plural pelo rótulo da unidade) · Mínimo · Situação. A situação é uma só: "Inativo", "Repor" (variante de aviso, BR-099) ou "Ativo".
+- **Linhas compactas** (< `md`): nome e situação; categoria, local e quantidade; a linha inteira é o link.
 - **Estados**: carregando (skeleton), vazio sem filtro ("Nenhum item cadastrado ainda." + "Cadastrar o primeiro item" para quem gerencia), vazio com filtro ("Nenhum item encontrado com esses filtros." + "Limpar filtros"), erro (`ErrorState` com "Tentar de novo").
 - **Paginação**: 25 por página.
 - **Exportar lista**: baixa `almoxarifado-AAAAMMDD.csv` com os filtros atuais.
 
 ## 2. Formulário de item (`/novo` e `/:id/editar`)
+
+Três grupos, na ordem dos campos: "O que é" (nome, categoria, tipo), "Quanto existe" (unidade, quantidade inicial, estoque mínimo) e "Mais detalhes" (local, estado de conservação, observações).
 
 | Campo | Controle | Ajuda / validação no cliente (Zod espelha o Form Request) |
 |---|---|---|
@@ -51,10 +61,11 @@
 
 ## 3. Detalhe do item (`/:id`)
 
-- **Cabeçalho**: nome (h1), selos (categoria, tipo, "Repor", "Inativo"), **quantidade em destaque** ("25 pacotes"), mínimo, local, estado de conservação (patrimônio), observações.
+- **Cabeçalho**: nome (h1), selo "Repor" ou "Inativo", e "Editar", "Desativar"/"Reativar" e "Excluir".
+- **Cartão do saldo**: "Em estoque" com a **quantidade em destaque** ("25 pacotes") e, ao lado, os botões de movimentação; embaixo, a ficha (categoria, tipo, local, mínimo, estado de conservação do patrimônio e, se houver, observações) e a autoria.
 - **Autoria**: "Cadastrado por {nome} em {dd/mm/aaaa, hh:mm}" e "Última alteração por {nome} em {…}"; autor desativado com "(inativo)".
 - **Ações** (só `estoque.write`): "Entrada", "Saída", "Ajuste de contagem" (cada uma abre o diálogo de movimentação), "Editar", "Desativar" (confirmação; recusa 409 `ITEM_HAS_STOCK` mostrada no diálogo) ou "Reativar", e "Excluir" (confirmação destrutiva; recusa 409 `ITEM_HAS_MOVEMENTS` mostrada no diálogo; no sucesso, toast "Item excluído." e volta para a lista). Item inativo: botões de movimentação desabilitados com o texto "Reative o item para movimentar.".
-- **Histórico** (todos com acesso): lista do mais recente para o mais antigo, 25 por vez com "Ver anteriores". Cada linha: ícone por tipo, rótulo ("Saída", "Ajuste de contagem"…), quantidade com sinal ("−5 pacotes"), "de 30 para 25", observação, "por {nome} · {data, hora}". Alteração de dados: "Alterou Local: 'Cantina' → 'Almoxarifado'", um campo por linha, com os rótulos pt-BR dos enums. Cadastro: "Cadastrou o item".
+- **Histórico** (todos com acesso): **tabela**, da ocorrência mais recente para a mais antiga, 25 por página, com os números de página embaixo (`?pagina=2`); trocar de página não empilha linhas nem muda a rolagem. Colunas: Data e hora · O que houve (selo) · Quantidade com sinal ("−5 pacotes") · Saldo ("30 → 25"; para leitor de tela, "de 30 para 25") · Detalhes · Quem fez. Detalhes traz a observação, "Cadastrou o item" ou, na alteração, um campo por linha ("Alterou Local: “Cantina” → “Almoxarifado”", com os rótulos pt-BR dos enums). Sem valor, "—".
 - Item inexistente ou sem acesso: tela "Item não encontrado" com link para a lista.
 
 ## 4. Diálogo de movimentação
@@ -70,15 +81,15 @@
 ## 5. Movimentações (`/admin/almoxarifado/movimentacoes`)
 
 - Filtros: período (de/até, `date-picker`), tipo, item (busca), quem registrou (`meta.actors`). Na URL: `de`, `ate`, `tipo`, `item`, `autor`, `pagina`.
-- Colunas: Data e hora · Item (link) · Tipo · Quantidade (com sinal e unidade) · Saldo depois · Observação · Quem registrou. Cartões abaixo de `md`.
+- Colunas: Data e hora · Item (link) · Tipo (selo) · Quantidade (com sinal e unidade) · Saldo depois (só o número) · Observação · Quem registrou. Linhas compactas abaixo de `md`.
 - Estados: carregando, vazio ("Nenhuma movimentação neste período."), erro.
 
 ## 6. Relatório de consumo (`/admin/almoxarifado/relatorio`)
 
-- Chega-se pelo botão "Relatório de consumo" da lista. Título "Relatório de consumo"; subtítulo "Quanto foi usado de cada item no período.".
+- Chega-se pela aba "Relatório de consumo". Título "Relatório de consumo"; subtítulo "Quanto foi usado de cada item no período.".
 - Filtros: Ano (`meta.years`), Categoria, Tipo e o grupo "Meses" (12 caixas; nenhuma marcada = ano inteiro; "Ver o ano inteiro" desmarca). Na URL: `ano`, `meses` (`10,11`), `categoria`, `tipo`.
 - Acima da tabela: "Consumo de <período>" e "N itens com consumo · N saídas registradas".
-- Colunas: Item (link; marca "Inativo") · Categoria · Unidade · um mês por coluna (só com mais de um mês) · Total usado. Sem linha de soma geral: as unidades são diferentes. Cartões abaixo de `md`.
+- Colunas: Item (link; marca "Inativo") · Categoria · Unidade · um mês por coluna (só com mais de um mês) · Total usado. Sem linha de soma geral: as unidades são diferentes. Linhas compactas abaixo de `md`.
 - Rodapé: "O consumo é a soma das saídas registradas. Entradas e ajustes de contagem não entram.".
 - "Baixar PDF" (gerado no navegador, A4, itens agrupados por categoria; deitado com mais de 3 meses) e "Exportar planilha" (`consumo-almoxarifado-AAAA[-MM_MM].csv`). Desligados sem itens ou enquanto o período novo carrega.
 - Estados: carregando, vazio ("Nenhuma saída neste período." + "Limpar filtros"), erro.

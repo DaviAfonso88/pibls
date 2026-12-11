@@ -30,7 +30,9 @@ beforeEach(() => {
   belowMinimum = 1;
   server.use(
     http.get("*/api/admin/inventory/items", ({ request }) => {
-      requests.push(new URL(request.url));
+      const url = new URL(request.url);
+      // O resumo do topo pede só o total: não é a lista
+      if (url.searchParams.get("per_page") !== "1") requests.push(url);
       return HttpResponse.json(listEnvelope(items));
     }),
     http.get("*/api/admin/inventory/items/:id", ({ params }) =>

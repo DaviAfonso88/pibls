@@ -75,7 +75,7 @@ describe("almoxarifado só para consulta", () => {
     items = [itemFixture({ is_active: active, quantity: active ? 30 : 0 })];
     renderAdmin("/admin/almoxarifado/1");
 
-    expect(await screen.findByText("Cadastrou o item")).toBeVisible();
+    expect((await screen.findAllByText("Cadastrou o item"))[0]).toBeVisible();
     expect(screen.getByText(/^Cadastrado por Alice Almoxarife/)).toBeVisible();
     expectNoWriteControls();
     expect(screen.queryByText("Reative o item para movimentar.")).not.toBeInTheDocument();

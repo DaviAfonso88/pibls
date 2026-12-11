@@ -89,13 +89,14 @@ describe("/admin/almoxarifado/movimentacoes", () => {
     const cells = within(row)
       .getAllByRole("cell")
       .map((cell) => cell.textContent);
+    // O tipo e o autor também estão sob o item e a observação: é onde aparecem quando a tabela é estreita
     expect(cells).toEqual([
       "10/11/2026 às 23h30",
-      "Copo plástico 200 ml",
+      "Copo plástico 200 mlSaída",
       "Saída",
       `−5${NBSP}pacotes`,
-      `25${NBSP}pacotes`,
-      "Culto de domingo",
+      "25",
+      "Culto de domingoBruno Antigo (inativo)",
       "Bruno Antigo (inativo)",
     ]);
     expect(within(row).getByRole("link", { name: "Copo plástico 200 ml" })).toHaveAttribute(
@@ -201,9 +202,14 @@ describe("/admin/almoxarifado/movimentacoes", () => {
     await open();
 
     expect(await table()).toBeVisible();
-    expect(screen.getByRole("link", { name: "Voltar para a lista" })).toHaveAttribute(
+    const tabs = within(screen.getByRole("navigation", { name: "Seções do almoxarifado" }));
+    expect(tabs.getByRole("link", { name: "Itens" })).toHaveAttribute(
       "href",
       "/admin/almoxarifado",
+    );
+    expect(tabs.getByRole("link", { name: "Movimentações" })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
   });
 

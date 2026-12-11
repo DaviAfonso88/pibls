@@ -63,7 +63,7 @@ export function ItemFilter({
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor="f-item" className="text-sm font-bold">
+      <label htmlFor="f-item" className="text-sm font-semibold">
         {text.item}
       </label>
       <Input

@@ -1,8 +1,9 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeftRightIcon, ChartColumnIcon, DownloadIcon, PlusIcon } from "lucide-react";
+import { DownloadIcon, PlusIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
+import { formatInteger } from "~/shared/format";
 import { saveBlob } from "~/shared/http/download";
 import { isApiError } from "~/shared/http/errors";
 import { messages } from "~/shared/messages";
@@ -13,7 +14,6 @@ import { DataTable, type DataTableColumn } from "~/shared/ui/data-table";
 import { EmptyState } from "~/shared/ui/empty-state";
 import { ErrorState } from "~/shared/ui/error-state";
 import { Input } from "~/shared/ui/input";
-import { NativeSelect, NativeSelectOption } from "~/shared/ui/native-select";
 import { PageLinks } from "~/shared/ui/page-links";
 import { Spinner } from "~/shared/ui/spinner";
 import { StatusBadge } from "~/shared/ui/status-badge";
@@ -24,7 +24,7 @@ import {
   filtersFromParams,
   inventoryItemsQuery,
   inventoryListPath,
-  movementsPath,
+  itemPath,
   paramsFromFilters,
   type InventoryFilters,
   type InventoryItemSummary,
@@ -37,98 +37,100 @@ import {
   itemKindLabels,
 } from "../labels";
 import { inventoryMessages } from "../messages";
+import { inventoryTable, itemLinkClass, panelClass } from "../table-style";
+import { FilterBar, FilterSelect } from "./filter-bar";
+import { InventoryHeader } from "./inventory-header";
 import { RestockBadge } from "./restock-badge";
+import { StockOverview } from "./stock-overview";
+import { Dash, NarrowOnly } from "./table-cells";
 
 const { list: text } = inventoryMessages;
 
 const SEARCH_DELAY_MS = 300;
 
+/** Uma situação só por item: inativo, a repor (BR-099) ou ativo. */
+function ItemStatus({ item }: { item: InventoryItemSummary }) {
+  if (!item.is_active) return <StatusBadge>{inventoryMessages.badges.inactive}</StatusBadge>;
+  if (item.needs_restock) return <RestockBadge />;
+  return <StatusBadge tone="success">{text.active}</StatusBadge>;
+}
+
 const columns: DataTableColumn<InventoryItemSummary>[] = [
   {
     id: "name",
     header: text.columns.name,
-    className: "min-w-56 whitespace-normal",
+    className: "min-w-48 whitespace-normal",
     cell: (item) => (
-      // Abaixo de `md`, o link cobre o cartão inteiro
-      <Link
-        to={`/admin/almoxarifado/${item.id}`}
-        className="flex min-h-11 items-center font-bold wrap-anywhere text-foreground max-md:after:absolute max-md:after:inset-0"
-      >
-        {item.name}
-      </Link>
+      <>
+        <Link to={itemPath(item.id)} className={itemLinkClass}>
+          {item.name}
+        </Link>
+        <NarrowOnly>{categoryLabels[item.category]}</NarrowOnly>
+      </>
     ),
   },
   {
     id: "category",
     header: text.columns.category,
+    hideWhenNarrow: true,
+    className: "min-w-32 whitespace-normal",
     cell: (item) => categoryLabels[item.category],
-  },
-  {
-    id: "quantity",
-    header: text.columns.quantity,
-    className: "whitespace-nowrap tabular-nums",
-    cell: (item) => (
-      <span className="flex flex-wrap items-center gap-2">
-        {formatQuantity(item.quantity, item.unit)}
-        {item.needs_restock ? <RestockBadge /> : null}
-      </span>
-    ),
   },
   {
     id: "location",
     header: text.columns.location,
-    className: "min-w-40 whitespace-normal wrap-anywhere",
-    cell: (item) => item.location ?? inventoryMessages.notAvailableName,
+    className: "min-w-32 whitespace-normal wrap-anywhere",
+    cell: (item) => item.location ?? <Dash />,
+  },
+  {
+    id: "quantity",
+    header: text.columns.quantity,
+    align: "end",
+    className: "font-bold whitespace-nowrap tabular-nums",
+    cell: (item) => formatQuantity(item.quantity, item.unit),
+  },
+  {
+    id: "minimum",
+    header: text.columns.minimum,
+    align: "end",
+    className: "whitespace-nowrap text-muted-foreground tabular-nums",
+    cell: (item) =>
+      item.minimum_quantity == null ? <Dash /> : formatInteger(item.minimum_quantity),
   },
   {
     id: "status",
     header: text.columns.status,
-    cell: (item) => (
-      <StatusBadge tone={item.is_active ? "success" : "neutral"}>
-        {item.is_active ? text.active : inventoryMessages.badges.inactive}
-      </StatusBadge>
-    ),
+    cell: (item) => <ItemStatus item={item} />,
   },
 ];
 
-/** Um filtro de lista fixa: rótulo visível e a opção vazia que significa "sem filtro". */
-function FilterSelect({
-  id,
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  options: readonly (readonly [value: string, label: string])[];
-  onChange: (value: string) => void;
-}) {
+/** O mesmo item no celular, em duas linhas; o link cobre a linha inteira. */
+function CompactItem({ item }: { item: InventoryItemSummary }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-bold">
-        {label}
-      </label>
-      <NativeSelect
-        id={id}
-        name={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="w-full"
-      >
-        {options.map(([optionValue, optionLabel]) => (
-          <NativeSelectOption key={optionValue} value={optionValue}>
-            {optionLabel}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+    <div className="flex flex-col gap-1 text-[15px]">
+      <div className="flex items-start justify-between gap-3">
+        <Link
+          to={itemPath(item.id)}
+          className="min-w-0 text-base font-bold wrap-anywhere text-primary no-underline after:absolute after:inset-0"
+        >
+          {item.name}
+        </Link>
+        <ItemStatus item={item} />
+      </div>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0 text-sm wrap-anywhere text-muted-foreground">
+          {[categoryLabels[item.category], item.location].filter(Boolean).join(" · ")}
+        </span>
+        <span className="font-bold whitespace-nowrap tabular-nums">
+          {formatQuantity(item.quantity, item.unit)}
+        </span>
+      </div>
     </div>
   );
 }
 
 /**
- * A lista do almoxarifado (contracts/admin-screens.md §1). Os filtros e a página moram na URL, em pt-BR. A permissão de
+ * A lista do almoxarifado (contracts/admin-screens.md §1): o resumo em números, os filtros e a tabela. Os filtros e a página moram na URL, em pt-BR. A permissão de
  * ver é do guard da rota; `canWrite` só decide o que a tela oferece, e a API recusa de qualquer jeito (BR-076).
  */
 export function ItemList({ canWrite }: { canWrite: boolean }) {
@@ -178,6 +180,13 @@ export function ItemList({ canWrite }: { canWrite: boolean }) {
   }
 
   const filtered = paramsFromFilters({ ...filters, page: 1 }).size > 0;
+  // A busca e "Só abaixo do mínimo" ficam sempre à vista: não contam entre os que recolhem no celular
+  const collapsed = paramsFromFilters({
+    ...filters,
+    search: "",
+    belowMinimum: false,
+    page: 1,
+  }).size;
   const locations = query.data?.meta.locations ?? [];
   // O local do endereço continua escolhido mesmo antes de a lista de locais chegar
   const locationOptions =
@@ -186,14 +195,7 @@ export function ItemList({ canWrite }: { canWrite: boolean }) {
       : [filters.location, ...locations];
 
   const empty = filtered ? (
-    <EmptyState
-      title={text.emptyFiltered}
-      action={
-        <Button type="button" variant="outline" size="lg" onClick={clearFilters}>
-          {text.clearFilters}
-        </Button>
-      }
-    />
+    <EmptyState title={text.emptyFiltered} />
   ) : (
     <EmptyState
       title={text.empty}
@@ -210,89 +212,73 @@ export function ItemList({ canWrite }: { canWrite: boolean }) {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
       <title>{`${inventoryMessages.title} — Painel PIBLS`}</title>
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="m-0 text-[28px] leading-tight font-extrabold tracking-tight">
-            {inventoryMessages.title}
-          </h1>
-          <p className="m-0 text-muted-foreground">{inventoryMessages.subtitle}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            to="/admin/almoxarifado/relatorio"
-            className={buttonClassName({
-              variant: "outline",
-              size: "lg",
-              className: "gap-2 px-4.5 font-bold",
-            })}
-          >
-            <ChartColumnIcon aria-hidden="true" className="size-[18px]" />
-            {inventoryMessages.consumptionLink}
-          </Link>
-          <Link
-            to={movementsPath()}
-            className={buttonClassName({
-              variant: "outline",
-              size: "lg",
-              className: "gap-2 px-4.5 font-bold",
-            })}
-          >
-            <ArrowLeftRightIcon aria-hidden="true" className="size-[18px]" />
-            {inventoryMessages.movementsLink}
-          </Link>
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            disabled={csv.isPending}
-            onClick={() => csv.mutate()}
-            className="gap-2 font-bold"
-          >
-            {csv.isPending ? (
-              <Spinner aria-hidden="true" data-icon="inline-start" />
-            ) : (
-              <DownloadIcon aria-hidden="true" className="size-[18px]" />
-            )}
-            {inventoryMessages.exportList}
-          </Button>
-          {canWrite ? (
+      <InventoryHeader
+        title={inventoryMessages.title}
+        subtitle={inventoryMessages.subtitle}
+        actions={
+          canWrite ? (
             <Link
               to="/admin/almoxarifado/novo"
-              className={buttonClassName({ size: "lg", className: "gap-2 px-4.5 font-bold" })}
+              className={buttonClassName({ size: "lg", className: "font-bold" })}
             >
               <PlusIcon aria-hidden="true" className="size-[18px]" />
               {inventoryMessages.newItem}
             </Link>
-          ) : null}
-        </div>
-      </header>
+          ) : undefined
+        }
+      />
 
-      <section
-        aria-label={text.caption}
-        className="overflow-hidden rounded-[14px] border border-border bg-card"
-      >
-        <form
-          role="search"
-          onSubmit={(event) => {
-            event.preventDefault();
-            apply({ search: term.trim() });
-          }}
-          className="grid grid-cols-1 gap-3 border-b border-border px-5 py-4 sm:grid-cols-2 lg:grid-cols-[2fr_repeat(4,1fr)]"
+      <StockOverview />
+
+      <section aria-label={text.caption} className={panelClass}>
+        <FilterBar
+          fieldsClassName="md:grid-cols-4 xl:grid-cols-[1.6fr_repeat(4,1fr)]"
+          active={collapsed}
+          filtered={filtered}
+          onClear={clearFilters}
+          onSubmit={() => apply({ search: term.trim() })}
+          search={
+            <div className="flex min-w-0 flex-col gap-1 md:col-span-full xl:col-span-1">
+              <label htmlFor="f-busca" className="text-sm font-semibold">
+                {text.search}
+              </label>
+              <Input
+                id="f-busca"
+                name="busca"
+                type="search"
+                value={term}
+                maxLength={120}
+                autoComplete="off"
+                onChange={(event) => setTerm(event.target.value)}
+              />
+            </div>
+          }
+          footer={
+            <>
+              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] font-semibold">
+                <Checkbox
+                  checked={filters.belowMinimum}
+                  onCheckedChange={(belowMinimum) => apply({ belowMinimum })}
+                />
+                {text.belowMinimum}
+              </label>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={csv.isPending}
+                onClick={() => csv.mutate()}
+                className="order-last font-semibold sm:ml-auto"
+              >
+                {csv.isPending ? (
+                  <Spinner aria-hidden="true" data-icon="inline-start" />
+                ) : (
+                  <DownloadIcon aria-hidden="true" className="size-[18px]" />
+                )}
+                {inventoryMessages.exportList}
+              </Button>
+            </>
+          }
         >
-          <div className="flex min-w-0 flex-col gap-1 sm:col-span-2 lg:col-span-1">
-            <label htmlFor="f-busca" className="text-sm font-bold">
-              {text.search}
-            </label>
-            <Input
-              id="f-busca"
-              name="busca"
-              type="search"
-              value={term}
-              maxLength={120}
-              autoComplete="off"
-              onChange={(event) => setTerm(event.target.value)}
-            />
-          </div>
           <FilterSelect
             id="f-categoria"
             label={text.category}
@@ -338,14 +324,7 @@ export function ItemList({ canWrite }: { canWrite: boolean }) {
               apply({ status: INVENTORY_STATUS_FILTERS.find((s) => s === value) ?? "ativos" })
             }
           />
-          <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 font-semibold sm:col-span-2 lg:col-span-5">
-            <Checkbox
-              checked={filters.belowMinimum}
-              onCheckedChange={(belowMinimum) => apply({ belowMinimum })}
-            />
-            {text.belowMinimum}
-          </label>
-        </form>
+        </FilterBar>
 
         {query.isError ? (
           <div className="p-5">
@@ -363,18 +342,21 @@ export function ItemList({ canWrite }: { canWrite: boolean }) {
               rows={query.data?.data ?? []}
               getRowId={(item) => item.id}
               rowClassName={() => "max-md:relative"}
+              renderCompact={(item) => <CompactItem item={item} />}
               isLoading={query.isPending}
               empty={empty}
-              className="max-md:p-3"
+              className={inventoryTable}
             />
             {query.data ? (
-              <PageLinks
-                page={query.data.meta.page}
-                lastPage={query.data.meta.last_page}
-                total={query.data.meta.total}
-                perPage={query.data.meta.per_page}
-                hrefFor={(page) => inventoryListPath({ ...filters, page })}
-              />
+              <div className="border-t border-border empty:hidden">
+                <PageLinks
+                  page={query.data.meta.page}
+                  lastPage={query.data.meta.last_page}
+                  total={query.data.meta.total}
+                  perPage={query.data.meta.per_page}
+                  hrefFor={(page) => inventoryListPath({ ...filters, page })}
+                />
+              </div>
             ) : null}
           </>
         )}

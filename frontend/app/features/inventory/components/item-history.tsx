@@ -1,26 +1,16 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
-import {
-  ArchiveIcon,
-  ArchiveRestoreIcon,
-  ArrowDownToLineIcon,
-  ArrowUpFromLineIcon,
-  ClipboardCheckIcon,
-  PackagePlusIcon,
-  PencilIcon,
-  PlusIcon,
-  type LucideIcon,
-} from "lucide-react";
-import { useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "react-router";
 import { formatDateTime, formatInteger } from "~/shared/format";
 import { isApiError } from "~/shared/http/errors";
 import { messages } from "~/shared/messages";
-import { Button } from "~/shared/ui/button";
+import { DataTable, type DataTableColumn } from "~/shared/ui/data-table";
 import { ErrorState } from "~/shared/ui/error-state";
-import { LoadingBlock } from "~/shared/ui/loading-block";
-import { Spinner } from "~/shared/ui/spinner";
+import { PageLinks } from "~/shared/ui/page-links";
 import {
   HISTORY_FIELDS,
+  historyPageFromParams,
   inventoryHistoryQuery,
+  itemPath,
   type FieldValue,
   type HistoryField,
   type InventoryHistoryEntry,
@@ -35,26 +25,16 @@ import {
   categoryLabels,
   conservationLabels,
   formatSignedQuantity,
-  historyKindLabels,
   itemKindLabels,
   unitLabels,
-  type InventoryHistoryKind,
   type InventoryUnit,
 } from "../labels";
 import { inventoryMessages } from "../messages";
+import { inventoryTable, panelClass } from "../table-style";
+import { HistoryKindBadge } from "./history-kind-badge";
+import { Dash, NarrowOnly, When } from "./table-cells";
 
 const { history: text } = inventoryMessages;
-
-const KIND_ICONS: Record<InventoryHistoryKind, LucideIcon> = {
-  CADASTRO: PlusIcon,
-  ALTERACAO: PencilIcon,
-  DESATIVACAO: ArchiveIcon,
-  REATIVACAO: ArchiveRestoreIcon,
-  SALDO_INICIAL: PackagePlusIcon,
-  ENTRADA: ArrowDownToLineIcon,
-  SAIDA: ArrowUpFromLineIcon,
-  AJUSTE: ClipboardCheckIcon,
-};
 
 /** O rótulo de um código de lista fixa; um código que a tela não conhece aparece como veio. */
 function translate<T extends string>(
@@ -84,8 +64,11 @@ function describeValue(field: HistoryField, value: FieldValue): string {
   }
 }
 
-/** Uma frase por campo alterado, sempre na ordem do formulário. */
-function changeLines(entry: InventoryHistoryEntry): string[] {
+/** O que a coluna "Detalhes" diz: uma frase por campo alterado (na ordem do formulário), o cadastro ou a observação. */
+function detailLines(entry: InventoryHistoryEntry): string[] {
+  if (entry.kind === "CADASTRO") return [text.created];
+  if (entry.kind !== "ALTERACAO") return entry.note ? [entry.note] : [];
+
   return HISTORY_FIELDS.flatMap((field) => {
     const change = entry.changes?.[field];
     return change === undefined
@@ -100,60 +83,125 @@ function changeLines(entry: InventoryHistoryEntry): string[] {
   });
 }
 
-function EntryDetails({ entry, unit }: { entry: InventoryHistoryEntry; unit: InventoryUnit }) {
-  if (entry.kind === "CADASTRO") return <p className="m-0">{text.created}</p>;
+function Details({ entry }: { entry: InventoryHistoryEntry }) {
+  return detailLines(entry).map((line) => (
+    <p key={line} className="m-0 wrap-anywhere whitespace-pre-line">
+      {line}
+    </p>
+  ));
+}
 
-  if (entry.kind === "ALTERACAO") {
-    return (
-      <>
-        {changeLines(entry).map((line) => (
-          <p key={line} className="m-0 break-words whitespace-pre-line">
-            {line}
-          </p>
-        ))}
-      </>
-    );
-  }
-
-  const { quantity_delta: delta, balance_before: before, balance_after: after, note } = entry;
-  if (delta == null || before == null || after == null) return null;
+/** "30 → 25" para quem vê; "de 30 para 25" para quem ouve. */
+function Balance({ entry }: { entry: InventoryHistoryEntry }) {
+  const { balance_before: before, balance_after: after } = entry;
+  if (before == null || after == null) return <Dash />;
 
   return (
     <>
-      <p className="m-0 flex flex-wrap items-baseline gap-x-2.5 tabular-nums">
-        <span className="font-extrabold">{formatSignedQuantity(delta, unit)}</span>
-        <span className="text-muted-foreground">
-          {text.balance(formatInteger(before), formatInteger(after))}
-        </span>
-      </p>
-      {note ? <p className="m-0 break-words whitespace-pre-line">{note}</p> : null}
+      <span aria-hidden="true">
+        <span className="text-muted-foreground">{formatInteger(before)} → </span>
+        {formatInteger(after)}
+      </span>
+      <span className="sr-only">{text.balance(formatInteger(before), formatInteger(after))}</span>
     </>
   );
 }
 
+/** Cadastro, alteração e situação não mexem no saldo: não têm quantidade. */
+function Quantity({ entry, unit }: { entry: InventoryHistoryEntry; unit: InventoryUnit }) {
+  if (entry.quantity_delta == null) return <Dash />;
+  return <span className="font-bold">{formatSignedQuantity(entry.quantity_delta, unit)}</span>;
+}
+
+const columnsFor = (unit: InventoryUnit): DataTableColumn<InventoryHistoryEntry>[] => [
+  {
+    id: "when",
+    header: text.columns.when,
+    className: "whitespace-nowrap tabular-nums",
+    cell: (entry) => <When value={entry.created_at} />,
+  },
+  {
+    id: "type",
+    header: text.columns.type,
+    cell: (entry) => <HistoryKindBadge kind={entry.kind} />,
+  },
+  {
+    id: "quantity",
+    header: text.columns.quantity,
+    align: "end",
+    className: "whitespace-nowrap tabular-nums",
+    cell: (entry) => <Quantity entry={entry} unit={unit} />,
+  },
+  {
+    id: "balance",
+    header: text.columns.balance,
+    align: "end",
+    className: "whitespace-nowrap tabular-nums",
+    cell: (entry) => <Balance entry={entry} />,
+  },
+  {
+    id: "details",
+    header: text.columns.details,
+    className: "min-w-40 whitespace-normal",
+    cell: (entry) => (
+      <>
+        {detailLines(entry).length === 0 ? <Dash /> : <Details entry={entry} />}
+        <NarrowOnly>{authorName(entry.actor)}</NarrowOnly>
+      </>
+    ),
+  },
+  {
+    id: "actor",
+    header: text.columns.actor,
+    hideWhenNarrow: true,
+    className: "min-w-32 whitespace-normal",
+    cell: (entry) => authorName(entry.actor),
+  },
+];
+
+/** A mesma ocorrência no celular, em até três linhas. */
+function CompactEntry({ entry, unit }: { entry: InventoryHistoryEntry; unit: InventoryUnit }) {
+  return (
+    <div className="flex flex-col gap-1.5 text-[15px]">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <HistoryKindBadge kind={entry.kind} />
+        {entry.quantity_delta == null ? null : (
+          <span className="flex items-baseline gap-2.5 tabular-nums">
+            <Quantity entry={entry} unit={unit} />
+            <span className="text-sm">
+              <Balance entry={entry} />
+            </span>
+          </span>
+        )}
+      </div>
+      <Details entry={entry} />
+      <p className="m-0 text-sm text-muted-foreground">
+        {formatDateTime(entry.created_at)} · {authorName(entry.actor)}
+      </p>
+    </div>
+  );
+}
+
 /**
- * O histórico do item (contracts/admin-screens.md §3): quem fez o quê e quando, do mais recente para o mais antigo. Só
- * leitura: nenhuma ocorrência se altera ou se apaga (BR-098). As quantidades aparecem na unidade atual do item.
+ * O histórico do item (contracts/admin-screens.md §3): uma tabela com quem fez o quê e quando, da ocorrência mais recente
+ * para a mais antiga, uma página por vez. Só leitura: nenhuma ocorrência se altera ou se apaga (BR-098). As quantidades
+ * aparecem na unidade atual do item.
  */
 export function ItemHistory({ item }: { item: InventoryItem }) {
-  const query = useInfiniteQuery(inventoryHistoryQuery(item.id));
-  // Posição da primeira ocorrência pedida em "Ver anteriores": o foco vai para ela quando chegar
-  const focusFrom = useRef<number | null>(null);
-  // Um lançamento feito entre duas páginas desloca as linhas: a mesma pode voltar na página seguinte
-  const entries = [
-    ...new Map(
-      query.data?.pages.flatMap((page) => page.data).map((entry) => [entry.id, entry]),
-    ).values(),
-  ];
+  const [params] = useSearchParams();
+  const query = useQuery(inventoryHistoryQuery(item.id, historyPageFromParams(params)));
 
   return (
-    <section aria-labelledby="i-historico" className="flex flex-col gap-3">
-      <h2 id="i-historico" className="m-0 text-2xl font-extrabold tracking-tight">
-        {text.title}
-      </h2>
+    <section aria-labelledby="i-historico" className={panelClass}>
+      <div className="border-b border-border px-4 py-4 md:px-5">
+        <h2 id="i-historico" className="m-0 text-xl font-extrabold tracking-tight">
+          {text.title}
+        </h2>
+        <p className="m-0 text-[15px] text-muted-foreground">{text.subtitle}</p>
+      </div>
 
-      {query.data === undefined ? (
-        query.isError ? (
+      {query.isError ? (
+        <div className="p-5">
           <ErrorState
             headingLevel="h3"
             title={text.loadError}
@@ -161,62 +209,35 @@ export function ItemHistory({ item }: { item: InventoryItem }) {
             onRetry={() => void query.refetch()}
             retrying={query.isFetching}
           />
-        ) : (
-          <LoadingBlock count={3} />
-        )
+        </div>
       ) : (
-        <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
-          {entries.map((entry, index) => {
-            const Icon = KIND_ICONS[entry.kind];
-            return (
-              <li
-                key={entry.id}
-                tabIndex={-1}
-                ref={(element) => {
-                  if (element !== null && focusFrom.current === index) {
-                    focusFrom.current = null;
-                    element.focus();
-                  }
-                }}
-                className="flex gap-3 rounded-[14px] border border-border bg-card p-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <h3 className="m-0 text-base font-extrabold">{historyKindLabels[entry.kind]}</h3>
-                  <EntryDetails entry={entry} unit={item.unit} />
-                  <p className="m-0 text-sm text-muted-foreground">
-                    {text.by(authorName(entry.actor), formatDateTime(entry.created_at))}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-
-      {query.hasNextPage ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          className="self-start"
-          disabled={query.isFetchingNextPage}
-          onClick={() => {
-            focusFrom.current = entries.length;
-            void query.fetchNextPage();
-          }}
-        >
-          {query.isFetchingNextPage ? (
-            <Spinner aria-hidden="true" data-icon="inline-start" />
+        <>
+          <DataTable
+            caption={text.title}
+            columns={columnsFor(item.unit)}
+            rows={query.data?.data ?? []}
+            getRowId={(entry) => entry.id}
+            isLoading={query.isPending}
+            renderCompact={(entry) => <CompactEntry entry={entry} unit={item.unit} />}
+            className={inventoryTable}
+          />
+          {query.data ? (
+            <div className="border-t border-border empty:hidden">
+              <PageLinks
+                page={query.data.meta.page}
+                lastPage={query.data.meta.last_page}
+                total={query.data.meta.total}
+                perPage={query.data.meta.per_page}
+                hrefFor={(page) => itemPath(item.id, page)}
+                keepScroll
+              />
+            </div>
           ) : null}
-          {text.older}
-        </Button>
-      ) : null}
-      {query.isFetchNextPageError ? (
-        <p role="alert" className="m-0 font-semibold text-destructive">
-          {text.loadError}
-        </p>
-      ) : null}
+        </>
+      )}
+      <p className="sr-only" aria-live="polite">
+        {query.isFetching && !query.isPending ? messages.common.loading : ""}
+      </p>
     </section>
   );
 }
