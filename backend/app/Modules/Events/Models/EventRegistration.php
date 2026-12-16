@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Carbon;
 
 /**
@@ -31,12 +33,15 @@ use Illuminate\Support\Carbon;
  * @property Carbon $consent_at
  * @property string $consent_version
  * @property Carbon|null $health_consent_at
+ * @property int|null $party_people
+ * @property int|null $party_pix_cents
  */
 #[UseFactory(EventRegistrationFactory::class)]
 #[Table(name: 'event_registrations')]
 #[Fillable([
     'event_id', 'participant_name', 'participant_name_normalized', 'phone', 'email', 'guardian_name',
     'guardian_phone', 'guardian_consent_at', 'answers', 'consent_at', 'consent_version', 'health_consent_at',
+    'party_people', 'party_pix_cents',
 ])]
 class EventRegistration extends Model
 {
@@ -56,6 +61,8 @@ class EventRegistration extends Model
             'consent_at' => 'datetime',
             'health_consent_at' => 'datetime',
             'created_at' => 'datetime',
+            'party_people' => 'integer',
+            'party_pix_cents' => 'integer',
         ];
     }
 
@@ -63,5 +70,16 @@ class EventRegistration extends Model
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class, 'event_id');
+    }
+
+    /**
+     * Os itens que a inscrição leva numa confraternização (ADR-031), com as unidades em `pivot->quantity`.
+     *
+     * @return BelongsToMany<PartyItem, $this, Pivot, 'pivot'>
+     */
+    public function partyItems(): BelongsToMany
+    {
+        return $this->belongsToMany(PartyItem::class, 'event_registration_items', 'registration_id', 'item_id')
+            ->withPivot('quantity');
     }
 }

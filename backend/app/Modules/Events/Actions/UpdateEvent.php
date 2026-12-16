@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Events\Actions;
 
 use App\Modules\Access\Models\User;
+use App\Modules\Events\Enums\EventFormModel;
 use App\Modules\Events\Models\Event;
 use App\Modules\Events\ValueObjects\FormSchema;
+use App\Modules\Events\ValueObjects\PartyConfig;
+use App\Modules\Events\ValueObjects\PartyItemList;
 use App\Modules\Platform\Audit\AuditAction;
 use App\Modules\Platform\Audit\AuditLogger;
 use App\Modules\Platform\DomainEvents\PublicContentChanged;
@@ -19,6 +22,9 @@ use Illuminate\Support\Facades\DB;
  * - Datas: o resultado final precisa ser coerente (BR-025, BR-026), mesmo mudando só uma delas.
  * - Vagas: nunca abaixo do número de inscritos (BR-027).
  * - Formulário: remover campo ou trocar o tipo de um campo com inscrições existentes exige `confirm_schema_change` (BR-029).
+ * - Modelo do formulário (ADR-031): só muda sem inscrições (BR-109). A confraternização pede sempre o nome e o telefone,
+ *   não tem perguntas dinâmicas e sincroniza os itens com a linha do evento travada (BR-107); ao voltar para o padrão,
+ *   as regras e os itens dela saem.
  * - `is_published` publica ou despublica; "Encerrar inscrições" é `registration_deadline` = agora.
  * - A página inicial é regenerada uma vez só, e só se o evento está ou estava publicado.
  */
@@ -30,14 +36,16 @@ final class UpdateEvent
         private readonly AssertEventDates $assertDates,
         private readonly PublishEvent $publish,
         private readonly UnpublishEvent $unpublish,
+        private readonly SyncPartyItems $syncPartyItems,
         private readonly AuditLogger $audit,
     ) {}
 
     /**
      * @param  array<string, mixed>  $changes  `title`, `slug`, `ministry_id` (nulo = sem ministério), `description`, `starts_at`,
      *                                         `ends_at`, `location`, `max_spots`, `registration_deadline`, `has_minors`,
-     *                                         `asks_participant_name`, `asks_phone`, `asks_email`, `is_published` e
-     *                                         `form_schema` (um `FormSchema`); datas em UTC
+     *                                         `asks_participant_name`, `asks_phone`, `asks_email`, `is_published`,
+     *                                         `form_schema` (um `FormSchema`), `form_model`, `party_config` e
+     *                                         `party_items`; datas em UTC
      */
     public function __invoke(Event $event, array $changes, bool $confirmSchemaChange, User $actor): SavedEvent
     {
@@ -46,13 +54,14 @@ final class UpdateEvent
         }
 
         $this->assertCoherentDates($event, $changes);
+        $changes = $this->applyFormModel($event, $changes);
         $this->assertRegistrationRules($event, $changes, $confirmSchemaChange);
 
         $derived = array_key_exists('description', $changes)
             ? ($this->prepare)((string) $changes['description'])
             : ['fields' => [], 'sanitizationWarning' => false];
 
-        $plain = array_diff_key($changes, ['description' => true, 'form_schema' => true, 'is_published' => true]);
+        $plain = array_diff_key($changes, ['description' => true, 'form_schema' => true, 'is_published' => true, 'party_config' => true, 'party_items' => true]);
 
         return $this->ensureSlugIsFree->guard(function () use ($event, $changes, $plain, $derived, $actor): SavedEvent {
             return DB::transaction(function () use ($event, $changes, $plain, $derived, $actor): SavedEvent {
@@ -63,8 +72,16 @@ final class UpdateEvent
                 if (isset($changes['form_schema']) && $changes['form_schema'] instanceof FormSchema) {
                     $event->form_schema = $changes['form_schema']->toArray();
                 }
+                if (array_key_exists('party_config', $changes)) {
+                    $config = $changes['party_config'];
+                    $event->party_config = $config instanceof PartyConfig ? $config->toArray() : null;
+                }
 
+                $itemsChanged = $this->syncItems($event, $changes);
                 $changed = array_values(array_diff(array_keys($event->getDirty()), ['excerpt']));
+                if ($itemsChanged) {
+                    $changed[] = 'party_items';
+                }
 
                 if ($changed !== []) {
                     $event->updated_by = $actor->getKey();
@@ -86,6 +103,65 @@ final class UpdateEvent
                 return new SavedEvent($event, $derived['sanitizationWarning']);
             });
         });
+    }
+
+    /**
+     * O modelo do formulário (ADR-031). Trocar de modelo só sem inscrições (BR-109). Na confraternização, o nome e o
+     * telefone ficam sempre pedidos e as perguntas dinâmicas saem; ao virar confraternização sem mandar as regras, valem
+     * as padrão. Ao voltar para o padrão, as regras e os itens dela saem.
+     *
+     * @param  array<string, mixed>  $changes
+     * @return array<string, mixed>
+     */
+    private function applyFormModel(Event $event, array $changes): array
+    {
+        $target = $changes['form_model'] ?? $event->form_model;
+        $switching = $target !== $event->form_model;
+
+        if ($switching && $event->registrations()->exists()) {
+            throw new BusinessRuleException('FORM_MODEL_LOCKED', __('business.BR-109'));
+        }
+
+        if ($target === EventFormModel::Party) {
+            $changes['asks_participant_name'] = true;
+            $changes['asks_phone'] = true;
+            unset($changes['form_schema']);
+
+            if ($switching) {
+                $changes['form_schema'] = FormSchema::from([]);
+                $changes['party_config'] ??= PartyConfig::defaults();
+                $changes['party_items'] ??= PartyItemList::from([]);
+            }
+
+            return $changes;
+        }
+
+        // Padrão: o que for de confraternização no pedido é ignorado; ao sair dela, as regras e os itens saem
+        unset($changes['party_config'], $changes['party_items']);
+        if ($switching) {
+            $changes['party_config'] = null;
+            $changes['party_items'] = PartyItemList::from([]);
+        }
+
+        return $changes;
+    }
+
+    /**
+     * Os itens da confraternização, sob a trava do evento: a mesma das inscrições (BR-104, BR-107).
+     *
+     * @param  array<string, mixed>  $changes
+     */
+    private function syncItems(Event $event, array $changes): bool
+    {
+        $items = $changes['party_items'] ?? null;
+
+        if (! $items instanceof PartyItemList) {
+            return false;
+        }
+
+        Event::query()->whereKey($event->getKey())->lockForUpdate()->first();
+
+        return ($this->syncPartyItems)($event, $items);
     }
 
     /**

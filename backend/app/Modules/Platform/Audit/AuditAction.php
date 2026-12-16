@@ -33,6 +33,8 @@ enum AuditAction: string
     case EventPublished = 'event.published';
     case EventUnpublished = 'event.unpublished';
     case EventDeleted = 'event.deleted';
+    case EventStockAdded = 'event.stock_added';
+    case EventStockRemoved = 'event.stock_removed';
 
     case RegistrationCancelled = 'registration.cancelled';
     case RegistrationErased = 'registration.erased';

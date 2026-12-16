@@ -11,7 +11,14 @@ import {
   string,
 } from "~/shared/http/parsers";
 import { STALE_TIME } from "~/shared/lib/query-client";
-import { EVENT_STATES, formFieldParser, pageMeta } from "./api-shared";
+import {
+  AGE_BANDS,
+  EVENT_STATES,
+  FORM_MODELS,
+  PARTY_CATEGORIES,
+  formFieldParser,
+  pageMeta,
+} from "./api-shared";
 
 /** De quanto em quanto tempo a página do evento pergunta de novo quantas vagas restam (só com a página visível). */
 export const SPOTS_REFRESH_MS = 30_000;
@@ -59,9 +66,29 @@ const detailParser = object({
   asks_phone: boolean,
   asks_email: boolean,
   form_schema: array(formFieldParser),
+  /** Ausente nas respostas de antes da confraternização (ADR-031): vale como `PADRAO`. */
+  form_model: nullish(oneOf(FORM_MODELS)),
+  party: nullish(
+    object({
+      accepts_pix: boolean,
+      pix_amount_cents: number,
+      pix_per_person: boolean,
+      pix_slots: number,
+      pix_slots_left: number,
+      accepts_no_contribution: boolean,
+      age_bands: array(oneOf(AGE_BANDS)),
+      max_companions: number,
+      /** Nulo = sem limite de pessoas. */
+      people_left: nullish(number),
+      items: array(
+        object({ id: number, name: string, category: oneOf(PARTY_CATEGORIES), remaining: number }),
+      ),
+    }),
+  ),
 });
 
 export type PublicEvent = ReturnType<typeof detailParser>;
+export type PublicParty = NonNullable<PublicEvent["party"]>;
 
 const eventsEnvelope = schema(object({ data: array(summaryParser), meta: pageMeta }));
 const eventEnvelope = schema(object({ data: detailParser }));
@@ -111,7 +138,20 @@ export interface RegistrationPayload {
   answers: Record<string, unknown>;
   consent: boolean;
   health_consent?: boolean;
+  /** Só na confraternização (ADR-031): a escolha da pessoa. */
+  party?: PartyPayload;
   website: string;
+}
+
+/** A escolha da confraternização, como a API espera (`RegistrationInput.party`). */
+export interface PartyPayload {
+  age_band: string;
+  participant_type: string;
+  invited_by?: string;
+  observation: "NORMAL" | "NAO_CONSIGO";
+  contribution?: string;
+  items: { item_id: number; quantity: number }[];
+  companions: { name: string; age_band: string }[];
 }
 
 /**
@@ -126,6 +166,14 @@ const receiptEnvelope = schema(
       participant_name: nullish(string),
       starts_at: nullish(string),
       confirmation_email_queued: nullish(boolean),
+      /** Só na confraternização: o que a pessoa vai levar, o Pix e os acompanhantes, para a tela de confirmação. */
+      party: nullish(
+        object({
+          items: array(object({ name: string, quantity: number })),
+          pix_cents: nullish(number),
+          companions: array(string),
+        }),
+      ),
     }),
   }),
 );

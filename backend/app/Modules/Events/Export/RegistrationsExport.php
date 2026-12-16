@@ -12,7 +12,8 @@ use Generator;
 
 /**
  * A planilha das inscrições de um evento (FR-061), no formato do `CsvLine` (UTF-8 com BOM e separador `;`). As colunas
- * são as mesmas do PDF do painel: os campos fixos e uma por pergunta do formulário, na ordem dele. Sem inscrições, só o
+ * são as mesmas do PDF do painel: os campos fixos e uma por pergunta do formulário, na ordem dele (na confraternização,
+ * as colunas fixas dela: faixa etária, participante, contribuição e acompanhantes). Sem inscrições, só o
  * cabeçalho. As linhas saem por *streaming*, `CHUNK` por vez.
  */
 final class RegistrationsExport
@@ -36,7 +37,7 @@ final class RegistrationsExport
     {
         yield self::BOM.CsvLine::of($this->headers());
 
-        $fields = array_values($this->event->form_schema);
+        $fields = $this->event->answerColumns();
 
         foreach ($this->event->registrations()->orderBy('created_at')->orderBy('id')->lazyById(self::CHUNK) as $registration) {
             yield CsvLine::of($this->cells($registration, $fields));
@@ -52,15 +53,15 @@ final class RegistrationsExport
             array_push($headers, 'Responsável', 'Telefone do responsável');
         }
 
-        foreach ($this->event->form_schema as $field) {
-            $headers[] = (string) ($field['label'] ?? $field['key']);
+        foreach ($this->event->answerColumns() as $column) {
+            $headers[] = $column['label'];
         }
 
         return $headers;
     }
 
     /**
-     * @param  array<int, array<string, mixed>>  $fields
+     * @param  list<array{key: string, label: string}>  $fields
      * @return list<string>
      */
     private function cells(EventRegistration $registration, array $fields): array

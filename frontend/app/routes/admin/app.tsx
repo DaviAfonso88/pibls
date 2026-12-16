@@ -25,6 +25,7 @@ const Ministerios = lazy(() => import("./ministerios"));
 const Eventos = lazy(() => import("./eventos"));
 const Evento = lazy(() => import("./evento"));
 const Inscritos = lazy(() => import("./inscritos"));
+const EstoqueEvento = lazy(() => import("./estoque-evento"));
 const Almoxarifado = lazy(() => import("./almoxarifado"));
 const AlmoxarifadoFormulario = lazy(() => import("./almoxarifado-form"));
 const AlmoxarifadoItem = lazy(() => import("./almoxarifado-item"));
@@ -81,6 +82,7 @@ export default function AdminApp() {
             <Route path="eventos/novo" element={<Evento />} />
             <Route path="eventos/:id" element={<Evento />} />
             <Route path="eventos/:id/inscritos" element={<Inscritos />} />
+            <Route path="eventos/:id/estoque" element={<EstoqueEvento />} />
             <Route path="almoxarifado" element={<Almoxarifado />} />
             <Route path="almoxarifado/novo" element={<AlmoxarifadoFormulario />} />
             <Route path="almoxarifado/movimentacoes" element={<AlmoxarifadoMovimentacoes />} />

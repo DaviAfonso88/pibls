@@ -37,8 +37,16 @@ export function answerText(answer: RegistrationAnswer | undefined): string {
   return date ? `${date[3]}/${date[2]}/${date[1]}` : text;
 }
 
+/** As colunas da confraternização (ADR-031), as mesmas do servidor (`PartyRegistration::COLUMNS`). */
+export const PARTY_COLUMNS = [
+  { key: "faixa_etaria", label: "Faixa etária" },
+  { key: "participante", label: "Participante" },
+  { key: "contribuicao", label: "Contribuição" },
+  { key: "acompanhantes", label: "Acompanhantes" },
+] as const;
+
 export function registrationColumns(
-  event: Pick<AdminEvent, "has_minors" | "form_schema">,
+  event: Pick<AdminEvent, "has_minors" | "form_schema"> & Partial<Pick<AdminEvent, "form_model">>,
 ): RegistrationColumn[] {
   const columns: RegistrationColumn[] = [
     {
@@ -70,7 +78,12 @@ export function registrationColumns(
     );
   }
 
-  for (const field of event.form_schema) {
+  const answerColumns =
+    event.form_model === "FESTA"
+      ? PARTY_COLUMNS
+      : event.form_schema.map((field) => ({ key: field.key, label: field.label }));
+
+  for (const field of answerColumns) {
     columns.push({
       id: `answer-${field.key}`,
       header: field.label,

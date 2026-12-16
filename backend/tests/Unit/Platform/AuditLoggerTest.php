@@ -133,7 +133,7 @@ it('cobre todas as ações auditadas de Security → Audit logs', function () {
         'auth.password_changed', 'lead.status_changed', 'lead.assigned', 'lead.erased', 'bulletin.created',
         'bulletin.updated', 'bulletin.pdf_replaced', 'bulletin.deleted', 'palavra_viva.created',
         'palavra_viva.updated', 'palavra_viva.deleted', 'event.created', 'event.updated', 'event.published',
-        'event.unpublished', 'event.deleted', 'registration.cancelled', 'registration.erased',
+        'event.unpublished', 'event.deleted', 'event.stock_added', 'event.stock_removed', 'registration.cancelled', 'registration.erased',
         'registrations.exported', 'ministry.created', 'ministry.updated', 'ministry.deleted', 'setting.updated',
         'pix.updated', 'retention.purged', 'release.activated', 'release.rolled_back', 'inventory_item.created',
         'inventory_item.updated', 'inventory_item.deactivated', 'inventory_item.reactivated', 'inventory.exported',

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Events\Http\Requests;
 
+use App\Modules\Events\Enums\EventFormModel;
 use App\Modules\Events\Models\Event;
 use App\Modules\Events\ValueObjects\FormSchema;
+use App\Modules\Events\ValueObjects\PartyConfig;
+use App\Modules\Events\ValueObjects\PartyItemList;
 use App\Shared\Support\PublicationInstant;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -20,6 +23,9 @@ use Illuminate\Validation\Rule;
 final class UpdateEventRequest extends FormRequest
 {
     private ?FormSchema $schema = null;
+
+    /** @var array{config: PartyConfig, items: PartyItemList}|null */
+    private ?array $party = null;
 
     public function authorize(): bool
     {
@@ -57,6 +63,9 @@ final class UpdateEventRequest extends FormRequest
             'is_published' => ['sometimes', 'required', 'boolean'],
             'form_schema' => ['sometimes', 'array'],
             'confirm_schema_change' => ['sometimes', 'nullable', 'boolean'],
+            'form_model' => ['sometimes', 'required', Rule::enum(EventFormModel::class)],
+            'party_config' => ['sometimes', 'array'],
+            'party_items' => ['sometimes', 'array'],
         ];
     }
 
@@ -72,6 +81,11 @@ final class UpdateEventRequest extends FormRequest
     {
         if ($this->exists('form_schema')) {
             $this->schema = StoreEventRequest::parseSchema($this->input('form_schema'));
+        }
+
+        // A confraternização vai inteira: regras e itens juntos, para a regra de "item ou Pix" (BR-108) valer
+        if ($this->exists('party_config') || $this->exists('party_items')) {
+            $this->party = StoreEventRequest::parseParty($this->input('party_config', []), $this->input('party_items', []));
         }
     }
 
@@ -120,6 +134,15 @@ final class UpdateEventRequest extends FormRequest
 
         if ($this->schema !== null) {
             $changes['form_schema'] = $this->schema;
+        }
+
+        if ($this->exists('form_model')) {
+            $changes['form_model'] = EventFormModel::from((string) $this->input('form_model'));
+        }
+
+        if ($this->party !== null) {
+            $changes['party_config'] = $this->party['config'];
+            $changes['party_items'] = $this->party['items'];
         }
 
         return $changes;

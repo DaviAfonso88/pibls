@@ -7,6 +7,13 @@ import type {
   FormFieldInput,
   FormFieldType,
 } from "./admin-api";
+import {
+  defaultPartySettings,
+  partyConfigInput,
+  partyItemsInput,
+  partyItemsOf,
+  partySettingsOf,
+} from "./party-admin";
 import type { EventValues } from "./schemas";
 
 /**
@@ -169,6 +176,9 @@ export function emptyValues(ministryId: number | null): EventValues {
     asks_phone: true,
     asks_email: true,
     form_schema: [],
+    form_model: "PADRAO",
+    party: defaultPartySettings(),
+    party_items: [],
   };
 }
 
@@ -191,6 +201,9 @@ export function valuesOf(event: AdminEvent): EventValues {
     asks_phone: event.asks_phone,
     asks_email: event.asks_email,
     form_schema: fieldsFromApi(event.form_schema),
+    form_model: event.form_model ?? "PADRAO",
+    party: partySettingsOf(event),
+    party_items: partyItemsOf(event),
   };
 }
 
@@ -211,7 +224,17 @@ export function toInput(values: EventValues): EventInput {
     asks_participant_name: values.asks_participant_name,
     asks_phone: values.asks_phone,
     asks_email: values.asks_email,
-    form_schema: fieldsToInput(values.form_schema),
+    form_schema: values.form_model === "FESTA" ? [] : fieldsToInput(values.form_schema),
+    form_model: values.form_model,
+    // A confraternização sempre pede o nome e o telefone (ADR-031); o servidor força do mesmo jeito
+    ...(values.form_model === "FESTA"
+      ? {
+          asks_participant_name: true,
+          asks_phone: true,
+          party_config: partyConfigInput(values.party),
+          party_items: partyItemsInput(values.party_items),
+        }
+      : {}),
   };
 }
 

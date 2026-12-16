@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Access\Http\PanelMiddleware;
 use App\Modules\Events\Http\Controllers\AdminEventsController;
 use App\Modules\Events\Http\Controllers\EventBannerController;
+use App\Modules\Events\Http\Controllers\PartyStockController;
 use App\Modules\Events\Http\Controllers\PublicEventsController;
 use App\Modules\Events\Http\Controllers\PublicRegistrationController;
 use App\Modules\Events\Http\Controllers\RegistrationsController;
@@ -46,6 +47,12 @@ Route::middleware(['feature:events', ...PanelMiddleware::STACK])->prefix('admin/
             ->middleware('throttle:'.RateLimiters::ADMIN_EXPORT)
             ->name('admin.events.registrations.export');
         Route::delete('{event}/registrations/{registration}', [RegistrationsController::class, 'destroy'])->name('admin.events.registrations.destroy');
+    });
+
+    // Estoque da confraternização (ADR-031): o item na URL precisa ser do evento da URL, senão 404
+    Route::get('{event}/party-stock', [PartyStockController::class, 'show'])->whereNumber('event')->name('admin.events.party-stock.show');
+    Route::scopeBindings()->whereNumber(['event', 'partyItem'])->group(function () {
+        Route::post('{event}/party-items/{partyItem}/stock', [PartyStockController::class, 'adjust'])->name('admin.events.party-items.stock');
     });
 });
 

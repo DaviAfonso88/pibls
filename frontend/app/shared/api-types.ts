@@ -513,6 +513,40 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/admin/events/{event}/party-stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /api/admin/events/{id}/party-stock` */
+        get: operations["admin.events.party-stock.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/events/{event}/party-items/{partyItem}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /api/admin/events/{id}/party-items/{itemId}/stock`: acrescenta ou retira unidades (BR-106) */
+        post: operations["admin.events.party-items.stock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/forgot-password": {
         parameters: {
             query?: never;
@@ -813,6 +847,16 @@ export type webhooks = Record<string, never>;
 export type components = {
     schemas: {
         /**
+         * AdjustPartyStockRequest
+         * @description `POST /api/admin/events/{id}/party-items/{itemId}/stock` ("Reabastecer", ADR-031): acrescentar ou retirar unidades de um
+         *     item. Quem altera o evento pode (`EventPolicy::manage`); evento que não é confraternização não tem estoque (404).
+         */
+        AdjustPartyStockRequest: {
+            /** @enum {string} */
+            operation: "ADD" | "REMOVE";
+            units: number;
+        };
+        /**
          * ConservationState
          * @description Estado de conservação, só para patrimônio (BR-100).
          * @enum {string}
@@ -839,6 +883,12 @@ export type components = {
             /** Format: binary */
             banner: string;
         };
+        /**
+         * EventFormModel
+         * @description O modelo do formulário de inscrição (ADR-031). `PADRAO` é o formulário dinâmico (`form_schema`, BR-031); `FESTA` é a confraternização: faixa etária, acompanhantes e a contribuição em itens, por Pix ou nenhuma, com o estoque do evento.
+         * @enum {string}
+         */
+        EventFormModel: "PADRAO" | "FESTA";
         /**
          * EventState
          * @description Estado derivado de um evento (data-model → Events): nunca é gravado, sai da publicação, das datas, do prazo e das vagas.
@@ -987,6 +1037,8 @@ export type components = {
             answers?: string[] | null;
             consent: string;
             health_consent?: boolean | null;
+            /** @description A escolha da confraternização (ADR-031): validada pela Action, contra o evento lido sob o bloqueio */
+            party?: string[] | null;
         };
         /**
          * ReplaceBulletinPdfRequest
@@ -1050,6 +1102,9 @@ export type components = {
             asks_email?: boolean | null;
             is_published?: boolean | null;
             form_schema?: string[] | null;
+            form_model?: components["schemas"]["EventFormModel"] | null;
+            party_config?: string[] | null;
+            party_items?: string[] | null;
         };
         /**
          * StoreInventoryItemRequest
@@ -1149,6 +1204,9 @@ export type components = {
             is_published?: boolean;
             form_schema?: string[];
             confirm_schema_change?: boolean | null;
+            form_model?: components["schemas"]["EventFormModel"];
+            party_config?: string[];
+            party_items?: string[];
         };
         /**
          * UpdateInventoryItemRequest
@@ -1288,9 +1346,11 @@ export type components = {
     headers: never;
     pathItems: never;
 };
+export type SchemaAdjustPartyStockRequest = components['schemas']['AdjustPartyStockRequest'];
 export type SchemaConservationState = components['schemas']['ConservationState'];
 export type SchemaCurrentUserResource = components['schemas']['CurrentUserResource'];
 export type SchemaEventBannerRequest = components['schemas']['EventBannerRequest'];
+export type SchemaEventFormModel = components['schemas']['EventFormModel'];
 export type SchemaEventState = components['schemas']['EventState'];
 export type SchemaForgotPasswordRequest = components['schemas']['ForgotPasswordRequest'];
 export type SchemaGroupResource = components['schemas']['GroupResource'];
@@ -2725,6 +2785,109 @@ export interface operations {
             };
         };
     };
+    "admin.events.party-stock.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The event ID */
+                event: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: unknown[];
+                            pix: {
+                                enabled: boolean;
+                                amount_cents: number;
+                                per_person: boolean;
+                                slots: number;
+                                used: number;
+                                remaining: number;
+                                excess: unknown;
+                                choices: {
+                                    registration_id: string;
+                                    name: string;
+                                    phone: string;
+                                    /** @constant */
+                                    quantity: 1;
+                                    pix_cents: string;
+                                }[];
+                            };
+                            people: {
+                                count: number;
+                                limit: number | null;
+                                registrations: number;
+                            };
+                            registrations: {
+                                registration_id: string;
+                                name: string;
+                                phone: string;
+                                people: string | 1;
+                                items: {
+                                    id: string;
+                                    name: string;
+                                    quantity: number;
+                                }[];
+                                pix_cents: string;
+                            }[];
+                            can_manage: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.events.party-items.stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The event ID */
+                event: number;
+                /** @description The party item ID */
+                partyItem: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustPartyStockRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            name: string;
+                            quantity: unknown;
+                            used: string;
+                            remaining: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "auth.forgot-password": {
         parameters: {
             query?: never;
@@ -3075,6 +3238,14 @@ export interface operations {
                             participant_name: string | null;
                             starts_at: string | null;
                             confirmation_email_queued: boolean;
+                            party: {
+                                items: {
+                                    name: unknown;
+                                    quantity: string;
+                                }[];
+                                pix_cents: number | null;
+                                companions: unknown[];
+                            };
                         };
                     };
                 };

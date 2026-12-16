@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Events\Models;
 
 use App\Modules\Access\Models\User;
+use App\Modules\Events\Enums\EventFormModel;
 use App\Modules\Events\Enums\EventState;
+use App\Modules\Events\ValueObjects\PartyConfig;
+use App\Modules\Events\ValueObjects\PartyRegistration;
 use App\Modules\Ministries\Models\MinistryGroup;
 use App\Modules\Platform\Files\UploadStore;
 use Carbon\CarbonInterface;
@@ -14,6 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -42,17 +46,20 @@ use Illuminate\Support\Carbon;
  * @property bool $asks_email
  * @property bool $is_published
  * @property array<int, array<string, mixed>> $form_schema
+ * @property EventFormModel $form_model
+ * @property array<string, mixed>|null $party_config
  * @property Carbon|null $updated_at
  * @property-read MinistryGroup|null $ministry
  * @property-read User|null $updater
  * @property-read int|null $registrations_count
+ * @property-read Collection<int, PartyItem> $partyItems
  */
 #[UseFactory(EventFactory::class)]
 #[Table(name: 'events')]
 #[Fillable([
     'title', 'slug', 'ministry_id', 'description', 'excerpt', 'starts_at', 'ends_at', 'location', 'banner_path',
     'max_spots', 'registration_deadline', 'has_minors', 'asks_participant_name', 'asks_phone', 'asks_email',
-    'is_published', 'form_schema', 'created_by', 'updated_by',
+    'is_published', 'form_schema', 'form_model', 'party_config', 'created_by', 'updated_by',
 ])]
 class Event extends Model
 {
@@ -68,6 +75,7 @@ class Event extends Model
         'asks_participant_name' => true,
         'asks_phone' => true,
         'asks_email' => true,
+        'form_model' => 'PADRAO',
     ];
 
     /**
@@ -86,6 +94,8 @@ class Event extends Model
             'asks_email' => 'boolean',
             'is_published' => 'boolean',
             'form_schema' => 'array',
+            'form_model' => EventFormModel::class,
+            'party_config' => 'array',
         ];
     }
 
@@ -105,6 +115,50 @@ class Event extends Model
     public function registrations(): HasMany
     {
         return $this->hasMany(EventRegistration::class, 'event_id');
+    }
+
+    /**
+     * Os itens da confraternização, na ordem do formulário (ADR-031).
+     *
+     * @return HasMany<PartyItem, $this>
+     */
+    public function partyItems(): HasMany
+    {
+        return $this->hasMany(PartyItem::class, 'event_id')->orderBy('position')->orderBy('id');
+    }
+
+    public function isParty(): bool
+    {
+        return $this->form_model === EventFormModel::Party;
+    }
+
+    /** As regras da confraternização; num evento de outro modelo, os padrões. */
+    public function partyConfig(): PartyConfig
+    {
+        return PartyConfig::stored($this->party_config);
+    }
+
+    /**
+     * As colunas das respostas na lista de inscritos, no PDF e no CSV: as perguntas do formulário dinâmico ou, na
+     * confraternização, as fixas dela.
+     *
+     * @return list<array{key: string, label: string}>
+     */
+    public function answerColumns(): array
+    {
+        if ($this->isParty()) {
+            $columns = [];
+            foreach (PartyRegistration::COLUMNS as $key => $label) {
+                $columns[] = ['key' => $key, 'label' => $label];
+            }
+
+            return $columns;
+        }
+
+        return array_values(array_map(
+            fn (array $field): array => ['key' => (string) $field['key'], 'label' => (string) ($field['label'] ?? $field['key'])],
+            $this->form_schema,
+        ));
     }
 
     /**
