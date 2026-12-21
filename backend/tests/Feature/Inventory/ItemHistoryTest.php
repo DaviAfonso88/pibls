@@ -115,7 +115,7 @@ it('responde 404 para item que não existe', function () {
     getJson(historyUrl(999999))->assertNotFound()->assertJsonPath('error.code', 'NOT_FOUND');
 });
 
-it('BR-098 não existe rota para alterar ou excluir ocorrência nem item', function () {
+it('BR-098 não existe rota para alterar ou excluir ocorrência', function () {
     $item = InventoryItem::factory()->withInitialBalance(5)->create();
     $entry = $item->history()->latest('id')->firstOrFail();
     asStaff('ALMOXARIFADO');
@@ -128,7 +128,6 @@ it('BR-098 não existe rota para alterar ou excluir ocorrência nem item', funct
         deleteJson(historyUrl($item->getKey())),
         patchJson("/api/admin/inventory/history/{$entry->getKey()}", ['note' => 'x']),
         deleteJson("/api/admin/inventory/history/{$entry->getKey()}"),
-        deleteJson("/api/admin/inventory/items/{$item->getKey()}"),
         patchJson("/api/admin/inventory/items/{$item->getKey()}/movements/{$entry->getKey()}", ['note' => 'x']),
         deleteJson("/api/admin/inventory/items/{$item->getKey()}/movements/{$entry->getKey()}"),
     ];

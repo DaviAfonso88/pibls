@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Almoxarifado (spec 002). Roda contra o build servido com a API de verdade (Apache local em http://localhost:8080 ou
 // homologação), com os usuários do LocalDevelopmentSeeder. Os itens são fictícios e têm um marcador único por rodada; como
-// item nunca é excluído, os criados aqui ficam no banco local.
+// item com movimentação não é excluído, os criados aqui ficam no banco local.
 //
 // Variáveis: E2E_USERS_PASSWORD (a TEST_USERS_PASSWORD do backend). Sem ela, a suíte é pulada.
 //
@@ -57,7 +57,7 @@ const itemsTable = (page: Page) => page.getByRole("table", { name: "Itens do alm
 test.describe.configure({ mode: "serial" });
 
 test.describe("Almoxarifado: cadastro e organização dos itens @inventory-us1", () => {
-  test("quem gerencia o estoque cadastra, encontra sem acento, edita e desativa", async ({
+  test("quem gerencia o estoque cadastra, encontra sem acento, edita, desativa e exclui", async ({
     page,
   }) => {
     await signIn(page, "almoxarifado@pibls.test");
@@ -121,6 +121,17 @@ test.describe("Almoxarifado: cadastro e organização dos itens @inventory-us1",
     await expect(page).toHaveURL(/[?&]situacao=inativos/);
     await expect(itemsTable(page).getByRole("link", { name: EMPTY_BOX })).toBeVisible();
     await checkAccessibility(page);
+
+    // Sem entrada, saída ou ajuste, o cadastro pode ser excluído (BR-102)
+    await itemsTable(page).getByRole("link", { name: EMPTY_BOX }).click();
+    await page.getByRole("button", { name: "Excluir" }).click();
+    await checkAccessibility(page);
+    await page.getByRole("alertdialog").getByRole("button", { name: "Excluir" }).click();
+    await expect(page.getByText("Item excluído.")).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/almoxarifado$/);
+    await page.goto(`/admin/almoxarifado?situacao=todos&busca=${RUN}`);
+    await expect(itemsTable(page).getByRole("link", { name: BOWL })).toBeVisible();
+    await expect(itemsTable(page).getByRole("link", { name: EMPTY_BOX })).toHaveCount(0);
   });
 
   test("quem não tem permissão do estoque não vê o menu nem entra pelo endereço", async ({
@@ -240,16 +251,16 @@ test.describe("Almoxarifado: quem cadastrou, alterou e movimentou @inventory-us3
     await expect(page.getByText(/^Última alteração por Teste Almoxarifado Dois em /)).toBeVisible();
 
     const history = page.getByRole("region", { name: "Histórico" });
-    const entries = history.getByRole("listitem");
+    const entries = history.getByRole("table", { name: "Histórico" }).locator("tbody tr");
     await expect(entries).toHaveCount(4);
     await expect(entries.nth(0)).toContainText("Saída");
     await expect(entries.nth(0)).toContainText("−3 unidades");
     await expect(entries.nth(0)).toContainText("de 8 para 5");
-    await expect(entries.nth(0)).toContainText("por Teste Almoxarifado Dois");
+    await expect(entries.nth(0).getByRole("cell").last()).toHaveText("Teste Almoxarifado Dois");
     await expect(entries.nth(1)).toContainText(
       "Alterou Local: “Despensa da cozinha” → “Salão social”",
     );
-    await expect(entries.nth(1)).toContainText("por Teste Almoxarifado Dois");
+    await expect(entries.nth(1).getByRole("cell").last()).toHaveText("Teste Almoxarifado Dois");
     await expect(entries.nth(2)).toContainText("Saldo inicial");
     await expect(entries.nth(3)).toContainText("Cadastrou o item");
     await expect(entries.nth(3)).not.toContainText("Dois");
@@ -276,9 +287,16 @@ test.describe("Almoxarifado: quem só consulta @inventory-us4", () => {
     await itemsTable(page).getByRole("link", { name: "Papel A4", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Papel A4" })).toBeVisible();
     await expect(
-      page.getByRole("region", { name: "Histórico" }).getByRole("listitem").first(),
+      page.getByRole("table", { name: "Histórico" }).locator("tbody tr").first(),
     ).toBeVisible();
-    for (const name of ["Entrada", "Saída", "Ajuste de contagem", "Desativar", "Reativar"]) {
+    for (const name of [
+      "Entrada",
+      "Saída",
+      "Ajuste de contagem",
+      "Desativar",
+      "Reativar",
+      "Excluir",
+    ]) {
       await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
     }
     await expect(page.getByRole("link", { name: "Editar" })).toHaveCount(0);
@@ -374,7 +392,8 @@ test.describe("Almoxarifado: movimentações e planilha @inventory-us6", () => {
     const page = await context.newPage();
     await signIn(page, "consulta-estoque@pibls.test");
     await page.goto("/admin/almoxarifado");
-    await page.getByRole("link", { name: "Movimentações" }).click();
+    const sections = page.getByRole("navigation", { name: "Seções do almoxarifado" });
+    await sections.getByRole("link", { name: "Movimentações" }).click();
     const movements = page.getByRole("table", { name: "Movimentações do almoxarifado" });
     await expect(movements).toBeVisible();
 

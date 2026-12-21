@@ -43,17 +43,20 @@ async function openHistory() {
   return view;
 }
 
-/** O texto de cada ocorrência, com os espaços que não quebram trocados por espaços comuns. */
-async function entryTexts(): Promise<string[]> {
-  await screen.findAllByRole("listitem");
-  const list = screen.getByRole("heading", { level: 2, name: "Histórico" }).closest("section");
-  return within(list as HTMLElement)
-    .getAllByRole("listitem")
-    .map((item) => (item.textContent ?? "").replace(/\s/g, " "));
+const table = () => screen.findByRole("table", { name: "Histórico" });
+
+/** O texto de cada célula, linha a linha, com os espaços que não quebram trocados por espaços comuns. */
+async function rowTexts(): Promise<string[][]> {
+  const [, ...rows] = within(await table()).getAllByRole("row");
+  return rows.map((row) =>
+    within(row)
+      .getAllByRole("cell")
+      .map((cell) => (cell.textContent ?? "").replace(/\s/g, " ")),
+  );
 }
 
 describe("histórico do item", () => {
-  it("mostra cada tipo com o rótulo, a quantidade com sinal, o saldo, a observação e quem fez", async () => {
+  it("FR-019 mostra em tabela o tipo, a quantidade com sinal, o saldo, a observação e quem fez", async () => {
     serveHistory(
       historyEnvelope([
         historyEntryFixture({ id: 8, kind: "REATIVACAO" }),
@@ -96,18 +99,37 @@ describe("histórico do item", () => {
     );
     const { container } = await openHistory();
 
-    const texts = await entryTexts();
-    const by = "por Alice Almoxarife · 20/11/2026 às 10h00";
+    expect(
+      within(await table())
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual(["Data e hora", "O que houve", "Quantidade", "Saldo", "Detalhes", "Quem fez"]);
 
-    expect(texts).toEqual([
-      `Reativação${by}`,
-      "Desativaçãopor Bruno Saiu (inativo) · 20/11/2026 às 10h00",
-      `Ajuste de contagem−3 pacotesde 25 para 22Inventário${by}`,
-      `Saída−1 pacotede 26 para 25${by}`,
-      `Entrada+6 pacotesde 20 para 26${by}`,
-      `Saldo inicial+1.200 pacotesde 0 para 1.200${by}`,
-      `CadastroCadastrou o item${by}`,
+    const when = "20/11/2026 às 10h00";
+    const alice = "Alice Almoxarife";
+    const bruno = "Bruno Saiu (inativo)";
+    // "30 → 25" é para quem vê; "de 30 para 25", para quem ouve. Quem fez também está sob os detalhes: é onde aparece
+    // quando a tabela é estreita e a coluna some
+    expect(await rowTexts()).toEqual([
+      [when, "Reativação", "—", "—", `—${alice}`, alice],
+      [when, "Desativação", "—", "—", `—${bruno}`, bruno],
+      [
+        when,
+        "Ajuste de contagem",
+        "−3 pacotes",
+        "25 → 22de 25 para 22",
+        `Inventário${alice}`,
+        alice,
+      ],
+      [when, "Saída", "−1 pacote", "26 → 25de 26 para 25", `—${alice}`, alice],
+      [when, "Entrada", "+6 pacotes", "20 → 26de 20 para 26", `—${alice}`, alice],
+      [when, "Saldo inicial", "+1.200 pacotes", "0 → 1.200de 0 para 1.200", `—${alice}`, alice],
+      [when, "Cadastro", "—", "—", `Cadastrou o item${alice}`, alice],
     ]);
+    // No celular, as mesmas ocorrências em linhas compactas
+    expect(
+      within(screen.getByRole("list", { name: "Histórico" })).getAllByRole("listitem"),
+    ).toHaveLength(7);
     await expectNoA11yViolations(container);
   });
 
@@ -130,9 +152,9 @@ describe("histórico do item", () => {
     );
     await openHistory();
 
-    const [text] = await entryTexts();
+    const [row] = await rowTexts();
 
-    expect(text).toContain(
+    expect(row?.[4]).toContain(
       "Alterou Categoria: “Outros” → “Copa e cozinha”" +
         "Alterou Unidade: “Caixa” → “Pacote”" +
         "Alterou Local: “Cantina” → “Almoxarifado”" +
@@ -145,33 +167,45 @@ describe("histórico do item", () => {
     serveHistory(historyEnvelope([historyEntryFixture({ id: 1 })]));
     await openHistory();
 
-    const entry = (await screen.findByText("Cadastrou o item")).closest("li") as HTMLElement;
+    await table();
+    const history = within(screen.getByRole("region", { name: "Histórico" }));
 
-    expect(within(entry).queryByRole("button")).not.toBeInTheDocument();
-    expect(within(entry).queryByRole("link")).not.toBeInTheDocument();
+    expect(history.queryByRole("button")).not.toBeInTheDocument();
+    expect(history.queryByRole("link")).not.toBeInTheDocument();
   });
 
-  it("'Ver anteriores' busca a página seguinte, leva o foco a ela e some no fim", async () => {
+  it("FR-019 troca de página no lugar, sem empilhar, e guarda a página no endereço", async () => {
     const entry = (id: number) => historyEntryFixture({ id, kind: "REATIVACAO" });
     const asked = serveHistory(
       historyEnvelope([entry(3), entry(2)], { page: 1, total: 3, last_page: 2 }),
-      // A segunda repete a última linha, como acontece quando alguém lança entre as duas
-      historyEnvelope([entry(2), historyEntryFixture({ id: 1 })], {
-        page: 2,
-        total: 4,
-        last_page: 2,
-      }),
+      historyEnvelope([historyEntryFixture({ id: 1 })], { page: 2, total: 3, last_page: 2 }),
     );
     const user = userEvent.setup();
-    await openHistory();
-    expect(await entryTexts()).toHaveLength(2);
+    const { router } = await openHistory();
+    expect(await rowTexts()).toHaveLength(2);
 
-    await user.click(screen.getByRole("button", { name: "Ver anteriores" }));
+    await user.click(screen.getByRole("link", { name: "Página 2" }));
 
-    await waitFor(async () => expect(await entryTexts()).toHaveLength(3));
+    await waitFor(async () => expect(await rowTexts()).toHaveLength(1));
+    expect((await rowTexts())[0]?.[1]).toBe("Cadastro");
     expect(asked).toEqual(["1", "2"]);
-    expect(screen.getByText("Cadastrou o item").closest("li")).toHaveFocus();
-    expect(screen.queryByRole("button", { name: "Ver anteriores" })).not.toBeInTheDocument();
+    expect(router.state.location.pathname + router.state.location.search).toBe(
+      "/admin/almoxarifado/1?pagina=2",
+    );
+    // O foco continua na paginação, no mesmo ponto da tela
+    expect(screen.getByRole("link", { name: "Página 2" })).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Página 2" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("abre direto na página do endereço", async () => {
+    const asked = serveHistory(
+      historyEnvelope([]),
+      historyEnvelope([historyEntryFixture({ id: 1 })], { page: 2, total: 26, last_page: 2 }),
+    );
+    renderAdmin("/admin/almoxarifado/1?pagina=2");
+
+    expect(await rowTexts()).toHaveLength(1);
+    expect(asked).toEqual(["2"]);
   });
 
   it("na falha, explica e deixa tentar de novo", async () => {
@@ -193,7 +227,7 @@ describe("histórico do item", () => {
     expect(await screen.findByText("Não foi possível carregar o histórico.")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
 
-    expect(await screen.findByText("Cadastrou o item")).toBeVisible();
+    expect(within(await table()).getByText("Cadastrou o item")).toBeVisible();
   });
 
   it("aparece também para quem só consulta", async () => {
@@ -201,6 +235,6 @@ describe("histórico do item", () => {
     serveHistory(historyEnvelope([historyEntryFixture({ id: 1 })]));
     await openHistory();
 
-    expect(await screen.findByText("Cadastrou o item")).toBeVisible();
+    expect(within(await table()).getByText("Cadastrou o item")).toBeVisible();
   });
 });

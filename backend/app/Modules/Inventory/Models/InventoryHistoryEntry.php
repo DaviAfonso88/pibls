@@ -19,7 +19,7 @@ use LogicException;
 /**
  * Uma linha do histórico do item: movimentação (com o saldo antes e depois) ou ocorrência de cadastro (com os campos
  * alterados). Só inclusão: alterar ou apagar é erro de programação (BR-098). O teste de arquitetura barra também a
- * escrita em massa, que não dispara os eventos do model. `note` nunca vai para log, Sentry ou auditoria.
+ * escrita em massa, que não dispara os eventos do model, menos na exclusão de um item sem movimentação (BR-102). `note` nunca vai para log, Sentry ou auditoria.
  *
  * @property int $id
  * @property int $item_id

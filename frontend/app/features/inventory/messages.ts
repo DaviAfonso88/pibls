@@ -26,18 +26,43 @@ export const inventoryRuleMessages = {
   restockBadge: "Repor", // BR-099
   restockCount: "N itens precisam de reposição", // BR-099
   conservationOnlyAssets: "O estado de conservação vale só para patrimônio.", // BR-100
+  itemHasMovements:
+    "Este item já tem movimentações e não pode ser excluído. Use a desativação para tirá-lo da lista.", // BR-102
 } as const;
 
 export const inventoryMessages = {
   title: "Almoxarifado",
   subtitle: "Materiais e patrimônio da igreja",
-  movementsLink: "Movimentações",
-  consumptionLink: "Relatório de consumo",
+  /** As abas do almoxarifado. */
+  sections: {
+    label: "Seções do almoxarifado",
+    items: "Itens",
+    movements: "Movimentações",
+    consumption: "Relatório de consumo",
+  },
   newItem: "Novo item",
   exportList: "Exportar lista",
   exportDone: "Planilha exportada.",
   exportFailed: "Não foi possível exportar a lista.",
   notAvailableName: "—",
+
+  /** Os números no topo da lista: cada um leva ao que ele conta. */
+  overview: {
+    label: "Resumo do estoque",
+    activeItems: "Itens ativos",
+    activeItemsAction: "Ver todos",
+    restock: "Para repor",
+    restockAction: "Ver o que falta",
+    movements: "Movimentações no mês",
+    movementsAction: "Ver entradas e saídas",
+    unavailable: "indisponível",
+  },
+
+  filters: {
+    toggle: "Filtros",
+    active: (total: number): string => (total === 1 ? "1 em uso" : `${total} em uso`),
+    clear: "Limpar filtros",
+  },
 
   /** O cartão do início do painel (BR-099). */
   restockCard: (total: number): string =>
@@ -63,12 +88,12 @@ export const inventoryMessages = {
     allKinds: "Todos",
     allLocations: "Todos",
     belowMinimum: "Só abaixo do mínimo",
-    clearFilters: "Limpar filtros",
     columns: {
-      name: "Nome",
+      name: "Item",
       category: "Categoria",
-      quantity: "Quantidade",
       location: "Local",
+      quantity: "Em estoque",
+      minimum: "Mínimo",
       status: "Situação",
     },
     active: "Ativo",
@@ -82,6 +107,10 @@ export const inventoryMessages = {
   form: {
     newTitle: "Novo item",
     editTitle: (name: string): string => `Editar ${name}`,
+    backToItem: "Voltar para o item",
+    identification: "O que é",
+    stock: "Quanto existe",
+    more: "Mais detalhes",
     name: "Nome",
     category: "Categoria",
     choose: "Escolha…",
@@ -115,7 +144,9 @@ export const inventoryMessages = {
   },
 
   detail: {
-    quantity: "Quantidade",
+    quantity: "Em estoque",
+    category: "Categoria",
+    kind: "Tipo",
     minimum: "Estoque mínimo",
     location: "Local",
     conservation: "Estado de conservação",
@@ -129,6 +160,11 @@ export const inventoryMessages = {
     deactivated: "Item desativado.",
     reactivate: "Reativar",
     reactivated: "Item reativado.",
+    remove: "Excluir",
+    removeTitle: (name: string): string => `Excluir ${name}?`,
+    removeBody:
+      "Use só para um item cadastrado por engano. O item e o histórico dele são apagados, e não dá para desfazer.",
+    removed: "Item excluído.",
     entry: "Entrada",
     exit: "Saída",
     adjustment: "Ajuste de contagem",
@@ -140,14 +176,21 @@ export const inventoryMessages = {
 
   history: {
     title: "Histórico",
+    subtitle: "Tudo o que aconteceu com este item, do mais recente para o mais antigo.",
+    columns: {
+      when: "Data e hora",
+      type: "O que houve",
+      quantity: "Quantidade",
+      balance: "Saldo",
+      details: "Detalhes",
+      actor: "Quem fez",
+    },
     created: "Cadastrou o item",
     balance: (before: string, after: string): string => `de ${before} para ${after}`,
     changed: (field: string, before: string, after: string): string =>
       `Alterou ${field}: ${before} → ${after}`,
     quoted: (value: string): string => `“${value}”`,
     emptyValue: "vazio",
-    by: (name: string, when: string): string => `por ${name} · ${when}`,
-    older: "Ver anteriores",
     loadError: "Não foi possível carregar o histórico.",
     fields: {
       name: "Nome",
@@ -188,6 +231,7 @@ export const inventoryMessages = {
 
   movements: {
     title: "Movimentações",
+    subtitle: "Tudo o que entrou e saiu do estoque, do mais recente para o mais antigo.",
     from: "De",
     to: "Até",
     type: "Tipo",
@@ -206,7 +250,7 @@ export const inventoryMessages = {
     },
     caption: "Movimentações do almoxarifado",
     empty: "Nenhuma movimentação neste período.",
-    itemHint: "Escolha um nome da lista de sugestões.",
+    itemHint: "Escolha um nome da lista.",
     periodError: "A data final precisa ser igual ou depois da inicial.",
     fixPeriod: "Ajuste o período para ver as movimentações.",
     loadError: "Não foi possível carregar as movimentações.",

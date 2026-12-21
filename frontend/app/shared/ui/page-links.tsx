@@ -18,12 +18,15 @@ export function PageLinks({
   total,
   perPage,
   hrefFor,
+  keepScroll = false,
 }: {
   page: number;
   lastPage: number;
   total: number;
   perPage: number;
   hrefFor: (page: number) => string;
+  /** A lista é só uma parte da tela: trocar de página não leva a rolagem de volta ao topo. */
+  keepScroll?: boolean;
 }) {
   if (lastPage <= 1) return null;
 
@@ -48,7 +51,12 @@ export function PageLinks({
       </span>
       <span className="flex flex-wrap gap-1.5">
         {page > 1 ? (
-          <Link to={hrefFor(page - 1)} className={pageClass(false)} rel="prev">
+          <Link
+            to={hrefFor(page - 1)}
+            preventScrollReset={keepScroll}
+            className={pageClass(false)}
+            rel="prev"
+          >
             {text.previous}
           </Link>
         ) : (
@@ -60,6 +68,7 @@ export function PageLinks({
           <Link
             key={number}
             to={hrefFor(number)}
+            preventScrollReset={keepScroll}
             aria-current={number === page ? "page" : undefined}
             aria-label={text.page(number)}
             className={pageClass(number === page)}
@@ -68,7 +77,12 @@ export function PageLinks({
           </Link>
         ))}
         {page < lastPage ? (
-          <Link to={hrefFor(page + 1)} className={pageClass(false)} rel="next">
+          <Link
+            to={hrefFor(page + 1)}
+            preventScrollReset={keepScroll}
+            className={pageClass(false)}
+            rel="next"
+          >
             {text.next}
           </Link>
         ) : (

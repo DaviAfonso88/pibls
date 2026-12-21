@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * Item do almoxarifado: material de consumo ou patrimônio (CAP-21). Nunca é excluído, só desativado (BR-096, BR-098).
+ * Item do almoxarifado: material de consumo ou patrimônio (CAP-21). Sai de uso pela desativação (BR-096); só é excluído sem movimentação (BR-102).
  * `quantity` só muda por movimentação (BR-091); `updated_at` e `updated_by` registram a última alteração dos dados.
  *
  * @property int $id

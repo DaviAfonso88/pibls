@@ -39,6 +39,7 @@ function inventoryWrites(InventoryItem $active, InventoryItem $empty, InventoryI
     return [
         ['POST', $items, ['name' => 'Item de quem consulta', 'category' => 'OUTROS', 'kind' => 'CONSUMO', 'unit' => 'UNIDADE', 'initial_quantity' => 1]],
         ['PATCH', "{$items}/{$active->getKey()}", ['version' => 1, 'location' => 'Outro lugar']],
+        ['DELETE', "{$items}/{$empty->getKey()}", []],
         ['POST', "{$items}/{$empty->getKey()}/deactivate", []],
         ['POST', "{$items}/{$inactive->getKey()}/reactivate", []],
         ['POST', "{$items}/{$active->getKey()}/movements", ['type' => 'ENTRADA', 'quantity' => 1]],

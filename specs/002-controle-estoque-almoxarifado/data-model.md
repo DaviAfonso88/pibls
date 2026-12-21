@@ -16,7 +16,7 @@ erDiagram
 
 | Agregado (raiz) | Contém | Módulo | Ciclo de vida |
 |---|---|---|---|
-| `InventoryItem` | `InventoryHistoryEntry` (só inclusão) | Inventory | Criado e editado no painel; desativado e reativado; **nunca excluído** |
+| `InventoryItem` | `InventoryHistoryEntry` (só inclusão) | Inventory | Criado e editado no painel; desativado e reativado; excluído só sem entrada, saída ou ajuste (BR-102) |
 
 O item e o histórico mudam juntos, numa transação, com a linha do item travada (R-04). Por isso o histórico é parte do agregado do item, como `LeadActivity` é do `Lead`.
 
@@ -56,7 +56,7 @@ O item e o histórico mudam juntos, numa transação, com a linha do item travad
 | Coluna | Tipo | Nulo | Default | Descrição |
 |---|---|---|---|---|
 | `id` | BIGINT UNSIGNED | Não | AI | PK; desempate da ordem |
-| `item_id` | BIGINT UNSIGNED | Não | — | FK → `inventory_items.id` ON DELETE RESTRICT (itens nunca são excluídos) |
+| `item_id` | BIGINT UNSIGNED | Não | — | FK → `inventory_items.id` ON DELETE RESTRICT (a exclusão da BR-102 apaga o histórico antes do item) |
 | `kind` | VARCHAR(20) | Não | — | `InventoryHistoryKind` |
 | `quantity_delta` | INT (com sinal) | Sim | NULL | Só movimentação: +entrada, −saída, ±ajuste, +saldo inicial |
 | `balance_before` | INT UNSIGNED | Sim | NULL | Só movimentação |
@@ -77,7 +77,7 @@ O item e o histórico mudam juntos, numa transação, com a linha do item travad
 
 - Linha de **movimentação** (`SALDO_INICIAL`, `ENTRADA`, `SAIDA`, `AJUSTE`): `quantity_delta`, `balance_before` e `balance_after` preenchidos; `changes` NULL.
 - Linha de **dados** (`CADASTRO`, `ALTERACAO`, `DESATIVACAO`, `REATIVACAO`): as três colunas de quantidade e `note` NULL. `ALTERACAO` sempre com `changes` não vazio; alteração sem campo mudado não grava linha.
-- Sem `UPDATE` nem `DELETE` em nenhum caminho da aplicação (BR-098; teste de arquitetura procura escrita fora de `insert`/`create` no model).
+- Sem `UPDATE` nem `DELETE` em nenhum caminho da aplicação, salvo `DeleteInventoryItem` (BR-102) (BR-098; teste de arquitetura procura escrita fora de `insert`/`create` no model).
 - O MySQL 5.7 ignora `CHECK`; as regras acima são garantidas pelas Actions e por teste.
 
 ## Enums
@@ -113,9 +113,10 @@ Migration `2026_12_01_100000_add_inventory_permissions_and_role.php`: `insertOrI
 | BR-095 | Item inativo não recebe movimentação | Movimentação | ERROR | "Este item está inativo. Reative-o para movimentar." | 409 `ITEM_INACTIVE` |
 | BR-096 | Só desativa item com saldo zero | `InventoryItem` | ERROR | "Zere o saldo com uma saída ou um ajuste antes de desativar o item." | 409 `ITEM_HAS_STOCK` |
 | BR-097 | Alteração de dados exige a `version` lida; diferente da gravada = conflito | `InventoryItem` | ERROR | "Este item foi alterado por outra pessoa enquanto você editava. Recarregue para ver a versão atual." | 409 `EDIT_CONFLICT` |
-| BR-098 | Histórico só de inclusão; itens nunca são excluídos | `InventoryHistoryEntry`, `InventoryItem` | — (invariante; teste de arquitetura e de rota) | — | Sem rota de `DELETE`; `PATCH`/`DELETE` no histórico = 405/404 |
+| BR-098 | Histórico só de inclusão; item com movimentação nunca é excluído | `InventoryHistoryEntry`, `InventoryItem` | — (invariante; teste de arquitetura e de rota) | — | `PATCH`/`DELETE` no histórico = 405/404 |
 | BR-099 | Selo "Repor": item ativo, com mínimo definido e saldo ≤ mínimo | `InventoryItem` | WARNING | "Repor" / "N itens precisam de reposição" | — |
 | BR-100 | Estado de conservação só para `PATRIMONIO`; ao mudar para `CONSUMO`, é apagado (e o valor anterior fica no histórico) | `InventoryItem` | ERROR (enviado com `CONSUMO`) | "O estado de conservação vale só para patrimônio." | 422 |
+| BR-102 | Só exclui item sem entrada, saída ou ajuste; o histórico sai junto | `InventoryItem` | ERROR | "Este item já tem movimentações e não pode ser excluído. Use a desativação para tirá-lo da lista." | 409 `ITEM_HAS_MOVEMENTS` |
 | BR-101 | O consumo de um período é a soma das saídas registradas, por mês do calendário de Brasília; entradas, saldo inicial e ajustes de contagem não contam | `InventoryHistoryEntry` | — (invariante; teste obrigatório) | — | — |
 
 ## Transições do item
@@ -131,7 +132,7 @@ stateDiagram-v2
 ```
 
 - Item inativo **pode** ter os dados corrigidos (ex.: local), mas não recebe movimentação (BR-095).
-- Não há estado "excluído".
+- Não há estado "excluído": a exclusão (BR-102) apaga a linha.
 
 ## Validação dos campos (Form Requests)
 

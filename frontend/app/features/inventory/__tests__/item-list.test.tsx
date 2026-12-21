@@ -6,7 +6,7 @@ import { expectNoA11yViolations } from "../../../../test/axe";
 import { mockAdminDefaults, mockMe, renderAdmin, userFixture } from "../../../../test/admin";
 import { resetQueryCache, useSnapshots } from "../../../../test/fixtures";
 import { server } from "../../../../test/server";
-import { itemFixture, listEnvelope } from "./fixtures";
+import { itemFixture, listEnvelope, movementEnvelopeList } from "./fixtures";
 
 /* A lista do almoxarifado (spec 002, US1; contracts/admin-screens.md §1). */
 
@@ -20,6 +20,7 @@ const ITEMS = [
     kind: "PATRIMONIO",
     unit: "UNIDADE",
     quantity: 1,
+    minimum_quantity: null,
     location: null,
     is_active: false,
   }),
@@ -34,12 +35,15 @@ beforeEach(() => {
   mockMe(userFixture("ALMOXARIFADO"));
 });
 
-/** Registra os endereços pedidos e responde com a lista dada. */
+/** O resumo do topo pede só o total, com uma linha por página: não é a lista. */
+const isCount = (request: Request) => new URL(request.url).searchParams.get("per_page") === "1";
+
+/** Registra os endereços pedidos pela lista e responde com a lista dada. */
 function mockList(items = ITEMS, meta: Parameters<typeof listEnvelope>[1] = {}) {
   const requests: URLSearchParams[] = [];
   server.use(
     http.get("*/api/admin/inventory/items", ({ request }) => {
-      requests.push(new URL(request.url).searchParams);
+      if (!isCount(request)) requests.push(new URL(request.url).searchParams);
       return HttpResponse.json(listEnvelope(items, meta));
     }),
   );
@@ -53,21 +57,43 @@ async function open(path = "/admin/almoxarifado") {
 }
 
 describe("/admin/almoxarifado", () => {
-  it("mostra os itens com categoria, quantidade com a unidade, local e situação, e é acessível", async () => {
+  it("mostra os itens com categoria, local, quantidade com a unidade, mínimo e situação, e é acessível", async () => {
     mockList();
     const { container } = await open();
 
     const table = await screen.findByRole("table", { name: "Itens do almoxarifado" });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual(["Item", "Categoria", "Local", "Em estoque", "Mínimo", "Situação"]);
     const [, chair, cup] = within(table).getAllByRole("row");
-    expect(chair?.textContent).toBe(`Cadeira plásticaMobiliário1${NBSP}unidade—Inativo`);
-    expect(cup?.textContent).toBe(
-      `Copo plástico 200 mlDescartáveis30${NBSP}pacotesDespensa da cozinhaAtivo`,
-    );
+    const cells = (row: HTMLElement | undefined) =>
+      within(row as HTMLElement)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent);
+    // A categoria também está sob o nome: é onde ela aparece quando a tabela é estreita e a coluna some
+    expect(cells(chair)).toEqual([
+      "Cadeira plásticaMobiliário",
+      "Mobiliário",
+      "—",
+      `1${NBSP}unidade`,
+      "—",
+      "Inativo",
+    ]);
+    expect(cells(cup)).toEqual([
+      "Copo plástico 200 mlDescartáveis",
+      "Descartáveis",
+      "Despensa da cozinha",
+      `30${NBSP}pacotes`,
+      "10",
+      "Ativo",
+    ]);
     expect(within(table).getByRole("link", { name: "Cadeira plástica" })).toHaveAttribute(
       "href",
       "/admin/almoxarifado/2",
     );
-    // Abaixo de `md` os mesmos itens viram cartões
+    // Abaixo de `md` os mesmos itens viram linhas compactas
     expect(
       within(screen.getByRole("list", { name: "Itens do almoxarifado" })).getAllByRole("listitem"),
     ).toHaveLength(2);
@@ -192,7 +218,8 @@ describe("/admin/almoxarifado", () => {
   it("mostra o erro com 'Tentar novamente'", async () => {
     let calls = 0;
     server.use(
-      http.get("*/api/admin/inventory/items", () => {
+      http.get("*/api/admin/inventory/items", ({ request }) => {
+        if (isCount(request)) return HttpResponse.json(listEnvelope(ITEMS));
         calls += 1;
         return calls === 1
           ? HttpResponse.json(
@@ -216,6 +243,86 @@ describe("/admin/almoxarifado", () => {
     await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
 
     expect(await screen.findByRole("table")).toBeVisible();
+  });
+});
+
+describe("resumo no topo da lista", () => {
+  const overview = () => screen.findByRole("region", { name: "Resumo do estoque" });
+
+  it("BR-099 conta os itens ativos, os que faltam repor e o movimento do mês, e leva a cada um", async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(
+      http.get("*/api/admin/inventory/items", ({ request }) =>
+        HttpResponse.json(listEnvelope(ITEMS, { total: isCount(request) ? 1234 : 2 })),
+      ),
+      http.get("*/api/admin/inventory/summary", () =>
+        HttpResponse.json({ data: { below_minimum_count: 3 } }),
+      ),
+      http.get("*/api/admin/inventory/movements", ({ request }) => {
+        asked.push(new URL(request.url).searchParams);
+        const list = movementEnvelopeList([], []);
+        return HttpResponse.json({ ...list, meta: { ...list.meta, total: 42 } });
+      }),
+    );
+    // Com filtro na lista, os números continuam sendo os do estoque inteiro
+    await open("/admin/almoxarifado?busca=copo");
+    const region = within(await overview());
+
+    expect(await region.findByRole("link", { name: /^Itens ativos\s*1\.234/ })).toHaveAttribute(
+      "href",
+      "/admin/almoxarifado",
+    );
+    expect(await region.findByRole("link", { name: /^Para repor\s*3/ })).toHaveAttribute(
+      "href",
+      "/admin/almoxarifado?abaixo_do_minimo=1",
+    );
+    const movements = await region.findByRole("link", { name: /^Movimentações no mês\s*42/ });
+    expect(movements.getAttribute("href")).toMatch(
+      /^\/admin\/almoxarifado\/movimentacoes\?de=\d{4}-\d{2}-01$/,
+    );
+    expect(asked[0]?.get("from")).toMatch(/^\d{4}-\d{2}-01$/);
+    expect(asked[0]?.get("per_page")).toBe("1");
+  });
+
+  it("uma falha nos números não derruba a lista", async () => {
+    mockList();
+    await open();
+
+    expect(
+      await within(await overview()).findByRole("link", { name: /Para repor\s*indisponível/ }),
+    ).toBeVisible();
+    expect(await screen.findByRole("table", { name: "Itens do almoxarifado" })).toBeVisible();
+  });
+});
+
+describe("filtros no celular", () => {
+  it("o botão diz quantos filtros recolhidos estão em uso e os abre", async () => {
+    mockList();
+    const user = userEvent.setup();
+    // A busca e "Só abaixo do mínimo" ficam à vista: não entram na conta
+    await open(
+      "/admin/almoxarifado?busca=copo&categoria=DESCARTAVEIS&tipo=CONSUMO&abaixo_do_minimo=1",
+    );
+
+    const toggle = screen.getByRole("button", { name: /^Filtros/ });
+    expect(toggle).toHaveTextContent("2 em uso");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const fields = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+    expect(fields).toContainElement(screen.getByRole("combobox", { name: "Categoria" }));
+    expect(fields).toHaveClass("max-md:hidden");
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(fields).not.toHaveClass("max-md:hidden");
+  });
+
+  it("sem filtro em uso, não oferece limpar", async () => {
+    mockList();
+    await open();
+    await screen.findByRole("table");
+
+    expect(screen.queryByRole("button", { name: "Limpar filtros" })).not.toBeInTheDocument();
   });
 });
 
@@ -292,13 +399,18 @@ describe("exportar a lista e ver as movimentações", () => {
     expect(downloads).toEqual([]);
   });
 
-  it("leva às movimentações", async () => {
+  it("as abas levam às movimentações e ao relatório, e marcam a tela aberta", async () => {
     mockList();
     await open();
 
-    expect(screen.getByRole("link", { name: "Movimentações" })).toHaveAttribute(
+    const tabs = within(screen.getByRole("navigation", { name: "Seções do almoxarifado" }));
+    expect(tabs.getByRole("link", { name: "Itens" })).toHaveAttribute("aria-current", "page");
+    const movements = tabs.getByRole("link", { name: "Movimentações" });
+    expect(movements).toHaveAttribute("href", "/admin/almoxarifado/movimentacoes");
+    expect(movements).not.toHaveAttribute("aria-current");
+    expect(tabs.getByRole("link", { name: "Relatório de consumo" })).toHaveAttribute(
       "href",
-      "/admin/almoxarifado/movimentacoes",
+      "/admin/almoxarifado/relatorio",
     );
   });
 });

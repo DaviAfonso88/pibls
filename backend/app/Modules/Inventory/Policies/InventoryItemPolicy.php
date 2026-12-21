@@ -29,7 +29,7 @@ final class InventoryItemPolicy
         return $this->canConsult($user);
     }
 
-    /** Cadastrar, editar, desativar, reativar e movimentar. */
+    /** Cadastrar, editar, desativar, reativar, excluir e movimentar. */
     public function manage(User $user): Response
     {
         return $this->gate->allows($user, PermissionKey::EstoqueWrite)

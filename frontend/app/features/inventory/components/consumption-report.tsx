@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeftIcon, DownloadIcon, FileTextIcon } from "lucide-react";
+import { DownloadIcon, FileTextIcon } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { formatInteger } from "~/shared/format";
@@ -11,12 +11,12 @@ import { Checkbox } from "~/shared/ui/checkbox";
 import { DataTable, type DataTableColumn } from "~/shared/ui/data-table";
 import { EmptyState } from "~/shared/ui/empty-state";
 import { ErrorState } from "~/shared/ui/error-state";
-import { NativeSelect, NativeSelectOption } from "~/shared/ui/native-select";
 import { Spinner } from "~/shared/ui/spinner";
 import {
   consumptionFiltersFromParams,
   consumptionQuery,
   downloadConsumptionCsv,
+  itemPath,
   paramsFromConsumptionFilters,
   type ConsumptionFilters,
   type ConsumptionReport as Report,
@@ -29,12 +29,16 @@ import {
   MONTHS,
   categoryLabels,
   describePeriod,
+  formatQuantity,
   itemKindLabels,
   monthLabel,
   monthShortLabel,
   unitLabels,
 } from "../labels";
 import { inventoryMessages } from "../messages";
+import { inventoryTable, itemLinkClass, panelClass } from "../table-style";
+import { FilterBar, FilterSelect } from "./filter-bar";
+import { InventoryHeader } from "./inventory-header";
 
 const { consumption: text, list: listText } = inventoryMessages;
 
@@ -49,10 +53,7 @@ function columnsFor(months: readonly number[]): DataTableColumn<ConsumptionRow>[
       className: "min-w-48 whitespace-normal",
       cell: ({ item }) => (
         <span className="flex flex-col">
-          <Link
-            to={`/admin/almoxarifado/${item.id}`}
-            className="flex min-h-11 items-center font-bold wrap-anywhere text-foreground"
-          >
+          <Link to={itemPath(item.id)} className={itemLinkClass}>
             {item.name}
           </Link>
           {item.is_active ? null : (
@@ -86,6 +87,38 @@ function columnsFor(months: readonly number[]): DataTableColumn<ConsumptionRow>[
       cell: (row) => formatInteger(row.total),
     },
   ];
+}
+
+/** O consumo de um item no celular: o total em destaque e, com mais de um mês, o de cada mês numa linha só. */
+function CompactConsumption({ row }: { row: ConsumptionRow }) {
+  const { item } = row;
+
+  return (
+    <div className="flex flex-col gap-1 text-[15px]">
+      <div className="flex items-center justify-between gap-3">
+        <Link to={itemPath(item.id)} className={itemLinkClass}>
+          {item.name}
+        </Link>
+        <span className="font-bold whitespace-nowrap tabular-nums">
+          {formatQuantity(row.total, item.unit)}
+        </span>
+      </div>
+      {row.by_month.length > 1 ? (
+        <p className="m-0 flex flex-wrap gap-x-4 tabular-nums">
+          {row.by_month.map(({ month, quantity }) => (
+            <span key={month}>
+              <span className="text-muted-foreground">{monthShortLabel(month)}</span>{" "}
+              {formatInteger(quantity)}
+            </span>
+          ))}
+        </p>
+      ) : null}
+      <p className="m-0 text-sm text-muted-foreground">
+        {categoryLabels[item.category]}
+        {item.is_active ? null : ` · ${inventoryMessages.badges.inactive}`}
+      </p>
+    </div>
+  );
 }
 
 /** Os filtros além do período, escritos, para o cabeçalho do PDF. */
@@ -146,49 +179,35 @@ export function ConsumptionReport() {
   const yearOptions =
     year === null || years.includes(year) ? years : [year, ...years].sort((a, b) => b - a);
 
-  const filtered = paramsFromConsumptionFilters(filters).size > 0;
-
-  const empty = (
-    <EmptyState
-      title={text.empty}
-      action={
-        filtered ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            onClick={() => setParams(new URLSearchParams(), { replace: true })}
-          >
-            {listText.clearFilters}
-          </Button>
-        ) : undefined
-      }
-    />
-  );
+  const active = paramsFromConsumptionFilters(filters).size;
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
       <title>{`${text.title} — Painel PIBLS`}</title>
-      <header className="flex flex-col gap-2">
-        <Link
-          to="/admin/almoxarifado"
-          className="flex min-h-11 w-fit items-center gap-2 font-semibold text-foreground"
-        >
-          <ArrowLeftIcon aria-hidden="true" className="size-[18px]" />
-          {inventoryMessages.detail.backToList}
-        </Link>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <h1 className="m-0 text-[28px] leading-tight font-extrabold tracking-tight">
-              {text.title}
-            </h1>
-            <p className="m-0 text-muted-foreground">{text.subtitle}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
+      <InventoryHeader
+        title={text.title}
+        subtitle={text.subtitle}
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="font-bold"
+              disabled={nothingToExport || csv.isPending}
+              onClick={() => csv.mutate()}
+            >
+              {csv.isPending ? (
+                <Spinner aria-hidden="true" />
+              ) : (
+                <DownloadIcon aria-hidden="true" className="size-[18px]" />
+              )}
+              {text.downloadCsv}
+            </Button>
             <Button
               type="button"
               size="lg"
-              className="gap-2 font-bold"
+              className="font-bold"
               disabled={nothingToExport || pdf.isPending}
               onClick={() => {
                 if (report) pdf.mutate(report);
@@ -201,113 +220,77 @@ export function ConsumptionReport() {
               )}
               {text.downloadPdf}
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="gap-2 font-bold"
-              disabled={nothingToExport || csv.isPending}
-              onClick={() => csv.mutate()}
-            >
-              {csv.isPending ? (
-                <Spinner aria-hidden="true" />
-              ) : (
-                <DownloadIcon aria-hidden="true" className="size-[18px]" />
-              )}
-              {text.downloadCsv}
-            </Button>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
-      <section
-        aria-label={text.caption}
-        className="overflow-hidden rounded-[14px] border border-border bg-card"
-      >
-        <form
-          role="search"
-          onSubmit={(event) => event.preventDefault()}
-          className="grid grid-cols-1 items-start gap-3 border-b border-border px-5 py-4 sm:grid-cols-3"
+      <section aria-label={text.caption} className={panelClass}>
+        <FilterBar
+          fieldsClassName="md:grid-cols-3"
+          active={active}
+          filtered={active > 0}
+          onClear={() => setParams(new URLSearchParams(), { replace: true })}
+          footer={
+            filters.months.length > 0 ? (
+              <Button
+                type="button"
+                variant="link"
+                className="px-0 font-semibold"
+                onClick={() => apply({ months: [] })}
+              >
+                {text.wholeYear}
+              </Button>
+            ) : undefined
+          }
         >
-          <div className="flex min-w-0 flex-col gap-1">
-            <label htmlFor="f-ano" className="text-sm font-bold">
-              {text.year}
-            </label>
-            <NativeSelect
-              id="f-ano"
-              name="ano"
-              className="w-full"
-              value={year === null ? "" : String(year)}
-              onChange={(event) => apply({ year: Number(event.target.value) })}
-            >
-              {yearOptions.map((option) => (
-                <NativeSelectOption key={option} value={String(option)}>
-                  {option}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </div>
-          <div className="flex min-w-0 flex-col gap-1">
-            <label htmlFor="f-categoria" className="text-sm font-bold">
-              {listText.category}
-            </label>
-            <NativeSelect
-              id="f-categoria"
-              name="categoria"
-              className="w-full"
-              value={filters.category ?? ""}
-              onChange={(event) =>
-                apply({
-                  category:
-                    INVENTORY_CATEGORIES.find((value) => value === event.target.value) ?? null,
-                })
-              }
-            >
-              <NativeSelectOption value="">{listText.allCategories}</NativeSelectOption>
-              {INVENTORY_CATEGORIES.map((value) => (
-                <NativeSelectOption key={value} value={value}>
-                  {categoryLabels[value]}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </div>
-          <div className="flex min-w-0 flex-col gap-1">
-            <label htmlFor="f-tipo" className="text-sm font-bold">
-              {listText.kind}
-            </label>
-            <NativeSelect
-              id="f-tipo"
-              name="tipo"
-              className="w-full"
-              value={filters.kind ?? ""}
-              onChange={(event) =>
-                apply({
-                  kind: INVENTORY_ITEM_KINDS.find((value) => value === event.target.value) ?? null,
-                })
-              }
-            >
-              <NativeSelectOption value="">{listText.allKinds}</NativeSelectOption>
-              {INVENTORY_ITEM_KINDS.map((value) => (
-                <NativeSelectOption key={value} value={value}>
-                  {itemKindLabels[value]}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </div>
+          <FilterSelect
+            id="f-ano"
+            name="ano"
+            label={text.year}
+            value={year === null ? "" : String(year)}
+            options={yearOptions.map((option) => [String(option), String(option)] as const)}
+            onChange={(value) => apply({ year: Number(value) })}
+          />
+          <FilterSelect
+            id="f-categoria"
+            name="categoria"
+            label={listText.category}
+            value={filters.category ?? ""}
+            options={[
+              ["", listText.allCategories],
+              ...INVENTORY_CATEGORIES.map((value) => [value, categoryLabels[value]] as const),
+            ]}
+            onChange={(value) =>
+              apply({ category: INVENTORY_CATEGORIES.find((c) => c === value) ?? null })
+            }
+          />
+          <FilterSelect
+            id="f-tipo"
+            name="tipo"
+            label={listText.kind}
+            value={filters.kind ?? ""}
+            options={[
+              ["", listText.allKinds],
+              ...INVENTORY_ITEM_KINDS.map((value) => [value, itemKindLabels[value]] as const),
+            ]}
+            onChange={(value) =>
+              apply({ kind: INVENTORY_ITEM_KINDS.find((k) => k === value) ?? null })
+            }
+          />
 
           <fieldset
             aria-describedby="f-meses-dica"
-            className="m-0 min-w-0 border-0 p-0 sm:col-span-3"
+            className="m-0 min-w-0 border-0 p-0 md:col-span-full"
           >
-            <legend className="mb-1 p-0 text-sm font-bold">{text.months}</legend>
-            <p id="f-meses-dica" className="m-0 text-sm text-muted-foreground">
+            <legend className="p-0 text-sm font-semibold">{text.months}</legend>
+            <p id="f-meses-dica" className="m-0 mb-2 text-sm text-muted-foreground">
               {text.monthsHint}
             </p>
-            <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-4 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-6">
               {MONTHS.map((month) => (
                 <label
                   key={month}
-                  className="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 capitalize"
+                  className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-border px-3 text-[15px] capitalize hover:bg-muted/60 has-data-checked:border-primary has-data-checked:bg-info has-data-checked:font-semibold"
                 >
                   <Checkbox
                     name={`mes-${month}`}
@@ -324,19 +307,8 @@ export function ConsumptionReport() {
                 </label>
               ))}
             </div>
-            {filters.months.length > 0 ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                className="mt-2"
-                onClick={() => apply({ months: [] })}
-              >
-                {text.wholeYear}
-              </Button>
-            ) : null}
           </fieldset>
-        </form>
+        </FilterBar>
 
         {query.isError ? (
           <div className="p-5">
@@ -349,11 +321,11 @@ export function ConsumptionReport() {
         ) : (
           <>
             {report ? (
-              <div role="status" className="px-5 pt-4">
-                <h2 className="m-0 text-xl font-extrabold">
+              <div role="status" className="px-4 py-4 md:px-5">
+                <h2 className="m-0 text-xl font-extrabold tracking-tight">
                   {text.heading(describePeriod(report.meta))}
                 </h2>
-                <p className="m-0 text-muted-foreground">
+                <p className="m-0 text-[15px] text-muted-foreground">
                   {text.summary(report.data.length, report.meta.withdrawals)}
                 </p>
               </div>
@@ -364,10 +336,13 @@ export function ConsumptionReport() {
               rows={report?.data ?? []}
               getRowId={(row) => row.item.id}
               isLoading={query.isPending}
-              empty={empty}
-              className="p-3 md:px-0"
+              empty={<EmptyState title={text.empty} />}
+              renderCompact={(row) => <CompactConsumption row={row} />}
+              className={`${inventoryTable} border-t border-border`}
             />
-            <p className="m-0 px-5 pb-4 text-sm text-muted-foreground">{text.rule}</p>
+            <p className="m-0 border-t border-border px-4 py-3 text-sm text-muted-foreground md:px-5">
+              {text.rule}
+            </p>
           </>
         )}
       </section>

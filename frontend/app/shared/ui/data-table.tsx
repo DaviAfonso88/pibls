@@ -23,6 +23,11 @@ export interface DataTableColumn<T> {
   align?: "start" | "end";
   /** Não aparece na visão em cartões (ex.: coluna só de ações redundantes). */
   hideInCard?: boolean;
+  /**
+   * Some da tabela quando ela tem menos de 56rem (tela menor ou com zoom), para não rolar para o lado. A célula de outra
+   * coluna mostra o dado nessa largura, com `@4xl:hidden`.
+   */
+  hideWhenNarrow?: boolean;
   className?: string;
 }
 
@@ -39,6 +44,11 @@ export interface DataTableProps<T> {
   skeletonRows?: number;
   /** Classes de uma linha (ex.: o destaque dos contatos parados), na tabela e no cartão do celular. */
   rowClassName?: (row: T) => string | undefined;
+  /**
+   * O conteúdo de cada linha no celular, quando o cartão "rótulo: valor" fica alto demais: a lista vira linhas compactas,
+   * separadas por um traço. Sem ele, o cartão sai das colunas.
+   */
+  renderCompact?: (row: T) => ReactNode;
   className?: string;
 }
 
@@ -55,6 +65,7 @@ export function DataTable<T>({
   empty,
   skeletonRows = 5,
   rowClassName,
+  renderCompact,
   className,
 }: DataTableProps<T>) {
   if (isLoading) {
@@ -77,13 +88,19 @@ export function DataTable<T>({
 
   return (
     <div className={className}>
-      <div className="hidden md:block">
+      <div className="@container hidden md:block">
         <Table>
           <TableCaption className="sr-only">{caption}</TableCaption>
           <TableHeader>
             <TableRow>
               {columns.map((column) => (
-                <TableHead key={column.id} className={cn(column.align === "end" && "text-right")}>
+                <TableHead
+                  key={column.id}
+                  className={cn(
+                    column.align === "end" && "text-right",
+                    column.hideWhenNarrow && "@max-4xl:hidden",
+                  )}
+                >
                   {column.header}
                 </TableHead>
               ))}
@@ -95,7 +112,11 @@ export function DataTable<T>({
                 {columns.map((column) => (
                   <TableCell
                     key={column.id}
-                    className={cn(column.align === "end" && "text-right", column.className)}
+                    className={cn(
+                      column.align === "end" && "text-right",
+                      column.hideWhenNarrow && "@max-4xl:hidden",
+                      column.className,
+                    )}
                   >
                     {column.cell(row)}
                   </TableCell>
@@ -106,27 +127,39 @@ export function DataTable<T>({
         </Table>
       </div>
 
-      <ul aria-label={caption} className="flex flex-col gap-3 md:hidden">
-        {rows.map((row) => (
-          <li key={getRowId(row)}>
-            <Card className={rowClassName?.(row)}>
-              <CardContent className="flex flex-col gap-3">
-                {titleColumn ? (
-                  <div className="font-heading text-lg font-extrabold">{titleColumn.cell(row)}</div>
-                ) : null}
-                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-                  {cardColumns.map((column) => (
-                    <div key={column.id} className="contents">
-                      <dt className="text-muted-foreground">{column.header}</dt>
-                      <dd className="min-w-0 break-words">{column.cell(row)}</dd>
+      {renderCompact ? (
+        <ul aria-label={caption} className="m-0 list-none divide-y divide-border p-0 md:hidden">
+          {rows.map((row) => (
+            <li key={getRowId(row)} className={cn("px-4 py-3.5", rowClassName?.(row))}>
+              {renderCompact(row)}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul aria-label={caption} className="flex flex-col gap-3 md:hidden">
+          {rows.map((row) => (
+            <li key={getRowId(row)}>
+              <Card className={rowClassName?.(row)}>
+                <CardContent className="flex flex-col gap-3">
+                  {titleColumn ? (
+                    <div className="font-heading text-lg font-extrabold">
+                      {titleColumn.cell(row)}
                     </div>
-                  ))}
-                </dl>
-              </CardContent>
-            </Card>
-          </li>
-        ))}
-      </ul>
+                  ) : null}
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+                    {cardColumns.map((column) => (
+                      <div key={column.id} className="contents">
+                        <dt className="text-muted-foreground">{column.header}</dt>
+                        <dd className="min-w-0 break-words">{column.cell(row)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </CardContent>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
