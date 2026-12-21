@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon, CheckIcon, CircleAlertIcon, Trash2Icon } from "lucide-react";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type UseFormRegisterReturn } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -39,10 +39,19 @@ import {
 import { eventAdminMessages } from "../../admin-messages";
 import { canReopenRegistration, emptyValues, toInput, valuesOf } from "../../event-model";
 import { registrationsAdminMessages as registrationsText } from "../../registrations-messages";
-import { eventSchema, type EventValues } from "../../schemas";
+import { eventSchemaFor, type EventValues } from "../../schemas";
 import { BannerField } from "./banner-field";
+import { AGE_BANDS, FORM_MODELS, PARTY_CATEGORIES, type FormModel } from "../../party";
+import {
+  defaultPartySettings,
+  newItemUid,
+  partyFieldNames,
+  withPartyFieldNames,
+} from "../../party-admin";
+import { partyAdminMessages } from "../../party-admin-messages";
 import { FormBuilder, type FieldErrors } from "./form-builder";
 import { DraftBanner, FormSection } from "./form-parts";
+import { PartyEditor } from "./party-editor";
 
 // O TipTap pesa: só a tela de edição o carrega (Frontend → Lazy loading)
 const RichTextEditor = lazy(() =>
@@ -77,6 +86,7 @@ const FIELDS = [
   "asks_phone",
   "asks_email",
   "form_schema",
+  "form_model",
 ] as const;
 
 /** Os campos padrão do formulário de inscrição, que o evento liga ou desliga (ADR-025). */
@@ -124,6 +134,32 @@ const draftShape = z.object({
   asks_phone: z.boolean().default(true),
   asks_email: z.boolean().default(true),
   form_schema: z.array(draftFieldShape),
+  // Rascunho de antes da confraternização (ADR-031): evento padrão
+  form_model: z.enum(FORM_MODELS).default("PADRAO"),
+  party: z
+    .object({
+      accepts_pix: z.boolean(),
+      pix_amount: z.string(),
+      pix_slots: z.string(),
+      pix_per_person: z.boolean(),
+      accepts_no_contribution: z.boolean(),
+      age_bands: z.array(z.enum(AGE_BANDS)),
+      max_people: z.string(),
+      max_companions: z.string(),
+    })
+    .default(defaultPartySettings),
+  party_items: z
+    .array(
+      z.object({
+        uid: z.string(),
+        id: z.number().nullable(),
+        name: z.string(),
+        category: z.enum(PARTY_CATEGORIES),
+        quantity: z.string(),
+        used: z.number(),
+      }),
+    )
+    .default([]),
 });
 
 let draftSequence = 0;
@@ -139,7 +175,76 @@ function parseDraft(value: unknown): EventValues | null {
       draftSequence += 1;
       return { ...field, uid: `rascunho-${draftSequence}` };
     }),
+    party_items: parsed.data.party_items.map((item) => ({ ...item, uid: newItemUid() })),
   };
+}
+
+/**
+ * O modelo do formulário de inscrição (ADR-031): o padrão, com as perguntas que a pessoa monta, ou a confraternização.
+ * Depois da primeira inscrição o modelo trava (BR-109); o servidor confere do mesmo jeito.
+ */
+function ModelChoice({
+  value,
+  locked,
+  disabled,
+  error,
+  register: field,
+}: {
+  value: FormModel;
+  locked: boolean;
+  disabled: boolean;
+  error: string | undefined;
+  register: UseFormRegisterReturn<"form_model">;
+}) {
+  const model = partyAdminMessages.model;
+  const options = [
+    { value: "PADRAO", label: model.standard, hint: model.standardHint },
+    { value: "FESTA", label: model.party, hint: model.partyHint },
+  ] as const;
+  const describedBy = [locked ? "modelo-travado" : null, error ? "modelo-erro" : null]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <fieldset
+      className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
+      aria-describedby={describedBy || undefined}
+    >
+      <legend className="mb-2 p-0 font-bold">{model.legend}</legend>
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {options.map((option) => (
+          <label
+            key={option.value}
+            className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border p-4 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-70 ${
+              value === option.value ? "border-primary bg-info" : "border-border bg-background"
+            }`}
+          >
+            <input
+              type="radio"
+              value={option.value}
+              disabled={disabled || (locked && value !== option.value)}
+              className="mt-1 size-[18px] flex-none accent-primary"
+              {...field}
+            />
+            <span className="flex flex-col gap-0.5">
+              <span className="font-bold">{option.label}</span>
+              <span className="text-sm text-muted-foreground">{option.hint}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {locked ? (
+        <p id="modelo-travado" className="m-0 text-sm text-muted-foreground">
+          {model.locked}
+        </p>
+      ) : null}
+      {error ? (
+        <p id="modelo-erro" className="m-0 text-sm font-semibold text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </fieldset>
+  );
 }
 
 /** O prazo de inscrição (hora de Brasília, sem fuso) já passou? Compara com o agora, na mesma hora de Brasília. */
@@ -171,7 +276,9 @@ export function EventForm({
   const event = query.data ?? null;
 
   const form = useForm<EventValues>({
-    resolver: zodResolver(eventSchema),
+    // As perguntas do construtor só valem no modelo padrão: na confraternização elas saem da tela (ADR-031)
+    resolver: (formValues, context, options) =>
+      zodResolver(eventSchemaFor(formValues.form_model))(formValues, context, options),
     defaultValues: emptyValues(ownMinistryId),
   });
   const {
@@ -214,6 +321,8 @@ export function EventForm({
   useEffect(() => {
     register("description");
     register("form_schema");
+    register("party_items");
+    register("party.age_bands");
   }, [register]);
 
   const loaded = useRef(false);
@@ -320,17 +429,55 @@ export function EventForm({
             return;
           }
 
+          if (isApiError(error) && error.code === "PARTY_ITEM_IN_USE") {
+            // BR-107: alguém escolheu o item enquanto a tela estava aberta; a lista volta a ter o item
+            setError("party_items", { type: "server", message: error.message });
+            setProblem(error.message);
+            return;
+          }
+
+          if (isApiError(error) && error.code === "FORM_MODEL_LOCKED") {
+            setError(
+              "form_model",
+              { type: "server", message: error.message },
+              { shouldFocus: true },
+            );
+            return;
+          }
+
           if (isApiError(error) && error.code === "SCHEMA_CHANGE_NEEDS_CONFIRMATION") {
             // Outra pessoa recebeu inscrições enquanto esta tela estava aberta: pede a confirmação agora
             setNeedsSchemaConfirmation(true);
             return;
           }
 
-          const applied = applyApiErrors(error, setError, FIELDS);
+          const applied = applyApiErrors(withPartyFieldNames(error), setError, [
+            ...FIELDS,
+            ...partyFieldNames(formValues.party_items),
+          ]);
           if (applied.general) setProblem(applied.general);
         },
       },
     );
+  }
+
+  const formElement = useRef<HTMLFormElement>(null);
+
+  /**
+   * Os itens da festa e as perguntas do construtor são campos controlados, sem `ref` no React Hook Form: quando o erro é
+   * só deles, o foco fica no botão. Aqui ele vai ao primeiro campo marcado como inválido (ou à mensagem do erro).
+   */
+  function onInvalid(): void {
+    requestAnimationFrame(() => {
+      const root = formElement.current;
+      const active = document.activeElement;
+      if (root === null || active?.getAttribute("aria-invalid") === "true") return;
+
+      // `focus()` também rola a tela até o campo; a mensagem de erro da lista de itens tem tabIndex -1 para isso
+      root
+        .querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"][tabindex="-1"]')
+        ?.focus();
+    });
   }
 
   function onSubmit(formValues: EventValues): void {
@@ -497,6 +644,18 @@ export function EventForm({
             >
               {registrationsText.viewRegistrations}
             </Link>
+            {event.form_model === "FESTA" ? (
+              <Link
+                to={`/admin/eventos/${event.id}/estoque`}
+                className={buttonClassName({
+                  variant: "outline",
+                  size: "lg",
+                  className: "font-bold",
+                })}
+              >
+                {partyAdminMessages.stock.link}
+              </Link>
+            ) : null}
             {state === "RASCUNHO" ? (
               <Button
                 type="button"
@@ -563,7 +722,8 @@ export function EventForm({
       <form
         noValidate
         aria-label={text.formLabel}
-        onSubmit={handleSubmit(onSubmit)}
+        ref={formElement}
+        onSubmit={handleSubmit(onSubmit, onInvalid)}
         className="flex flex-col gap-5"
       >
         {problem ? (
@@ -761,59 +921,103 @@ export function EventForm({
           <p className="m-0 text-[15px] text-muted-foreground">
             {eventAdminMessages.builder.intro}
           </p>
-          <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-            <legend className="mb-2 p-0 font-bold">{builderText.fixedLabel}</legend>
-            {FIXED_FIELDS.map(({ name, id }) => (
+          <ModelChoice
+            value={values.form_model}
+            locked={registrations > 0}
+            disabled={busy}
+            error={errors.form_model?.message}
+            register={register("form_model")}
+          />
+          {values.form_model === "FESTA" ? (
+            <>
+              <p className="m-0 text-[15px] text-muted-foreground">
+                {partyAdminMessages.model.partyNote}
+              </p>
               <label
-                key={name}
-                htmlFor={id}
+                htmlFor="pede-email-festa"
                 className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] border border-border bg-muted/50 px-3.5 py-2.5"
               >
                 <input
-                  id={id}
+                  id="pede-email-festa"
                   type="checkbox"
                   role="switch"
                   className="size-5 flex-none"
-                  aria-describedby={`${id}-regra`}
+                  aria-describedby="pede-email-festa-regra"
                   disabled={busy}
-                  {...register(name)}
+                  {...register("asks_email")}
                 />
-                <span className="flex-[1_1_12rem] font-bold">{builderText.fixed[name].label}</span>
-                <span id={`${id}-regra`} className="text-sm text-muted-foreground">
-                  {values[name] ? builderText.fixed[name].on : builderText.fixed[name].off}
+                <span className="flex-[1_1_12rem] font-bold">
+                  {builderText.fixed.asks_email.label}
+                </span>
+                <span id="pede-email-festa-regra" className="text-sm text-muted-foreground">
+                  {values.asks_email
+                    ? builderText.fixed.asks_email.on
+                    : builderText.fixed.asks_email.off}
                 </span>
               </label>
-            ))}
-            {!values.asks_participant_name || !values.asks_phone ? (
-              <p className="m-0 text-sm text-muted-foreground">{builderText.duplicatesAllowed}</p>
-            ) : null}
-          </fieldset>
-          {schemaError ? (
-            <Alert
-              variant="destructive"
-              className="border-destructive/40 bg-destructive/5"
-              role="alert"
-            >
-              <CircleAlertIcon aria-hidden="true" />
-              {schemaError}
-            </Alert>
-          ) : null}
-          <FormBuilder
-            fields={values.form_schema}
-            onChange={(next) =>
-              setValue("form_schema", next, {
-                shouldDirty: true,
-                shouldValidate: errors.form_schema !== undefined,
-              })
-            }
-            savedFields={event?.form_schema ?? []}
-            registrations={registrations}
-            onBreakingChange={() => {
-              schemaConfirmed.current = true;
-            }}
-            errors={fieldErrors}
-            disabled={busy}
-          />
+              <PartyEditor form={form} disabled={busy} />
+            </>
+          ) : (
+            <>
+              <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+                <legend className="mb-2 p-0 font-bold">{builderText.fixedLabel}</legend>
+                {FIXED_FIELDS.map(({ name, id }) => (
+                  <label
+                    key={name}
+                    htmlFor={id}
+                    className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] border border-border bg-muted/50 px-3.5 py-2.5"
+                  >
+                    <input
+                      id={id}
+                      type="checkbox"
+                      role="switch"
+                      className="size-5 flex-none"
+                      aria-describedby={`${id}-regra`}
+                      disabled={busy}
+                      {...register(name)}
+                    />
+                    <span className="flex-[1_1_12rem] font-bold">
+                      {builderText.fixed[name].label}
+                    </span>
+                    <span id={`${id}-regra`} className="text-sm text-muted-foreground">
+                      {values[name] ? builderText.fixed[name].on : builderText.fixed[name].off}
+                    </span>
+                  </label>
+                ))}
+                {!values.asks_participant_name || !values.asks_phone ? (
+                  <p className="m-0 text-sm text-muted-foreground">
+                    {builderText.duplicatesAllowed}
+                  </p>
+                ) : null}
+              </fieldset>
+              {schemaError ? (
+                <Alert
+                  variant="destructive"
+                  className="border-destructive/40 bg-destructive/5"
+                  role="alert"
+                >
+                  <CircleAlertIcon aria-hidden="true" />
+                  {schemaError}
+                </Alert>
+              ) : null}
+              <FormBuilder
+                fields={values.form_schema}
+                onChange={(next) =>
+                  setValue("form_schema", next, {
+                    shouldDirty: true,
+                    shouldValidate: errors.form_schema !== undefined,
+                  })
+                }
+                savedFields={event?.form_schema ?? []}
+                registrations={registrations}
+                onBreakingChange={() => {
+                  schemaConfirmed.current = true;
+                }}
+                errors={fieldErrors}
+                disabled={busy}
+              />
+            </>
+          )}
         </FormSection>
 
         <div className="flex flex-wrap items-center gap-3 rounded-[14px] border border-border bg-card px-5 py-4">
@@ -933,7 +1137,7 @@ export function EventForm({
         onConfirm={() => {
           schemaConfirmed.current = true;
           setNeedsSchemaConfirmation(false);
-          void handleSubmit((formValues) => submitValues(formValues, false))();
+          void handleSubmit((formValues) => submitValues(formValues, false), onInvalid)();
         }}
       />
     </div>

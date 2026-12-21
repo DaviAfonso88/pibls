@@ -113,5 +113,31 @@ return [
     'BR-099' => ['Repor', 'N itens precisam de reposição'],
     'BR-100' => 'O estado de conservação vale só para patrimônio.',
     'BR-102' => 'Este item já tem movimentações e não pode ser excluído. Use a desativação para tirá-lo da lista.',
+    'BR-103' => [
+        'Selecione a faixa etária.',
+        'Selecione se é membro ou convidado.',
+        'Informe quem convidou.',
+        'Selecione o tipo de contribuição.',
+        'Este evento pede uma contribuição para a inscrição.',
+        'Este evento não recebe contribuição com Pix.',
+        'Selecione pelo menos 1 item.',
+        'Item desconhecido. Recarregue a página.',
+        'Informe a quantidade de cada item (de 1 a 999).',
+        'Selecione uma observação.',
+    ],
+    'BR-104' => 'Não há mais o suficiente de: {itens}.',
+    'BR-105' => [
+        'Informe o nome do acompanhante.',
+        'Há acompanhantes com o mesmo nome. Use o nome completo.',
+        'Este evento não aceita acompanhantes.',
+        'No máximo N acompanhante(s).',
+    ],
+    'BR-106' => [
+        'Só dá para retirar até N: o restante já foi escolhido.',
+        'Não há unidades livres para retirar: todas já foram escolhidas.',
+    ],
+    'BR-107' => 'Já há inscrições com {itens}. Esses itens não podem sair da lista; para não receber mais, retire as unidades livres no estoque.',
+    'BR-108' => 'Cadastre ao menos um item ou mostre a opção de contribuir com Pix.',
+    'BR-109' => 'Este evento já tem inscrições; o modelo do formulário não pode mudar.',
 
 ];

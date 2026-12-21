@@ -210,6 +210,17 @@ return [
         'permissions' => ['eventos.write', 'eventos.write.own'], 'body' => ['reason' => 'CANCELLED'],
         'make' => fn (?User $user = null) => registrationOf($user, one: true),
     ],
+    // Estoque da confraternização (ADR-031): ver com a leitura de inscritos, reabastecer com a escrita do evento
+    [
+        'method' => 'GET', 'uri' => '', 'route' => 'api/admin/events/{event}/party-stock', 'guard' => 'controller',
+        'permissions' => ['eventos.inscricoes.read', 'eventos.inscricoes.read.own'],
+        'make' => fn (?User $user = null) => partyStockOf($user),
+    ],
+    [
+        'method' => 'POST', 'uri' => '', 'route' => 'api/admin/events/{event}/party-items/{partyItem}/stock', 'guard' => 'controller',
+        'permissions' => ['eventos.write', 'eventos.write.own'], 'body' => ['operation' => 'ADD', 'units' => 1],
+        'make' => fn (?User $user = null) => partyStockOf($user, item: true),
+    ],
     // Início do painel: as inscrições de hoje, de todos os eventos que a pessoa pode ler (o recorte por ministério está em TodayRegistrationsTest)
     [
         'method' => 'GET', 'uri' => '/api/admin/registrations/today', 'route' => 'api/admin/registrations/today', 'guard' => 'controller',

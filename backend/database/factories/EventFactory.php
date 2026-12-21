@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Modules\Events\Models\Event;
+use App\Modules\Events\ValueObjects\PartyConfig;
 use App\Modules\Ministries\Models\MinistryGroup;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -46,6 +47,22 @@ class EventFactory extends Factory
     public function published(): static
     {
         return $this->state(fn () => ['is_published' => true]);
+    }
+
+    /**
+     * Uma confraternização (ADR-031), com as regras padrão mais as do teste. Os itens são criados à parte
+     * (`$event->partyItems()->create(...)`).
+     *
+     * @param  array<string, mixed>  $config
+     */
+    public function party(array $config = []): static
+    {
+        return $this->state(fn () => [
+            'form_model' => 'FESTA',
+            'party_config' => [...PartyConfig::defaults()->toArray(), ...$config],
+            'asks_participant_name' => true,
+            'asks_phone' => true,
+        ]);
     }
 
     public function withMinors(): static

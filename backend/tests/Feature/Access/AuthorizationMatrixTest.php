@@ -57,6 +57,17 @@ function registrationOf(?User $user, bool $one = false): string
     return "/api/admin/events/{$event->getKey()}/registrations".($one ? "/{$registration->getKey()}" : '');
 }
 
+/** Uma confraternização (ADR-031) no ministério do usuário, com um item; devolve a rota do estoque ou a do item. */
+function partyStockOf(?User $user, bool $item = false): string
+{
+    $event = Event::factory()->party()->create(['ministry_id' => $user?->ministry_id ?? MinistryGroup::factory()->create()->getKey()]);
+    $partyItem = $event->partyItems()->create(['name' => 'Refrigerante', 'category' => 'BEBIDA', 'quantity' => 5, 'position' => 0]);
+
+    return $item
+        ? "/api/admin/events/{$event->getKey()}/party-items/{$partyItem->getKey()}/stock"
+        : "/api/admin/events/{$event->getKey()}/party-stock";
+}
+
 // As rotas de eventos só existem com a flag ligada (R2); a matriz as cobre ligada
 beforeEach(fn () => config(['features.events' => true]));
 

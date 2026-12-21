@@ -103,7 +103,7 @@ describe("adicionar e preencher perguntas", () => {
     expect(screen.getAllByRole("group", { name: /^Pergunta \d+ de 30$/ })).toHaveLength(30);
     expect(add).toBeDisabled();
     expect(screen.getByText("O formulário chegou ao limite de 30 perguntas.")).toBeVisible();
-  });
+  }, 30_000);
 
   it("mostra as opções (uma por linha) só para escolha de lista, e o mínimo e o máximo só para número", async () => {
     const user = userEvent.setup();

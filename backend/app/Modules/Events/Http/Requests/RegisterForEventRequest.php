@@ -41,6 +41,8 @@ final class RegisterForEventRequest extends FormRequest
             'answers' => ['nullable', 'array', 'max:30'],
             'consent' => ['required', new ConsentGiven],
             'health_consent' => ['nullable', 'boolean'],
+            // A escolha da confraternização (ADR-031): validada pela Action, contra o evento lido sob o bloqueio
+            'party' => ['nullable', 'array'],
         ];
     }
 
@@ -66,7 +68,7 @@ final class RegisterForEventRequest extends FormRequest
      * Os campos fixos normalizados: nome sem espaços sobrando, telefones em E.164, e-mail em minúsculas. O que não veio
      * fica nulo.
      *
-     * @return array{participant_name: string|null, phone: string|null, email: string|null, guardian_name: string|null, guardian_phone: string|null, guardian_consent: bool|null, answers: array<array-key, mixed>, health_consent: bool|null}
+     * @return array{participant_name: string|null, phone: string|null, email: string|null, guardian_name: string|null, guardian_phone: string|null, guardian_consent: bool|null, answers: array<array-key, mixed>, health_consent: bool|null, party: array<array-key, mixed>|null}
      */
     public function registration(): array
     {
@@ -81,6 +83,7 @@ final class RegisterForEventRequest extends FormRequest
             'guardian_consent' => $data['guardian_consent'] ?? null,
             'answers' => $data['answers'] ?? [],
             'health_consent' => $data['health_consent'] ?? null,
+            'party' => $data['party'] ?? null,
         ];
     }
 }

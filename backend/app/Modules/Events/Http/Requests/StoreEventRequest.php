@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Events\Http\Requests;
 
+use App\Modules\Events\Enums\EventFormModel;
 use App\Modules\Events\Models\Event;
 use App\Modules\Events\ValueObjects\FormSchema;
+use App\Modules\Events\ValueObjects\PartyConfig;
+use App\Modules\Events\ValueObjects\PartyItemList;
 use App\Shared\Support\PublicationInstant;
 use App\Shared\ValueObjects\InvalidValueObject;
 use Carbon\CarbonImmutable;
@@ -25,6 +28,9 @@ final class StoreEventRequest extends FormRequest
     public const SLUG_PATTERN = '/^[a-z0-9]+(-[a-z0-9]+)*$/';
 
     private FormSchema $schema;
+
+    /** @var array{config: PartyConfig, items: PartyItemList}|null */
+    private ?array $party = null;
 
     public function authorize(): bool
     {
@@ -56,6 +62,9 @@ final class StoreEventRequest extends FormRequest
             'asks_email' => ['nullable', 'boolean'],
             'is_published' => ['nullable', 'boolean'],
             'form_schema' => ['nullable', 'array'],
+            'form_model' => ['nullable', Rule::enum(EventFormModel::class)],
+            'party_config' => ['nullable', 'array'],
+            'party_items' => ['nullable', 'array'],
         ];
     }
 
@@ -70,13 +79,27 @@ final class StoreEventRequest extends FormRequest
     protected function passedValidation(): void
     {
         $this->schema = self::parseSchema($this->input('form_schema', []));
+
+        if ($this->formModel() === EventFormModel::Party) {
+            $this->party = self::parseParty($this->input('party_config', []), $this->input('party_items', []));
+        }
+    }
+
+    public function formModel(): EventFormModel
+    {
+        return EventFormModel::tryFrom((string) $this->input('form_model')) ?? EventFormModel::Standard;
     }
 
     /**
-     * @return array{title: string, slug: string, ministry_id: int|null, description: string, starts_at: CarbonImmutable, ends_at: CarbonImmutable|null, location: string, max_spots: int|null, registration_deadline: CarbonImmutable|null, has_minors: bool, asks_participant_name: bool, asks_phone: bool, asks_email: bool, form_schema: FormSchema}
+     * Na confraternização (ADR-031) o formulário é o dela: sem perguntas dinâmicas, e com o nome e o telefone sempre
+     * pedidos (são a base da duplicidade, BR-022, e do lembrete pelo WhatsApp).
+     *
+     * @return array{title: string, slug: string, ministry_id: int|null, description: string, starts_at: CarbonImmutable, ends_at: CarbonImmutable|null, location: string, max_spots: int|null, registration_deadline: CarbonImmutable|null, has_minors: bool, asks_participant_name: bool, asks_phone: bool, asks_email: bool, form_schema: FormSchema, form_model: EventFormModel, party_config: PartyConfig|null, party_items: PartyItemList|null}
      */
     public function fields(): array
     {
+        $party = $this->party !== null;
+
         return [
             'title' => trim((string) $this->input('title')),
             'slug' => (string) $this->input('slug'),
@@ -89,10 +112,13 @@ final class StoreEventRequest extends FormRequest
             'registration_deadline' => PublicationInstant::parse($this->filled('registration_deadline') ? (string) $this->input('registration_deadline') : null),
             'has_minors' => $this->boolean('has_minors'),
             // Sem o campo no pedido, o formulário pede o dado, como antes da ADR-025
-            'asks_participant_name' => $this->boolean('asks_participant_name', true),
-            'asks_phone' => $this->boolean('asks_phone', true),
+            'asks_participant_name' => $party || $this->boolean('asks_participant_name', true),
+            'asks_phone' => $party || $this->boolean('asks_phone', true),
             'asks_email' => $this->boolean('asks_email', true),
-            'form_schema' => $this->schema,
+            'form_schema' => $party ? FormSchema::from([]) : $this->schema,
+            'form_model' => $this->formModel(),
+            'party_config' => $this->party['config'] ?? null,
+            'party_items' => $this->party['items'] ?? null,
         ];
     }
 
@@ -113,5 +139,34 @@ final class StoreEventRequest extends FormRequest
         } catch (InvalidValueObject $e) {
             throw ValidationException::withMessages(['form_schema' => [$e->getMessage()]]);
         }
+    }
+
+    /**
+     * As regras e os itens da confraternização; a regra violada vira erro do campo certo (`party_config.pix_slots`,
+     * `party_items.2.name`). Sem item e sem Pix não há como contribuir (BR-108).
+     *
+     * @return array{config: PartyConfig, items: PartyItemList}
+     *
+     * @throws ValidationException
+     */
+    public static function parseParty(mixed $config, mixed $items): array
+    {
+        try {
+            $parsedConfig = PartyConfig::from(is_array($config) ? $config : []);
+        } catch (InvalidValueObject $e) {
+            throw ValidationException::withMessages(["party_config.{$e->reason}" => [$e->getMessage()]]);
+        }
+
+        try {
+            $parsedItems = PartyItemList::from(is_array($items) ? $items : []);
+        } catch (InvalidValueObject $e) {
+            throw ValidationException::withMessages([$e->reason => [$e->getMessage()]]);
+        }
+
+        if ($parsedItems->isEmpty() && ! $parsedConfig->acceptsPix) {
+            throw ValidationException::withMessages(['party_items' => [__('business.BR-108')]]);
+        }
+
+        return ['config' => $parsedConfig, 'items' => $parsedItems];
     }
 }

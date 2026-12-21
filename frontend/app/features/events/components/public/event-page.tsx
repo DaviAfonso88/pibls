@@ -19,6 +19,9 @@ import type { RegistrationDone } from "./registration-form";
 
 // O formulário (React Hook Form + Zod) vem por `React.lazy`, fora do JS inicial da página (orçamento de bundle, RNF-05)
 const RegistrationForm = lazy(() => import("./registration-form"));
+// A confraternização (ADR-031) tem formulário e confirmação próprios, num pedaço à parte: só os eventos dela os carregam
+const PartyForm = lazy(() => import("./party-form"));
+const PartySuccess = lazy(() => import("./party-success"));
 
 const backLink =
   "inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-primary underline-offset-4 hover:text-primary-hover hover:underline";
@@ -159,6 +162,7 @@ function ClosedNotice({
 function EventContent({ event }: { event: PublicEvent }) {
   const [done, setDone] = useState<RegistrationDone | null>(null);
   const status = registrationStatus(event);
+  const isParty = event.form_model === "FESTA" && event.party != null;
   const { spots_left: spotsLeft, deadline } = event.registration;
 
   return (
@@ -206,11 +210,19 @@ function EventContent({ event }: { event: PublicEvent }) {
 
         <SanitizedHtml html={event.description} />
 
-        {done ? (
+        {done && isParty ? (
+          <LazyForm>
+            <PartySuccess event={event} done={done} />
+          </LazyForm>
+        ) : done ? (
           <RegistrationSuccess event={event} done={done} />
         ) : status === "open" ? (
           <LazyForm>
-            <RegistrationForm event={event} onRegistered={setDone} />
+            {isParty ? (
+              <PartyForm event={event} onRegistered={setDone} />
+            ) : (
+              <RegistrationForm event={event} onRegistered={setDone} />
+            )}
           </LazyForm>
         ) : (
           <ClosedNotice event={event} status={status} />

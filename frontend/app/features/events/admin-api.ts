@@ -22,6 +22,14 @@ import {
   type EventState,
   type FormFieldType,
 } from "./api-shared";
+import {
+  AGE_BANDS,
+  FORM_MODELS,
+  PARTY_CATEGORIES,
+  type AgeBand,
+  type FormModel,
+  type PartyCategory,
+} from "./api-shared";
 
 export { EVENT_STATES, FORM_FIELD_TYPES, MAX_FORM_FIELDS };
 export type { ApiFormField, EventState, FormFieldType };
@@ -52,6 +60,32 @@ const eventParser = object({
   asks_phone: boolean,
   asks_email: boolean,
   form_schema: array(formFieldParser),
+  /** Ausente nas respostas de antes da confraternização (ADR-031): vale como `PADRAO`. */
+  form_model: nullish(oneOf(FORM_MODELS)),
+  /** Só na confraternização: as regras e os itens, com quantas unidades já foram escolhidas. */
+  party_config: nullish(
+    object({
+      accepts_pix: boolean,
+      pix_amount_cents: number,
+      pix_slots: number,
+      pix_per_person: boolean,
+      accepts_no_contribution: boolean,
+      age_bands: array(oneOf(AGE_BANDS)),
+      max_people: number,
+      max_companions: number,
+    }),
+  ),
+  party_items: nullish(
+    array(
+      object({
+        id: number,
+        name: string,
+        category: oneOf(PARTY_CATEGORIES),
+        quantity: number,
+        used: number,
+      }),
+    ),
+  ),
   is_published: boolean,
   max_spots: nullish(number),
   registration_deadline: nullish(string),
@@ -139,6 +173,30 @@ export interface EventInput {
   asks_phone: boolean;
   asks_email: boolean;
   form_schema: FormFieldInput[];
+  form_model: FormModel;
+  /** Só na confraternização (ADR-031); nos eventos padrão não vai. */
+  party_config?: PartyConfigInput;
+  party_items?: PartyItemInput[];
+}
+
+/** As regras da confraternização, como o servidor as recebe (`party_config`). `max_people` 0 = sem limite. */
+export interface PartyConfigInput {
+  accepts_pix: boolean;
+  pix_amount_cents: number;
+  pix_slots: number;
+  pix_per_person: boolean;
+  accepts_no_contribution: boolean;
+  age_bands: AgeBand[];
+  max_people: number;
+  max_companions: number;
+}
+
+/** Um item da confraternização; sem `id`, é novo. */
+export interface PartyItemInput {
+  id?: number;
+  name: string;
+  category: PartyCategory;
+  quantity: number;
 }
 
 export interface SavedEvent {
@@ -180,6 +238,9 @@ export async function updateEvent(
       asks_phone: input.asks_phone,
       asks_email: input.asks_email,
       form_schema: input.form_schema,
+      form_model: input.form_model,
+      ...(input.party_config ? { party_config: input.party_config } : {}),
+      ...(input.party_items ? { party_items: input.party_items } : {}),
       ...(confirmSchemaChange ? { confirm_schema_change: true } : {}),
     }),
   );

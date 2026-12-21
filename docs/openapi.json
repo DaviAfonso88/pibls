@@ -3225,6 +3225,309 @@
                 }
             }
         },
+        "/admin/events/{event}/party-stock": {
+            "get": {
+                "operationId": "admin.events.party-stock.show",
+                "summary": "`GET /api/admin/events/{id}/party-stock`",
+                "tags": [
+                    "PartyStock"
+                ],
+                "parameters": [
+                    {
+                        "name": "event",
+                        "in": "path",
+                        "required": true,
+                        "description": "The event ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "pix": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "enabled": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "amount_cents": {
+                                                            "type": "integer"
+                                                        },
+                                                        "per_person": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "slots": {
+                                                            "type": "integer"
+                                                        },
+                                                        "used": {
+                                                            "type": "integer"
+                                                        },
+                                                        "remaining": {
+                                                            "type": "integer"
+                                                        },
+                                                        "excess": {},
+                                                        "choices": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "registration_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "phone": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "quantity": {
+                                                                        "type": "integer",
+                                                                        "const": 1
+                                                                    },
+                                                                    "pix_cents": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "registration_id",
+                                                                    "name",
+                                                                    "phone",
+                                                                    "quantity",
+                                                                    "pix_cents"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "enabled",
+                                                        "amount_cents",
+                                                        "per_person",
+                                                        "slots",
+                                                        "used",
+                                                        "remaining",
+                                                        "excess",
+                                                        "choices"
+                                                    ]
+                                                },
+                                                "people": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "count": {
+                                                            "type": "integer"
+                                                        },
+                                                        "limit": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "registrations": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "count",
+                                                        "limit",
+                                                        "registrations"
+                                                    ]
+                                                },
+                                                "registrations": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "registration_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "phone": {
+                                                                "type": "string"
+                                                            },
+                                                            "people": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "string"
+                                                                    },
+                                                                    {
+                                                                        "type": "integer",
+                                                                        "enum": [
+                                                                            1
+                                                                        ]
+                                                                    }
+                                                                ]
+                                                            },
+                                                            "items": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "id": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "name": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "quantity": {
+                                                                            "type": "integer"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "id",
+                                                                        "name",
+                                                                        "quantity"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "pix_cents": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "registration_id",
+                                                            "name",
+                                                            "phone",
+                                                            "people",
+                                                            "items",
+                                                            "pix_cents"
+                                                        ]
+                                                    }
+                                                },
+                                                "can_manage": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "items",
+                                                "pix",
+                                                "people",
+                                                "registrations",
+                                                "can_manage"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/events/{event}/party-items/{partyItem}/stock": {
+            "post": {
+                "operationId": "admin.events.party-items.stock",
+                "summary": "`POST /api/admin/events/{id}/party-items/{itemId}/stock`: acrescenta ou retira unidades (BR-106)",
+                "tags": [
+                    "PartyStock"
+                ],
+                "parameters": [
+                    {
+                        "name": "event",
+                        "in": "path",
+                        "required": true,
+                        "description": "The event ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "partyItem",
+                        "in": "path",
+                        "required": true,
+                        "description": "The party item ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdjustPartyStockRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "quantity": {},
+                                                "used": {
+                                                    "type": "string"
+                                                },
+                                                "remaining": {}
+                                            },
+                                            "required": [
+                                                "id",
+                                                "name",
+                                                "quantity",
+                                                "used",
+                                                "remaining"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/auth/forgot-password": {
             "post": {
                 "operationId": "auth.forgot-password",
@@ -4012,6 +4315,42 @@
                                                 },
                                                 "confirmation_email_queued": {
                                                     "type": "boolean"
+                                                },
+                                                "party": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "items": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "name": {},
+                                                                    "quantity": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "name",
+                                                                    "quantity"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "pix_cents": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "companions": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "items",
+                                                        "pix_cents",
+                                                        "companions"
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -4019,7 +4358,8 @@
                                                 "event_title",
                                                 "participant_name",
                                                 "starts_at",
-                                                "confirmation_email_queued"
+                                                "confirmation_email_queued",
+                                                "party"
                                             ]
                                         }
                                     },
@@ -4499,6 +4839,29 @@
     },
     "components": {
         "schemas": {
+            "AdjustPartyStockRequest": {
+                "type": "object",
+                "description": "`POST /api/admin/events/{id}/party-items/{itemId}/stock` (\"Reabastecer\", ADR-031): acrescentar ou retirar unidades de um\nitem. Quem altera o evento pode (`EventPolicy::manage`); evento que n\u00e3o \u00e9 confraterniza\u00e7\u00e3o n\u00e3o tem estoque (404).",
+                "properties": {
+                    "operation": {
+                        "type": "string",
+                        "enum": [
+                            "ADD",
+                            "REMOVE"
+                        ]
+                    },
+                    "units": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 999
+                    }
+                },
+                "required": [
+                    "operation",
+                    "units"
+                ],
+                "title": "AdjustPartyStockRequest"
+            },
             "ConservationState": {
                 "type": "string",
                 "description": "Estado de conserva\u00e7\u00e3o, s\u00f3 para patrim\u00f4nio (BR-100).\n",
@@ -4569,6 +4932,15 @@
                     "banner"
                 ],
                 "title": "EventBannerRequest"
+            },
+            "EventFormModel": {
+                "type": "string",
+                "description": "O modelo do formul\u00e1rio de inscri\u00e7\u00e3o (ADR-031). `PADRAO` \u00e9 o formul\u00e1rio din\u00e2mico (`form_schema`, BR-031); `FESTA` \u00e9 a confraterniza\u00e7\u00e3o: faixa et\u00e1ria, acompanhantes e a contribui\u00e7\u00e3o em itens, por Pix ou nenhuma, com o estoque do evento.\n",
+                "enum": [
+                    "PADRAO",
+                    "FESTA"
+                ],
+                "title": "EventFormModel"
             },
             "EventState": {
                 "type": "string",
@@ -5041,6 +5413,16 @@
                             "boolean",
                             "null"
                         ]
+                    },
+                    "party": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "description": "A escolha da confraterniza\u00e7\u00e3o (ADR-031): validada pela Action, contra o evento lido sob o bloqueio",
+                        "items": {
+                            "type": "string"
+                        }
                     }
                 },
                 "required": [
@@ -5227,6 +5609,34 @@
                         ]
                     },
                     "form_schema": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "form_model": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/EventFormModel"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "party_config": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "party_items": {
                         "type": [
                             "array",
                             "null"
@@ -5570,6 +5980,21 @@
                             "boolean",
                             "null"
                         ]
+                    },
+                    "form_model": {
+                        "$ref": "#/components/schemas/EventFormModel"
+                    },
+                    "party_config": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "party_items": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
                     }
                 },
                 "title": "UpdateEventRequest"

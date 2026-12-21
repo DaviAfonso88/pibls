@@ -27,6 +27,7 @@ import {
   type RegistrationValues,
 } from "../../registration-schema";
 import { AnswerField } from "./answer-field";
+import { GuardianFields } from "./guardian-fields";
 
 const FIXED_FIELDS = [
   "participant_name",
@@ -43,6 +44,8 @@ const FIXED_FIELDS = [
 export interface RegistrationDone {
   receipt: RegistrationReceipt;
   participantName: string;
+  /** O telefone digitado: na confraternização, o destino do lembrete que a pessoa salva para si. */
+  phone?: string;
 }
 
 /**
@@ -168,58 +171,7 @@ export default function RegistrationForm({
         <AnswerField key={field.key} field={field} form={form} />
       ))}
 
-      {hasMinors ? (
-        <fieldset className="m-0 flex min-w-0 flex-col gap-3.5 rounded-[14px] border border-info-border bg-info p-4">
-          <legend className="px-1.5 font-extrabold text-info-foreground">
-            {text.guardianLegend}
-          </legend>
-          <FormField
-            id="guardian_name"
-            label={text.guardianName}
-            error={errors.guardian_name?.message}
-          >
-            {(control) => <Input {...control} {...register("guardian_name")} />}
-          </FormField>
-          <FormField
-            id="guardian_phone"
-            label={text.guardianPhone}
-            error={errors.guardian_phone?.message}
-          >
-            {(control) => (
-              <PhoneInput {...control} autoComplete="off" {...register("guardian_phone")} />
-            )}
-          </FormField>
-          <Controller
-            control={control}
-            name="guardian_consent"
-            render={({ field }) => (
-              <Field
-                orientation="horizontal"
-                data-invalid={errors.guardian_consent ? true : undefined}
-              >
-                <Checkbox
-                  id="guardian_consent"
-                  name={field.name}
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                  aria-invalid={errors.guardian_consent ? true : undefined}
-                  aria-describedby={errors.guardian_consent ? "guardian_consent-error" : undefined}
-                />
-                <FieldContent>
-                  <FieldLabel htmlFor="guardian_consent" className="font-normal">
-                    {text.guardianConsent}
-                  </FieldLabel>
-                  {errors.guardian_consent?.message ? (
-                    <FieldError id="guardian_consent-error">
-                      {errors.guardian_consent.message}
-                    </FieldError>
-                  ) : null}
-                </FieldContent>
-              </Field>
-            )}
-          />
-        </fieldset>
-      ) : null}
+      {hasMinors ? <GuardianFields form={form} /> : null}
 
       {health ? (
         <fieldset className="m-0 flex min-w-0 flex-col gap-2.5 rounded-[14px] border border-warning-foreground/30 bg-warning p-4 text-warning-foreground">

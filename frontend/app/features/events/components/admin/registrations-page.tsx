@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { isApiError } from "~/shared/http/errors";
 import { downloadFile, saveBlob } from "~/shared/http/download";
 import { Button } from "~/shared/ui/button";
+import { buttonClassName } from "~/shared/ui/button-variants";
 import { DataTable, type DataTableColumn } from "~/shared/ui/data-table";
 import { EmptyState } from "~/shared/ui/empty-state";
 import { ErrorState } from "~/shared/ui/error-state";
@@ -26,6 +27,7 @@ import {
   type CancelReason,
   type RegistrationsFilters,
 } from "../../registrations-api";
+import { partyAdminMessages } from "../../party-admin-messages";
 import { registrationsAdminMessages as text } from "../../registrations-messages";
 import { CancelRegistrationDialog } from "./cancel-registration-dialog";
 import { PageLinks } from "./form-parts";
@@ -251,6 +253,18 @@ export function RegistrationsPage({
           )}
         </div>
         <div className="flex flex-wrap gap-2">
+          {event.form_model === "FESTA" ? (
+            <Link
+              to={`/admin/eventos/${eventId}/estoque`}
+              className={buttonClassName({
+                variant: "outline",
+                size: "lg",
+                className: "font-bold",
+              })}
+            >
+              {partyAdminMessages.stock.link}
+            </Link>
+          ) : null}
           <Button
             type="button"
             variant="outline"

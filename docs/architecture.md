@@ -346,6 +346,19 @@ Nome, telefone e e-mail aparecem conforme as chaves do evento (`asks_participant
 | `help_text` | Texto | Não | Até 200 caracteres |
 | `sensitive` | Booleano | Não (padrão `false`) | Marca um campo que pede dado de saúde (alergia, medicamento, restrição alimentar por motivo médico…). Com algum campo marcado, o formulário público mostra o segundo checkbox, de consentimento específico (BR-083). O construtor mostra a dica "Marque se a resposta for informação de saúde" e o aviso de que o formulário passa a exigir o consentimento (ADR-020) |
 
+**Confraternização (`form_model = FESTA`, ADR-031)**: no lugar das perguntas do `form_schema`, o formulário pede nome e telefone (sempre), e-mail (se o evento pedir) e o objeto `party`:
+
+| Campo de `party` | Tipo | Obrigatório | Regras |
+|---|---|---|---|
+| `age_band` | Enum | Sim | `CRIANCA`, `ADOLESCENTE`, `JOVEM`, `ADULTO`, entre as aceitas pelo evento (BR-103) |
+| `participant_type` | Enum | Sim | `MEMBRO` ou `CONVIDADO`; convidado informa `invited_by` (até 100 caracteres) |
+| `companions` | Lista | Não | Até o máximo do evento; cada um com `name` e `age_band`, sem nomes repetidos (BR-105) |
+| `observation` | Enum | Não (padrão `NORMAL`) | `NAO_CONSIGO` só se o evento mostra "Não consigo contribuir agora" |
+| `contribution` | Enum | Se `NORMAL` | `ITENS`, `PIX` ou `AMBOS`; Pix só se o evento o oferece (BR-103) |
+| `items` | Lista | Se `ITENS` ou `AMBOS` | `{item_id, quantity}`, 1 a 999 unidades por item |
+
+Sob o mesmo bloqueio da linha do evento, a API confere se as unidades, as vagas por Pix e as vagas de pessoas ainda existem (BR-104); faltando algo, responde 409 `PARTY_SHORTAGE` dizendo o quê, e o formulário recarrega o estoque. A resposta 201 traz `party` (itens, valor do Pix e acompanhantes) para a tela de confirmação, que mostra a chave Pix das configurações (CAP-18) e o botão "Salvar no meu WhatsApp". O Pix é só informativo: o site não registra pagamento (fora do escopo, RF-D05).
+
 - **Dependências**: banco (com transação e bloqueio de linha); fila de e-mails; CAP-14.
 
 ## Capacidades do painel (autenticadas)
@@ -482,7 +495,12 @@ Nome, telefone e e-mail aparecem conforme as chaves do evento (`asks_participant
 | `has_minors` | Booleano | Sim | Padrão: falso |
 | `asks_participant_name`, `asks_phone`, `asks_email` | Booleano | Não | Padrão: verdadeiro. Se o formulário mostra o nome completo, o telefone e o e-mail (ADR-025) |
 | `is_published` | Booleano | Sim | Padrão: falso (rascunho) |
-| `form_schema` | Lista de campos | Sim | Ver CAP-06; pode ser vazia (só campos fixos) |
+| `form_schema` | Lista de campos | Sim | Ver CAP-06; pode ser vazia (só campos fixos). Na confraternização é sempre vazia |
+| `form_model` | Enum | Não | `PADRAO` (padrão) ou `FESTA`, a confraternização (ADR-031). Muda só sem inscrições (BR-109) |
+| `party_config` | Objeto | Na `FESTA` | Contribuição por Pix (liga/desliga, valor, vagas, por pessoa), "Não consigo contribuir agora" (liga/desliga), faixas etárias aceitas, limite de pessoas (0 = sem limite) e acompanhantes por inscrição (0 a 10) |
+| `party_items` | Lista | Na `FESTA` | Até 60 itens `{id?, name, category, quantity}`; nome único no evento; ao menos um item ou o Pix ligado (BR-108); item já escolhido não sai (BR-107) |
+
+**Estoque da confraternização** (`GET /api/admin/events/{id}/party-stock`, com a permissão de ver inscritos): de cada item, o total, o escolhido, o que resta, o excedente e quem escolheu; as vagas por Pix; as pessoas inscritas; e o que cada inscrição leva. **Reabastecer** (`POST /api/admin/events/{id}/party-items/{itemId}/stock`, `{operation: ADD|REMOVE, units}`, com a permissão de alterar o evento) acrescenta unidades ou retira as livres (BR-106) e grava `event.stock_added` ou `event.stock_removed`.
 
 **Regras de alteração**
 
@@ -1113,6 +1131,13 @@ Severidade: **ERROR** bloqueia a operação. **WARNING** permite a operação e 
 | BR-098 | O histórico do estoque é só de inclusão, e item com movimentação nunca é excluído. A única exceção é a exclusão da BR-102. | `InventoryHistoryEntry`, `InventoryItem` | — (invariante; teste de arquitetura e de rota) | — |
 | BR-099 | Item ativo, com estoque mínimo definido e saldo menor ou igual a ele, aparece como a repor. | `InventoryItem` | WARNING | "Repor" / "N itens precisam de reposição" |
 | BR-100 | Estado de conservação só para patrimônio; ao mudar para material de consumo, é apagado e o valor anterior fica no histórico. | `InventoryItem` | ERROR | "O estado de conservação vale só para patrimônio." |
+| BR-103 | Confraternização (ADR-031): a inscrição informa a faixa etária (entre as aceitas pelo evento), se é membro ou convidado (e quem convidou) e a contribuição: levar itens (ao menos um, com 1 a 999 unidades cada), Pix, os dois ou, se o evento aceitar, "não consigo contribuir agora". Pix só quando o evento o oferece. | `EventRegistration` | ERROR | Por campo: "Selecione a faixa etária.", "Selecione se é membro ou convidado.", "Informe quem convidou.", "Selecione o tipo de contribuição.", "Este evento pede uma contribuição para a inscrição.", "Este evento não recebe contribuição com Pix.", "Selecione pelo menos 1 item.", "Item desconhecido. Recarregue a página.", "Informe a quantidade de cada item (de 1 a 999).", "Selecione uma observação." |
+| BR-104 | Confraternização: as unidades de cada item, as vagas de contribuição por Pix e o limite de pessoas (titular + acompanhantes) não podem passar do disponível, conferido sob o bloqueio da linha do evento. Cancelar a inscrição devolve tudo. | `Event` + `EventRegistration` | ERROR | "Não há mais o suficiente de: {itens}." |
+| BR-105 | Confraternização: acompanhantes até o máximo do evento (0 a 10), cada um com nome e faixa etária, sem nomes repetidos. | `EventRegistration` | ERROR | "Informe o nome do acompanhante." / "Há acompanhantes com o mesmo nome. Use o nome completo." / "Este evento não aceita acompanhantes." / "No máximo N acompanhante(s)." |
+| BR-106 | "Reabastecer" acrescenta unidades a um item ou retira só as que ninguém escolheu, sob o bloqueio do evento. | `Event` (itens) | ERROR | "Só dá para retirar até N: o restante já foi escolhido." / "Não há unidades livres para retirar: todas já foram escolhidas." |
+| BR-107 | Item da confraternização já escolhido por alguma inscrição não sai da lista do evento (renomear e mudar a quantidade são livres). | `Event` (itens) | ERROR | "Já há inscrições com {itens}. Esses itens não podem sair da lista; para não receber mais, retire as unidades livres no estoque." |
+| BR-108 | A confraternização precisa de ao menos um item ou da contribuição por Pix. | `Event` | ERROR | "Cadastre ao menos um item ou mostre a opção de contribuir com Pix." |
+| BR-109 | O modelo do formulário (padrão ou confraternização) só muda enquanto o evento não tem inscrições. | `Event` | ERROR | "Este evento já tem inscrições; o modelo do formulário não pode mudar." |
 | BR-101 | O consumo de um período é a soma das saídas registradas, por mês do calendário de Brasília; entradas, saldo inicial e ajustes de contagem não contam. | `InventoryHistoryEntry` | — (invariante; teste obrigatório) | — |
 | BR-102 | Só é excluído o item sem entrada, saída ou ajuste (o saldo inicial não conta); o histórico dele sai junto, sem volta, e a exclusão fica na auditoria (ADR-030). | `InventoryItem` | ERROR | "Este item já tem movimentações e não pode ser excluído. Use a desativação para tirá-lo da lista." |
 
@@ -2094,6 +2119,14 @@ O site público é pré-renderizado e tem o JS inicial limitado a 160 KB gzip po
 
 **Decisão**: o item sem entrada, saída ou ajuste pode ser excluído, com o histórico dele, e a exclusão fica em `audit_logs` (BR-102). Altera a ADR-029: item com movimentação continua só podendo ser desativado.
 
+### ADR-031 — Evento de confraternização (modelo `FESTA`) com estoque de itens e contribuição por Pix
+
+- **Status:** Aceita
+- **Data:** 2026-12-16 (pedido do responsável: o formulário de festas do site da Juventude SALT)
+- Texto completo em `docs/adr/0031-evento-confraternizacao-festa.md`.
+
+**Decisão**: o evento ganha `form_model` (`PADRAO` ou `FESTA`). Na confraternização o formulário é fixo: faixa etária, membro ou convidado, acompanhantes e a contribuição (itens da lista com quantidade, Pix, os dois ou "não consigo contribuir agora", este e o Pix ligáveis por evento). Os itens ficam em `event_party_items`; as escolhas, em `event_registration_items` (sem dado pessoal), e o que resta é calculado delas sob a trava do evento (BR-103 a BR-109). O painel mostra o estoque por item e por pessoa e permite reabastecer (acrescentar ou retirar o que está livre). O Pix é informativo: o site mostra a chave e o valor, sem registrar pagamento (RF-D05 continua valendo). Sem permissão nova: ver o estoque é de quem lê inscritos; reabastecer, de quem altera o evento.
+
 # Technology Stack
 
 > **Regra de versões**: a tabela traz a **linha de versão** escolhida. A versão exata (patch) é fixada no início da implementação (tarefa F0-01) com a última estável disponível, e passa a ser a fonte de verdade em `composer.lock` e `package-lock.json`, ambos versionados. `engines` (package.json) e `config.platform.php` (composer.json) travam os runtimes. A compatibilidade com a hospedagem segue a página da HostGator (Links úteis).
@@ -2405,6 +2438,8 @@ SELECT :user_id, role_code, permission_key FROM role_templates WHERE role_code =
 | `asks_participant_name`, `asks_phone`, `asks_email` | TINYINT(1) | Não | 1 | Se o formulário de inscrição mostra cada campo fixo (ADR-025) |
 | `is_published` | TINYINT(1) | Não | 0 | — |
 | `form_schema` | JSON | Não | — | `[]` quando não há campos (a aplicação grava o valor) |
+| `form_model` | VARCHAR(10) | Não | `PADRAO` | `EventFormModel`: `PADRAO` (formulário dinâmico) ou `FESTA` (confraternização, ADR-031) |
+| `party_config` | JSON | Sim | NULL | Só na confraternização: `accepts_pix`, `pix_amount_cents`, `pix_slots`, `pix_per_person`, `accepts_no_contribution`, `age_bands`, `max_people` (0 = sem limite), `max_companions` (0 a 10) |
 | `created_by`, `updated_by` | BIGINT UNSIGNED | Sim | NULL | FK → `users.id` |
 | `created_at`, `updated_at` | DATETIME | Sim | NULL | — |
 
@@ -2427,9 +2462,35 @@ SELECT :user_id, role_code, permission_key FROM role_templates WHERE role_code =
 | `consent_at` | DATETIME | Não | — | — |
 | `consent_version` | VARCHAR(20) | Não | — | — |
 | `health_consent_at` | DATETIME | Sim | NULL | Momento do consentimento específico para dados de saúde (BR-083). `NULL` quando o `form_schema` do evento não tinha campo `sensitive` na hora da inscrição. Migration *expand*: coluna nula, sem preencher o histórico |
+| `party_people` | TINYINT UNSIGNED | Sim | NULL | Confraternização: titular + acompanhantes (BR-104, BR-105). NULL nos eventos padrão (conta 1) |
+| `party_pix_cents` | INT UNSIGNED | Sim | NULL | Confraternização: valor da contribuição por Pix; NULL quando não contribui assim (BR-104) |
 | `created_at` | DATETIME | Não | — | — |
 
 Índices: `uq_event_registrations_person (event_id, phone, participant_name_normalized)`; `idx_event_registrations_event (event_id, created_at)`.
+
+### `event_party_items`
+
+Os itens de uma confraternização (ADR-031). O que resta é `quantity` menos as unidades em `event_registration_items`.
+
+| Coluna | Tipo | Nulo | Default | Descrição |
+|---|---|---|---|---|
+| `id` | BIGINT UNSIGNED | Não | AI | PK |
+| `event_id` | BIGINT UNSIGNED | Não | — | FK `fk_event_party_items_event → events.id ON DELETE CASCADE` |
+| `name` | VARCHAR(60) | Não | — | Único por evento (`uq_event_party_items_name`) |
+| `category` | VARCHAR(10) | Não | — | `PartyItemCategory`: `COMIDA`, `BEBIDA`, `OUTROS` |
+| `quantity` | INT UNSIGNED | Não | — | Total de unidades que o evento precisa (0 a 99.999); "Reabastecer" muda (BR-106) |
+| `position` | SMALLINT UNSIGNED | Não | 0 | Ordem no formulário |
+| `created_at`, `updated_at` | DATETIME | Sim | NULL | — |
+
+### `event_registration_items`
+
+Quantas unidades de cada item uma inscrição leva. Sem dado pessoal: o estoque é contado sem decifrar as respostas.
+
+| Coluna | Tipo | Nulo | Default | Descrição |
+|---|---|---|---|---|
+| `registration_id` | BIGINT UNSIGNED | Não | — | PK (com `item_id`); FK `fk_event_registration_items_registration → event_registrations.id ON DELETE CASCADE`: a inscrição cancelada (BR-034) ou expurgada devolve o item |
+| `item_id` | BIGINT UNSIGNED | Não | — | FK `fk_event_registration_items_item → event_party_items.id ON DELETE RESTRICT` (BR-107); índice `idx_event_registration_items_item` |
+| `quantity` | SMALLINT UNSIGNED | Não | — | 1 a 999 |
 
 ### `inventory_items`
 
@@ -2511,6 +2572,9 @@ erDiagram
     users ||--o{ lead_activities : "autor (actor_user_id)"
     ministries_groups ||--o{ events : "organiza (ministry_id)"
     events ||--o{ event_registrations : "recebe (event_id)"
+    events ||--o{ event_party_items : "precisa de (event_id, cascata)"
+    event_registrations ||--o{ event_registration_items : "leva (registration_id, cascata)"
+    event_party_items ||--o{ event_registration_items : "escolhido em (item_id)"
     users ||--o{ bulletins : "cria/altera (created_by)"
     users ||--o{ palavra_viva_posts : "cria/altera (created_by)"
     users ||--o{ site_settings : "altera (updated_by)"
@@ -3249,7 +3313,7 @@ Parâmetros na tabela "Limites por rota" (API Standards). Store `database`, chav
 
 **Campos obrigatórios**: `occurred_at`, `actor_user_id` (ou nulo = sistema/anônimo), `action`, `resource_type`, `resource_id`, `ip_address`, `user_agent`, `correlation_id`, `changes` (só dados não pessoais).
 
-**Ações auditadas (`AuditAction`)**: `auth.login_succeeded`, `auth.login_failed` (sem e-mail quando o usuário não existe), `auth.logout`, `auth.password_reset_requested`, `auth.password_changed`, `lead.status_changed`, `lead.assigned`, `lead.erased`, `bulletin.created|updated|pdf_replaced|deleted`, `palavra_viva.created|updated|deleted`, `event.created|updated|published|unpublished|deleted`, `registration.cancelled|erased`, `registrations.exported`, `ministry.created|updated|deleted`, `setting.updated`, `pix.updated`, `inventory_item.created|updated|deactivated|reactivated|deleted`, `inventory.exported`, `retention.purged`, `release.activated|rolled_back`.
+**Ações auditadas (`AuditAction`)**: `auth.login_succeeded`, `auth.login_failed` (sem e-mail quando o usuário não existe), `auth.logout`, `auth.password_reset_requested`, `auth.password_changed`, `lead.status_changed`, `lead.assigned`, `lead.erased`, `bulletin.created|updated|pdf_replaced|deleted`, `palavra_viva.created|updated|deleted`, `event.created|updated|published|unpublished|deleted|stock_added|stock_removed`, `registration.cancelled|erased`, `registrations.exported`, `ministry.created|updated|deleted`, `setting.updated`, `pix.updated`, `inventory_item.created|updated|deactivated|reactivated|deleted`, `inventory.exported`, `retention.purged`, `release.activated|rolled_back`.
 
 **Retenção**: 24 meses (expurgo mensal). Leitura: só pelo phpMyAdmin nesta versão (Future Improvements: tela de auditoria).
 
