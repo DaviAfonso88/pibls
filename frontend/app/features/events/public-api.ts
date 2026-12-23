@@ -77,7 +77,10 @@ const detailParser = object({
       pix_slots_left: number,
       accepts_no_contribution: boolean,
       age_bands: array(oneOf(AGE_BANDS)),
+      /** Falso = o formulário não pergunta a idade (ADR-032). */
+      asks_age_band: boolean,
       max_companions: number,
+      accepts_family: boolean,
       /** Nulo = sem limite de pessoas. */
       people_left: nullish(number),
       items: array(
@@ -145,13 +148,16 @@ export interface RegistrationPayload {
 
 /** A escolha da confraternização, como a API espera (`RegistrationInput.party`). */
 export interface PartyPayload {
-  age_band: string;
+  /** Só quando o evento pede a faixa etária. */
+  age_band?: string;
   participant_type: string;
   invited_by?: string;
   observation: "NORMAL" | "NAO_CONSIGO";
   contribution?: string;
   items: { item_id: number; quantity: number }[];
-  companions: { name: string; age_band: string }[];
+  companions: { name: string; age_band?: string }[];
+  /** Inscrição por família (BR-110): quantas pessoas vão, contando quem se inscreve. */
+  family_size?: number;
 }
 
 /**
@@ -166,12 +172,13 @@ const receiptEnvelope = schema(
       participant_name: nullish(string),
       starts_at: nullish(string),
       confirmation_email_queued: nullish(boolean),
-      /** Só na confraternização: o que a pessoa vai levar, o Pix e os acompanhantes, para a tela de confirmação. */
+      /** Só na confraternização: o que a pessoa vai levar, o Pix e os acompanhantes ou a família, para a tela de confirmação. */
       party: nullish(
         object({
           items: array(object({ name: string, quantity: number })),
           pix_cents: nullish(number),
           companions: array(string),
+          family_size: nullish(number),
         }),
       ),
     }),

@@ -10,7 +10,7 @@ export const partyAdminMessages = {
     standardHint: "Os campos fixos e as perguntas que você montar.",
     party: "Confraternização",
     partyHint:
-      "Faixa etária, membro ou convidado, acompanhantes e o que cada pessoa leva (itens, Pix ou nada).",
+      "Faixa etária, membro ou convidado, acompanhantes ou família e o que cada pessoa leva (itens, Pix ou nada).",
     locked: "Este evento já tem inscrições; o modelo do formulário não pode mudar.",
     partyNote:
       "A confraternização sempre pede o nome completo e o telefone, que identificam a inscrição e recebem o lembrete.",
@@ -19,16 +19,22 @@ export const partyAdminMessages = {
   editor: {
     people: "Participantes",
     maxPeople: "Limite de participantes",
-    maxPeopleHint: "Total de pessoas, contando acompanhantes. 0 = sem limite.",
+    maxPeopleHint: "Total de pessoas, contando acompanhantes e famílias. 0 = sem limite.",
     maxCompanions: "Acompanhantes por inscrição",
     maxCompanionsHint: "0 = cada pessoa faz a própria inscrição. Até 10.",
-    ageBands: "Faixas etárias aceitas",
+    asksAgeBand: "Faixas etárias aceitas",
+    asksAgeBandHint:
+      "Marque para escolher quais faixas podem se inscrever. Desmarcada, o formulário não pergunta a idade e aceita todas.",
+    ageBands: "Quem pode se inscrever",
+    acceptsFamily: "Aceitar inscrição por família",
+    acceptsFamilyHint:
+      "Uma pessoa inscreve a família toda e informa só quantas pessoas vão. O formulário avisa para levar uma quantidade compatível com esse número.",
     pixLegend: "Contribuição com Pix (opcional)",
     acceptsPix: "Mostrar no formulário a opção de contribuir com Pix",
     pixAmount: "Valor (R$)",
     pixSlots: "Vagas",
     pixSlotsHint: "Quantas inscrições podem contribuir com Pix.",
-    pixPerPerson: "Cobrar o valor de cada pessoa (acompanhantes também contribuem)",
+    pixPerPerson: "Cobrar o valor de cada pessoa (acompanhantes e família também contam)",
     pixNote:
       "A confirmação mostra a chave Pix das configurações. O site não registra o pagamento: a pessoa envia o comprovante pelo WhatsApp.",
     noContributionLegend: "Quem não pode contribuir",

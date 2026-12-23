@@ -29,6 +29,8 @@ export const AGE_BAND_LABELS: Record<AgeBand, string> = {
 /** Os limites que o servidor confere (`PartyConfig`, `PartyRegistration`, `PartyItemList`). */
 export const PARTY_LIMITS = {
   companions: 10,
+  familyMin: 2,
+  familyMax: 30,
   unitsPerItem: 999,
   items: 60,
   itemName: 60,
@@ -58,6 +60,9 @@ export interface PartyDraft {
   contribution: Contribution | "";
   items: Record<number, number>;
   companions: CompanionDraft[];
+  /** Inscrição por família (BR-110): vale a quantidade, como texto, no lugar dos acompanhantes. */
+  family: boolean;
+  family_size: string;
 }
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -90,6 +95,8 @@ export function emptyPartyDraft(party: Pick<PublicParty, "accepts_pix">): PartyD
     contribution: party.accepts_pix ? "" : "ITENS",
     items: {},
     companions: [],
+    family: false,
+    family_size: "",
   };
 }
 
@@ -103,9 +110,18 @@ export function addCompanion(draft: PartyDraft): PartyDraft {
   };
 }
 
-/** Titular + acompanhantes. */
-export function peopleCount(draft: Pick<PartyDraft, "companions">): number {
-  return 1 + draft.companions.length;
+/** Quantos são da família, ou nulo: inscrição individual ou quantidade que não vale. */
+export function familySizeOf(draft: Pick<PartyDraft, "family" | "family_size">): number | null {
+  if (!draft.family || !/^\d{1,2}$/.test(draft.family_size)) return null;
+  const size = Number(draft.family_size);
+  return size >= PARTY_LIMITS.familyMin && size <= PARTY_LIMITS.familyMax ? size : null;
+}
+
+/** A família inteira ou titular + acompanhantes. */
+export function peopleCount(
+  draft: Pick<PartyDraft, "companions" | "family" | "family_size">,
+): number {
+  return draft.family ? (familySizeOf(draft) ?? 1) : 1 + draft.companions.length;
 }
 
 /** O valor do Pix desta inscrição: o do evento, vezes as pessoas quando ele cobra por pessoa. */
@@ -122,6 +138,11 @@ export function companionLimit(party: Pick<PublicParty, "max_companions" | "peop
   return left === null || left === undefined
     ? party.max_companions
     : Math.max(0, Math.min(party.max_companions, left - 1));
+}
+
+/** O maior tamanho de família que cabe: o teto da regra, limitado às vagas de pessoas que restam. */
+export function familyLimit(party: Pick<PublicParty, "people_left">): number {
+  return Math.min(PARTY_LIMITS.familyMax, party.people_left ?? PARTY_LIMITS.familyMax);
 }
 
 /**
@@ -184,7 +205,7 @@ function normalized(value: string): string {
 export function partyErrors(draft: PartyDraft, party: PublicParty): Record<string, string> {
   const errors: Record<string, string> = {};
 
-  if (draft.age_band === "") errors.age_band = text.rules.ageBand;
+  if (party.asks_age_band && draft.age_band === "") errors.age_band = text.rules.ageBand;
   if (draft.participant_type === "") errors.participant_type = text.rules.participantType;
   if (
     draft.participant_type === "CONVIDADO" &&
@@ -194,17 +215,27 @@ export function partyErrors(draft: PartyDraft, party: PublicParty): Record<strin
     errors.invited_by = text.rules.invitedBy;
   }
 
+  if (draft.family) {
+    const size = familySizeOf(draft);
+    // Sem vaga nem para duas pessoas, a frase fala do teto da regra; quem recusa pela vaga é o servidor (BR-104)
+    const limit = Math.max(PARTY_LIMITS.familyMin, familyLimit(party));
+    if (size === null || size > limit) errors.family_size = text.rules.familySize(limit);
+  }
+
+  const companions = draft.family ? [] : draft.companions;
   const seen = new Set<string>();
-  draft.companions.forEach((companion, index) => {
+  companions.forEach((companion, index) => {
     if (!isPersonName(companion.name))
       errors[`companions.${index}.name`] = text.rules.companionName;
-    if (companion.age_band === "") errors[`companions.${index}.age_band`] = text.rules.ageBand;
+    if (party.asks_age_band && companion.age_band === "") {
+      errors[`companions.${index}.age_band`] = text.rules.ageBand;
+    }
 
     const key = normalized(companion.name);
     if (key !== "" && seen.has(key)) errors.companions = text.rules.companionsRepeated;
     seen.add(key);
   });
-  if (draft.companions.length > party.max_companions) {
+  if (companions.length > party.max_companions) {
     errors.companions = text.rules.companionsMax(party.max_companions);
   }
 
@@ -222,9 +253,10 @@ export function partyErrors(draft: PartyDraft, party: PublicParty): Record<strin
 export function partyPayload(draft: PartyDraft): PartyPayload {
   const contributes = draft.observation === "NORMAL";
   const withItems = contributes && takesItems(draft.contribution);
+  const familySize = familySizeOf(draft);
 
   return {
-    age_band: draft.age_band,
+    ...(draft.age_band === "" ? {} : { age_band: draft.age_band }),
     participant_type: draft.participant_type,
     ...(draft.participant_type === "CONVIDADO" ? { invited_by: cleanText(draft.invited_by) } : {}),
     observation: draft.observation,
@@ -232,10 +264,13 @@ export function partyPayload(draft: PartyDraft): PartyPayload {
     items: withItems
       ? Object.entries(draft.items).map(([id, quantity]) => ({ item_id: Number(id), quantity }))
       : [],
-    companions: draft.companions.map((companion) => ({
-      name: cleanText(companion.name),
-      age_band: companion.age_band,
-    })),
+    companions: draft.family
+      ? []
+      : draft.companions.map((companion) => ({
+          name: cleanText(companion.name),
+          ...(companion.age_band === "" ? {} : { age_band: companion.age_band }),
+        })),
+    ...(familySize === null ? {} : { family_size: familySize }),
   };
 }
 
@@ -244,6 +279,8 @@ export interface PartyCommitment {
   items: { name: string; quantity: number }[];
   pixCents: number | null;
   companions: string[];
+  /** Quantos são da família; ausente ou nulo na inscrição individual. */
+  familySize?: number | null;
 }
 
 export interface PartyReminder {
@@ -271,7 +308,7 @@ export function partyReminderText(reminder: PartyReminder): string {
       : text.reminder.teamIntro(first, reminder.event, number),
   ];
 
-  const { items, pixCents, companions } = reminder.commitment;
+  const { items, pixCents, companions, familySize } = reminder.commitment;
   if (items.length > 0) {
     blocks.push(
       [
@@ -285,6 +322,7 @@ export function partyReminderText(reminder: PartyReminder): string {
     blocks.push(reminder.pixKey ? `${line}\n${text.reminder.pixKey(reminder.pixKey)}` : line);
   }
   if (companions.length > 0) blocks.push(`${text.reminder.companions} ${companions.join(", ")}`);
+  if (familySize != null) blocks.push(text.reminder.family(familySize));
   blocks.push(
     [
       `${text.reminder.when} ${reminder.when}`,

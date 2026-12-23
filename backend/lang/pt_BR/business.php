@@ -139,5 +139,9 @@ return [
     'BR-107' => 'Já há inscrições com {itens}. Esses itens não podem sair da lista; para não receber mais, retire as unidades livres no estoque.',
     'BR-108' => 'Cadastre ao menos um item ou mostre a opção de contribuir com Pix.',
     'BR-109' => 'Este evento já tem inscrições; o modelo do formulário não pode mudar.',
+    'BR-110' => [
+        'Informe quantas pessoas da família vão, contando com você (de 2 a 30).',
+        'Este evento não aceita inscrição por família.',
+    ],
 
 ];

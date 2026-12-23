@@ -39,6 +39,7 @@ export function answerText(answer: RegistrationAnswer | undefined): string {
 
 /** As colunas da confraternização (ADR-031), as mesmas do servidor (`PartyRegistration::COLUMNS`). */
 export const PARTY_COLUMNS = [
+  { key: "familia", label: "Pessoas da família" },
   { key: "faixa_etaria", label: "Faixa etária" },
   { key: "participante", label: "Participante" },
   { key: "contribuicao", label: "Contribuição" },
@@ -56,7 +57,7 @@ export function registrationColumns(
     },
     {
       id: "participant_name",
-      header: "Nome",
+      header: event.form_model === "FESTA" ? "Quem fez a inscrição" : "Nome",
       text: (registration) => registration.participant_name ?? "",
     },
     { id: "phone", header: "Telefone", text: (registration) => phoneText(registration.phone) },

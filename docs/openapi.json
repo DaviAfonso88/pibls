@@ -4344,12 +4344,19 @@
                                                         "companions": {
                                                             "type": "array",
                                                             "items": {}
+                                                        },
+                                                        "family_size": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
                                                         }
                                                     },
                                                     "required": [
                                                         "items",
                                                         "pix_cents",
-                                                        "companions"
+                                                        "companions",
+                                                        "family_size"
                                                     ]
                                                 }
                                             },

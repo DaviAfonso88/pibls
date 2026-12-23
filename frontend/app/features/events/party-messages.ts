@@ -22,6 +22,23 @@ export const partyMessages = {
   guest: "Sou convidado",
   invitedBy: "Quem te convidou?",
 
+  whoGoes: "Quem vai com você",
+  registrationFor: "Esta inscrição é",
+  individual: "Individual",
+  individualHint: "Só você.",
+  individualWithCompanions: "Você e, se quiser, acompanhantes.",
+  family: "Para a família",
+  familyHint: "Uma inscrição só para todos.",
+  familyFull: "Não há vagas para uma família.",
+  familySize: "Quantas pessoas da família vão?",
+  familySizeHint: "Conte com você.",
+  familyNoticeTitle: "Pense no tamanho da sua família",
+  /** `size` nulo: a pessoa ainda não informou a quantidade. */
+  familyNotice: (size: number | null): string =>
+    size === null
+      ? "Leve uma quantidade compatível com o número de pessoas da sua família."
+      : `Vocês são ${size} pessoas. Leve uma quantidade compatível com esse número.`,
+
   companions: "Acompanhantes",
   companionsIntro: (max: number, spots: number | null): string =>
     `Vai levar alguém? Inclua até ${max} ${max === 1 ? "pessoa" : "pessoas"} na sua inscrição.` +
@@ -67,6 +84,8 @@ export const partyMessages = {
     invitedBy: "Informe quem convidou.",
     contribution: "Selecione o tipo de contribuição.",
     items: "Selecione pelo menos 1 item.",
+    familySize: (max: number): string =>
+      `Informe quantas pessoas da família vão, contando com você (de 2 a ${max}).`,
     companionName: "Informe o nome do acompanhante.",
     companionsRepeated: "Há acompanhantes com o mesmo nome. Use o nome completo.",
     companionsMax: (max: number): string =>
@@ -76,6 +95,7 @@ export const partyMessages = {
   successGreeting: (first: string): string => `Obrigado, ${first}.`,
   successNumber: "Guarde o seu número:",
   successWithYou: (names: string): string => `Inscritos com você: ${names}.`,
+  successFamily: (size: number): string => `Inscrição da família: ${size} pessoas.`,
   remember: "Não esqueça: você vai levar",
   saveOnWhatsapp: "Salvar no meu WhatsApp",
   saveOnWhatsappHint: (phone: string): string =>
@@ -107,6 +127,7 @@ export const partyMessages = {
     pix: "*Contribuição:*",
     pixKey: (key: string): string => `Pix: ${key}`,
     companions: "*Acompanhantes:*",
+    family: (size: number): string => `*Família:* ${size} pessoas`,
     when: "Quando:",
     where: "Onde:",
     closing: "Esperamos você!",

@@ -17,6 +17,8 @@ export interface PartySettingsValues {
   age_bands: AgeBand[];
   max_people: string;
   max_companions: string;
+  asks_age_band: boolean;
+  accepts_family: boolean;
 }
 
 export interface PartyItemDraft {
@@ -64,6 +66,8 @@ export function defaultPartySettings(): PartySettingsValues {
     age_bands: [...AGE_BANDS],
     max_people: "0",
     max_companions: "0",
+    asks_age_band: true,
+    accepts_family: false,
   };
 }
 
@@ -101,6 +105,8 @@ export function partySettingsOf(event: Pick<AdminEvent, "party_config">): PartyS
     age_bands: AGE_BANDS.filter((band) => config.age_bands.includes(band)),
     max_people: String(config.max_people),
     max_companions: String(config.max_companions),
+    asks_age_band: config.asks_age_band,
+    accepts_family: config.accepts_family,
   };
 }
 
@@ -131,6 +137,8 @@ export function partyConfigInput(values: PartySettingsValues): PartyConfigInput 
     age_bands: values.age_bands,
     max_people: whole(values.max_people),
     max_companions: whole(values.max_companions),
+    asks_age_band: values.asks_age_band,
+    accepts_family: values.accepts_family,
   };
 }
 
@@ -175,6 +183,8 @@ export function partyFieldNames(items: readonly PartyItemDraft[]): string[] {
     "party.age_bands",
     "party.max_people",
     "party.max_companions",
+    "party.asks_age_band",
+    "party.accepts_family",
     "party_items",
     ...items.flatMap((_, index) => [
       `party_items.${index}.name`,

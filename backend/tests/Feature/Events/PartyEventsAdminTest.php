@@ -76,6 +76,23 @@ it('cadastra a confraternização com as regras e os itens, sempre pedindo nome 
         ->and($event->partyItems()->pluck('quantity', 'name')->all())->toBe(['Refrigerante 2 L' => 12, 'Carne (1 kg)' => 6]);
 });
 
+it('guarda se pede a faixa etária e se aceita família; sem os campos, pede a faixa e não aceita família', function () {
+    asStaff('COMUNICACAO');
+
+    postJson('/api/admin/events', partyEventInput())->assertCreated()
+        ->assertJsonPath('data.party_config.asks_age_band', true)
+        ->assertJsonPath('data.party_config.accepts_family', false);
+
+    // Sem pedir a faixa, a lista vazia não é erro e volta completa
+    postJson('/api/admin/events', partyEventInput([
+        'slug' => 'festa-das-familias',
+        'party_config' => ['accepts_pix' => false, 'asks_age_band' => false, 'age_bands' => [], 'accepts_family' => true],
+    ]))->assertCreated()
+        ->assertJsonPath('data.party_config.asks_age_band', false)
+        ->assertJsonPath('data.party_config.accepts_family', true)
+        ->assertJsonPath('data.party_config.age_bands', ['CRIANCA', 'ADOLESCENTE', 'JOVEM', 'ADULTO']);
+});
+
 it('BR-108 recusa a confraternização sem item e sem Pix', function () {
     asStaff('COMUNICACAO');
 

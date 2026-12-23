@@ -13,8 +13,8 @@ use Generator;
 /**
  * A planilha das inscrições de um evento (FR-061), no formato do `CsvLine` (UTF-8 com BOM e separador `;`). As colunas
  * são as mesmas do PDF do painel: os campos fixos e uma por pergunta do formulário, na ordem dele (na confraternização,
- * as colunas fixas dela: faixa etária, participante, contribuição e acompanhantes). Sem inscrições, só o
- * cabeçalho. As linhas saem por *streaming*, `CHUNK` por vez.
+ * as colunas fixas dela: pessoas da família, faixa etária, participante, contribuição e acompanhantes). Sem inscrições,
+ * só o cabeçalho. As linhas saem por *streaming*, `CHUNK` por vez.
  */
 final class RegistrationsExport
 {
@@ -47,7 +47,7 @@ final class RegistrationsExport
     /** @return list<string> */
     public function headers(): array
     {
-        $headers = ['Inscrito em', 'Nome', 'Telefone', 'E-mail'];
+        $headers = ['Inscrito em', $this->event->isParty() ? 'Quem fez a inscrição' : 'Nome', 'Telefone', 'E-mail'];
 
         if ($this->event->has_minors) {
             array_push($headers, 'Responsável', 'Telefone do responsável');
