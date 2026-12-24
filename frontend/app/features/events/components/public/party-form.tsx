@@ -146,7 +146,7 @@ function Notice({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div
       role="status"
-      className="flex flex-col gap-2 rounded-2xl border border-border-strong bg-muted p-6"
+      className="flex flex-col gap-2 rounded-xl border border-border-strong bg-muted p-6"
     >
       <h2 className="m-0 text-xl">{title}</h2>
       <p className="m-0 text-muted-foreground">{children}</p>
@@ -397,7 +397,7 @@ export default function PartyForm({
       noValidate
       aria-labelledby="inscricao"
       onSubmit={(submitEvent) => void submit(submitEvent)}
-      className="flex flex-col gap-7 rounded-2xl border border-border p-6"
+      className="flex flex-col gap-7 rounded-xl border border-border p-6"
     >
       <h2 id="inscricao" className="m-0 text-[22px] leading-tight">
         {text.registration}

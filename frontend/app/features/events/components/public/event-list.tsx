@@ -31,7 +31,7 @@ function EventCard({ event }: { event: PublicEventSummary }) {
   const status = registrationStatus(event);
 
   return (
-    <li className="flex flex-[1_1_20rem] flex-col overflow-hidden rounded-2xl border border-border">
+    <li className="flex flex-[1_1_20rem] flex-col overflow-hidden rounded-xl border border-border">
       {event.banner_small_url ? (
         <img
           src={event.banner_small_url}

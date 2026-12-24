@@ -62,7 +62,7 @@ function BulletinCard({ bulletin }: { bulletin: PublicBulletin }) {
   const readUrl = link ?? bulletin.pdf_url;
 
   return (
-    <li className="flex flex-[1_1_20rem] flex-col gap-1.5 rounded-2xl border border-border p-5">
+    <li className="flex flex-[1_1_20rem] flex-col gap-1.5 rounded-xl border border-border p-5">
       <span className="text-sm font-bold text-primary">
         {text.bulletinMeta(bulletin.edition_number, formatIsoDate(bulletin.reference_date))}
       </span>
@@ -183,7 +183,7 @@ export function BulletinList() {
         </form>
       </section>
 
-      <section aria-label={text.listLabel} className="container pt-4 pb-12">
+      <section aria-label={text.listLabel} className="container pt-4 pb-16">
         <div className="flex flex-col gap-5">
           {query.isError ? (
             <ErrorState

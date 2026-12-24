@@ -1,13 +1,12 @@
-import { ChevronRightIcon, HandHeartIcon } from "lucide-react";
+import { ChevronRightIcon } from "lucide-react";
 import { Link } from "react-router";
 import { photos } from "~/content/photos";
 import { useMinistries } from "~/features/ministries/api";
 import { MinistryList } from "~/features/ministries/components/ministry-list";
 import { ministriesMessages as text } from "~/features/ministries/messages";
-import { PhotoHero } from "~/shared/layout/photo-hero";
+import { PhotoHero, solidOnDark } from "~/shared/layout/photo-hero";
 import { messages } from "~/shared/messages";
 import { pageMeta } from "~/shared/seo/meta";
-import { buttonClassName } from "~/shared/ui/button-variants";
 import { EmptyState } from "~/shared/ui/empty-state";
 import { ErrorState } from "~/shared/ui/error-state";
 import { LoadingBlock } from "~/shared/ui/loading-block";
@@ -33,19 +32,17 @@ export default function Ministerios() {
   return (
     <>
       <PhotoHero
-        eyebrow={text.eyebrow}
         title={messages.pages.ministriesTitle}
         intro={messages.pages.ministriesIntro}
         photo={photos.ministries}
-        badge={ministries.length > 0 ? { value: ministries.length, label: text.countLabel } : null}
-        badgeBelowPhoto
+        fact={ministries.length > 0 ? { value: ministries.length, label: text.countLabel } : null}
       />
 
       <section aria-labelledby="lista-ministerios" className="pt-10 pb-12 md:py-20">
         <div className="container flex flex-col gap-8">
           <h2
             id="lista-ministerios"
-            className="m-0 text-2xl leading-tight tracking-tight md:text-3xl"
+            className="m-0 text-[1.75rem] leading-tight tracking-tight md:text-4xl"
           >
             {text.listTitle}
           </h2>
@@ -59,7 +56,7 @@ export default function Ministerios() {
             <LoadingBlock
               count={6}
               className="grid md:grid-cols-2"
-              itemClassName="h-16 rounded-2xl"
+              itemClassName="h-16 rounded-xl"
             />
           ) : ministries.length === 0 ? (
             <EmptyState title="Nenhum ministério cadastrado ainda." />
@@ -70,28 +67,18 @@ export default function Ministerios() {
       </section>
 
       <section aria-labelledby="servir" className="container pb-16 md:pb-24">
-        <div className="relative overflow-hidden rounded-3xl bg-footer p-7 text-footer-foreground md:p-12">
-          <HandHeartIcon
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-6 -bottom-6 size-32 text-footer-border/60 md:-right-8 md:-bottom-10 md:size-56"
-          />
-          {/* `relative`: o texto e o botão ficam acima do ícone decorativo */}
-          <div className="relative flex flex-col items-start gap-5 md:flex-row md:items-center md:justify-between md:gap-10">
+        <div className="rounded-xl bg-footer p-7 text-footer-foreground md:p-12">
+          <div className="flex flex-col items-start gap-5 md:flex-row md:items-center md:justify-between md:gap-10">
             <div className="flex max-w-xl flex-col gap-3">
-              <h2 id="servir" className="m-0 text-2xl leading-tight tracking-tight md:text-3xl">
+              <h2
+                id="servir"
+                className="m-0 text-[1.75rem] leading-tight tracking-tight md:text-4xl"
+              >
                 {messages.pages.wantToServe}
               </h2>
               <p className="m-0 text-lg text-footer-text">{messages.pages.wantToServeText}</p>
             </div>
-            <Link
-              to="/contato"
-              className={buttonClassName({
-                variant: "outline",
-                size: "lg",
-                // A variante herda a cor do texto; sobre o cartão escuro, ela precisa ser a escura do botão claro
-                className: "flex-none px-6 font-bold text-foreground",
-              })}
-            >
+            <Link to="/contato" className={`${solidOnDark} flex-none`}>
               {messages.pages.talkToAMinistry}
               <ChevronRightIcon data-icon="inline-end" aria-hidden="true" />
             </Link>

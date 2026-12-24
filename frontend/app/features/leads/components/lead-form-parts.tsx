@@ -124,7 +124,7 @@ export function LeadSuccess({
   return (
     <div
       role="status"
-      className="flex flex-col gap-2.5 rounded-2xl border border-success-foreground/30 bg-success p-6 text-success-foreground"
+      className="flex flex-col gap-2.5 rounded-xl border border-success-foreground/30 bg-success p-6 text-success-foreground"
     >
       <div className="flex items-center gap-2.5">
         <CheckIcon aria-hidden="true" className="size-6 flex-none" strokeWidth={2.5} />

@@ -50,7 +50,7 @@ export function GroupBrowser({
     <>
       <section
         aria-label={messages.pages.filters}
-        className="container flex flex-col gap-4 pt-6 pb-2"
+        className="container flex flex-col gap-4 pt-10 pb-2"
       >
         <div
           role="group"
@@ -104,7 +104,7 @@ export function GroupBrowser({
         ) : null}
       </section>
 
-      <section aria-label={messages.pages.groupsList} className="container pt-4 pb-12">
+      <section aria-label={messages.pages.groupsList} className="container pt-4 pb-16">
         {visible.length === 0 ? (
           <EmptyState title={messages.pages.noGroups} headingLevel="h2" />
         ) : (
@@ -114,7 +114,7 @@ export function GroupBrowser({
               return (
                 <li
                   key={group.id}
-                  className="flex min-w-[min(100%,20rem)] flex-1 flex-col gap-2 rounded-2xl border border-border p-5"
+                  className="flex min-w-[min(100%,20rem)] flex-1 flex-col gap-2 rounded-xl border border-border p-5"
                 >
                   {groupProfile ? (
                     <span

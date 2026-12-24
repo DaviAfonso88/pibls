@@ -30,7 +30,7 @@ export function YouTubeFacade({
   return (
     <div
       className={cn(
-        "relative aspect-video w-full overflow-hidden rounded-2xl bg-foreground",
+        "relative aspect-video w-full overflow-hidden rounded-xl bg-foreground",
         className,
       )}
     >

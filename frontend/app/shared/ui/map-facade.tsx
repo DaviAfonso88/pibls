@@ -41,7 +41,7 @@ export function MapFacade({
   return (
     <section
       aria-label={messages.media.mapTitle}
-      className={cn("flex min-h-64 overflow-hidden rounded-2xl border border-border", className)}
+      className={cn("flex min-h-64 overflow-hidden rounded-xl border border-border", className)}
     >
       {shown ? (
         <iframe

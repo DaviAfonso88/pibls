@@ -44,11 +44,9 @@ export default function Grupos() {
   return (
     <>
       <PageHeader title={messages.pages.groupsTitle} intro={messages.pages.groupsIntro}>
-        <blockquote className="m-0 max-w-2xl rounded-[14px] border border-border bg-background px-5 py-4">
-          <p className="m-0 text-[17px] text-foreground/90 italic">
-            “{messages.pages.groupsVerse}”
-          </p>
-          <footer className="mt-1.5 text-sm font-bold text-muted-foreground">
+        <blockquote className="m-0 mt-3 max-w-2xl">
+          <p className="m-0 italic">“{messages.pages.groupsVerse}”</p>
+          <footer className="mt-1 text-[15px] text-footer-muted">
             {messages.pages.groupsVerseReference}
           </footer>
         </blockquote>

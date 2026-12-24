@@ -79,7 +79,7 @@ export default function PartySuccess({
   return (
     <div
       role="status"
-      className="flex flex-col gap-6 rounded-2xl border border-border bg-card p-6 text-card-foreground"
+      className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6 text-card-foreground"
     >
       <div className="flex items-start gap-3.5">
         <CircleCheckIcon

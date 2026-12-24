@@ -75,7 +75,7 @@ function RegistrationSuccess({ event, done }: { event: PublicEvent; done: Regist
   return (
     <div
       role="status"
-      className="flex flex-col gap-2.5 rounded-2xl border border-success-foreground/30 bg-success p-6 text-success-foreground"
+      className="flex flex-col gap-2.5 rounded-xl border border-success-foreground/30 bg-success p-6 text-success-foreground"
     >
       <div className="flex items-center gap-2.5">
         <CheckIcon aria-hidden="true" className="size-6 flex-none" strokeWidth={2.5} />
@@ -125,7 +125,7 @@ function ClosedNotice({
     return (
       <div
         role="status"
-        className="flex flex-col gap-2 rounded-2xl border border-border-strong bg-muted p-6"
+        className="flex flex-col gap-2 rounded-xl border border-border-strong bg-muted p-6"
       >
         <h2 className="m-0 text-xl">{text.fullTitle}</h2>
         <p className="m-0 text-muted-foreground">{text.fullText}</p>
@@ -142,7 +142,7 @@ function ClosedNotice({
   return (
     <div
       role="status"
-      className="flex flex-col gap-2 rounded-2xl border border-warning-foreground/30 bg-warning p-6 text-warning-foreground"
+      className="flex flex-col gap-2 rounded-xl border border-warning-foreground/30 bg-warning p-6 text-warning-foreground"
     >
       <h2 className="m-0 text-xl text-warning-foreground">
         {status === "held" ? text.heldTitle : text.closedTitle}
@@ -177,7 +177,7 @@ function EventContent({ event }: { event: PublicEvent }) {
             width={1600}
             height={900}
             decoding="async"
-            className="aspect-video w-full rounded-2xl object-cover"
+            className="aspect-video w-full rounded-xl object-cover"
           />
         ) : null}
 

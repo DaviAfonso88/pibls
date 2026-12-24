@@ -48,7 +48,7 @@ export default function PrayerForm() {
         noValidate
         aria-label={leadMessages.prayerTitle}
         onSubmit={form.handleSubmit(lead.submit)}
-        className="flex flex-col gap-[18px] rounded-2xl border border-border p-6"
+        className="flex flex-col gap-[18px] rounded-xl border border-border p-6"
       >
         <FormField
           id="message"

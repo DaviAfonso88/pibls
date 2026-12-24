@@ -131,7 +131,7 @@ export default function RegistrationForm({
       noValidate
       aria-labelledby="inscricao"
       onSubmit={form.handleSubmit(submit)}
-      className="flex flex-col gap-[18px] rounded-2xl border border-border p-6"
+      className="flex flex-col gap-[18px] rounded-xl border border-border p-6"
     >
       <h2 id="inscricao" className="m-0 text-[22px] leading-tight">
         {text.registration}
@@ -174,7 +174,7 @@ export default function RegistrationForm({
       {hasMinors ? <GuardianFields form={form} /> : null}
 
       {health ? (
-        <fieldset className="m-0 flex min-w-0 flex-col gap-2.5 rounded-[14px] border border-warning-foreground/30 bg-warning p-4 text-warning-foreground">
+        <fieldset className="m-0 flex min-w-0 flex-col gap-2.5 rounded-xl border border-warning-foreground/30 bg-warning p-4 text-warning-foreground">
           <legend className="px-1.5 font-extrabold">{text.healthLegend}</legend>
           <p className="m-0 text-[15px]">{text.healthHint}</p>
           <Controller

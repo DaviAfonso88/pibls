@@ -4,7 +4,7 @@ import { LoadingBlock } from "~/shared/ui/loading-block";
 /** Coluna de 640 px que abriga o formulário de uma página pública. */
 export function FormPage({ children }: { children: ReactNode }) {
   return (
-    <div className="container pt-6 pb-12">
+    <div className="container pt-10 pb-16">
       <div className="mx-auto flex max-w-[40rem] flex-col gap-4">{children}</div>
     </div>
   );
