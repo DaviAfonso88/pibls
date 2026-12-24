@@ -45,6 +45,7 @@ export default function PartySuccess({
   const items = result?.items ?? [];
   const pixCents = result?.pix_cents ?? null;
   const companions = result?.companions ?? [];
+  const familySize = result?.family_size ?? null;
   const when = formatWhen(event.starts_at, event.ends_at);
 
   const pixKey = settings?.pix?.pix_key ?? null;
@@ -61,7 +62,7 @@ export default function PartySuccess({
             event: receipt.event_title ?? event.title,
             when,
             location: event.location,
-            commitment: { items, pixCents, companions },
+            commitment: { items, pixCents, companions, familySize },
             pixKey: pixKey ? displayPixKey(pixKey) : null,
           }),
         )
@@ -102,6 +103,9 @@ export default function PartySuccess({
               {party.successWithYou(companions.join(", "))}
             </p>
           ) : null}
+          {familySize !== null ? (
+            <p className="m-0 text-muted-foreground">{party.successFamily(familySize)}</p>
+          ) : null}
         </div>
       </div>
 
@@ -130,6 +134,9 @@ export default function PartySuccess({
           <p className="m-0 text-[15px] text-muted-foreground">
             {when} · {event.location}
           </p>
+          {familySize !== null ? (
+            <p className="m-0 font-semibold">{party.familyNotice(familySize)}</p>
+          ) : null}
           {reminderUrl ? (
             <div className="flex flex-col gap-2">
               <a

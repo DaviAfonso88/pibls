@@ -19,10 +19,11 @@ Quem lidera um ministério só vê as confraternizações do próprio ministéri
 
 | Campo | Como preencher |
 |---|---|
-| Limite de participantes | Total de pessoas, **contando acompanhantes**. 0 = sem limite. É diferente de "Vagas", que conta inscrições |
+| Limite de participantes | Total de pessoas, **contando acompanhantes e famílias**. 0 = sem limite. É diferente de "Vagas", que conta inscrições |
 | Acompanhantes por inscrição | De 0 a 10. 0 = cada pessoa faz a própria inscrição |
-| Faixas etárias aceitas | Criança, Adolescente, Jovem e Adulto; marque as que podem se inscrever |
-| Contribuição com Pix | Marque para mostrar a opção. Informe o **valor** (ex.: 40,00) e quantas **vagas** de Pix existem. "Cobrar o valor de cada pessoa" multiplica o valor pelos acompanhantes |
+| Aceitar inscrição por família | Marcada, uma pessoa inscreve a família toda e informa só **quantas pessoas** vão (de 2 a 30, contando com ela), sem escrever os nomes. O formulário avisa para levar uma quantidade compatível com esse número |
+| Faixas etárias aceitas | Marcada, abre a lista (Criança, Adolescente, Jovem e Adulto) para você escolher quem pode se inscrever. Desmarcada, o formulário não pergunta a idade e aceita todas |
+| Contribuição com Pix | Marque para mostrar a opção. Informe o **valor** (ex.: 40,00) e quantas **vagas** de Pix existem. "Cobrar o valor de cada pessoa" multiplica o valor pelo total de pessoas da inscrição |
 | "Não consigo contribuir agora" | Marcada, quem não pode contribuir se inscreve mesmo assim. Desmarcada, quando os itens e as vagas de Pix acabam, o site para de aceitar inscrições até você reabastecer |
 | Itens para levar | Nome, categoria (Comida, Bebida, Outros) e a **quantidade total** que o evento precisa. Escreva a medida no nome: "Carne (1 kg)", "Refrigerante 2 L" |
 
@@ -37,6 +38,10 @@ A confraternização sempre pede o **nome completo** e o **telefone**: eles iden
 - Renomear um item e mudar a quantidade são livres.
 - Um item que **alguém já escolheu não sai da lista**. Para não receber mais, abra o **Estoque** e retire as unidades livres.
 - Se você baixar a quantidade abaixo do que já foi escolhido, o estoque mostra o item em vermelho com "**N a mais**".
+
+## Ver os inscritos
+
+No evento, abra os **Inscritos**. A primeira coluna, **Quem fez a inscrição**, traz o nome da pessoa. **Pessoas da família** mostra quantas ela inscreveu, contando com ela; fica com um traço quando a inscrição não é de família. As mesmas colunas saem no CSV e no PDF.
 
 ## O estoque
 
@@ -59,7 +64,7 @@ Só dá para **retirar o que ninguém escolheu**. Cada reabastecimento fica regi
 
 ## O que a pessoa vê depois de se inscrever
 
-- O número da inscrição e quem foi inscrito junto.
+- O número da inscrição e quem foi inscrito junto, ou o tamanho da família.
 - **Não esqueça: você vai levar**, com a lista, e o botão **Salvar no meu WhatsApp**, que abre a conversa com o próprio número e a lista pronta.
 - Para quem escolheu Pix: o valor e a **chave Pix** das configurações, com o botão de copiar, e o pedido de mandar o comprovante pelo WhatsApp.
 

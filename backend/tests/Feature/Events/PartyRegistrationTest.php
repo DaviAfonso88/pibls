@@ -14,7 +14,7 @@ use function Pest\Laravel\postJson;
 
 /*
 | Inscrição numa confraternização (ADR-031): POST /api/public/events/{slug}/register com o objeto `party`. BR-103 (a
-| escolha), BR-104 (estoque, Pix e vagas de pessoas sob a trava do evento) e BR-105 (acompanhantes).
+| escolha), BR-104 (estoque, Pix e vagas de pessoas sob a trava do evento), BR-105 (acompanhantes) e BR-110 (família).
 */
 
 beforeEach(function () {
@@ -83,7 +83,9 @@ it('a página pública da confraternização traz as regras e o que resta de cad
         'pix_slots_left' => 10,
         'accepts_no_contribution' => true,
         'age_bands' => ['CRIANCA', 'ADOLESCENTE', 'JOVEM', 'ADULTO'],
+        'asks_age_band' => true,
         'max_companions' => 3,
+        'accepts_family' => false,
         'people_left' => 50,
     ])->and($party['items'][0])->toBe(['id' => $items['Refrigerante 2 L']->id, 'name' => 'Refrigerante 2 L', 'category' => 'BEBIDA', 'remaining' => 10]);
 });
@@ -115,10 +117,12 @@ it('inscreve levando itens e Pix: grava as escolhas, as respostas legíveis e de
         'items' => [['name' => 'Refrigerante 2 L', 'quantity' => 2], ['name' => 'Carvão', 'quantity' => 1]],
         'pix_cents' => 4000,
         'companions' => [],
+        'family_size' => null,
     ]);
     expect($registration->party_people)->toBe(1)
         ->and($registration->party_pix_cents)->toBe(4000)
         ->and($registration->answers)->toBe([
+            ['key' => 'familia', 'label' => 'Pessoas da família', 'type' => 'TEXT', 'value' => null],
             ['key' => 'faixa_etaria', 'label' => 'Faixa etária', 'type' => 'TEXT', 'value' => 'Jovem'],
             ['key' => 'participante', 'label' => 'Participante', 'type' => 'TEXT', 'value' => 'Convidado de Pedro Lima'],
             ['key' => 'contribuicao', 'label' => 'Contribuição', 'type' => 'TEXT', 'value' => 'Itens: 2× Refrigerante 2 L, Carvão + Pix R$ 40,00'],
@@ -142,7 +146,7 @@ it('BR-105 acompanhantes contam como pessoas e, com o Pix por pessoa, multiplica
 
     $registration = EventRegistration::query()->sole();
     expect($registration->party_people)->toBe(3)
-        ->and($registration->answers[3]['value'])->toBe('Bia Souza (Criança), Caio Souza (Adulto)');
+        ->and($registration->answers[4]['value'])->toBe('Bia Souza (Criança), Caio Souza (Adulto)');
 });
 
 it('BR-105 recusa acompanhante a mais, sem nome ou repetido', function (array $companions, string $field, string $message) {
@@ -164,6 +168,63 @@ it('BR-105 evento sem acompanhantes recusa qualquer um', function () {
 
     postJson('/api/public/events/festa-de-fim-de-ano/register', partyBody(['companions' => [['name' => 'Bia', 'age_band' => 'JOVEM']]]))
         ->assertUnprocessable()->assertFieldError('party.companions', 'Este evento não aceita acompanhantes.');
+});
+
+it('BR-110 a inscrição por família conta todas as pessoas, multiplica o Pix por pessoa e aparece na lista e no CSV', function () {
+    [$event] = partyEvent(['accepts_family' => true, 'max_companions' => 2, 'max_people' => 10, 'pix_per_person' => true]);
+
+    postJson('/api/public/events/festa-de-fim-de-ano/register', partyBody([
+        'family_size' => 5,
+        // Na família vale só a quantidade: o acompanhante com nome é descartado
+        'companions' => [['name' => 'Bia Souza', 'age_band' => 'JOVEM']],
+    ]))->assertCreated()
+        ->assertJsonPath('data.party.family_size', 5)
+        ->assertJsonPath('data.party.companions', [])
+        ->assertJsonPath('data.party.pix_cents', 20000);
+
+    expect(EventRegistration::query()->sole()->party_people)->toBe(5);
+    getJson('/api/public/events/festa-de-fim-de-ano')->assertJsonPath('data.party.people_left', 5);
+
+    asStaff('COMUNICACAO');
+    getJson("/api/admin/events/{$event->id}/registrations")->assertOk()
+        ->assertJsonPath('data.0.participant_name', 'Ana Souza')
+        ->assertJsonPath('data.0.answers.0', ['key' => 'familia', 'label' => 'Pessoas da família', 'type' => 'TEXT', 'value' => '5']);
+    expect($this->get("/api/admin/events/{$event->id}/registrations/export.csv")->assertOk()->streamedContent())
+        ->toContain(';5;Jovem;Membro;');
+});
+
+it('BR-110 recusa família fora do tamanho ou em evento que não a aceita', function (bool $accepts, mixed $size, string $message) {
+    partyEvent(['accepts_family' => $accepts]);
+
+    postJson('/api/public/events/festa-de-fim-de-ano/register', partyBody(['family_size' => $size]))
+        ->assertUnprocessable()->assertFieldError('party.family_size', $message);
+
+    expect(EventRegistration::query()->count())->toBe(0);
+})->with([
+    'uma pessoa só' => [true, 1, 'Informe quantas pessoas da família vão, contando com você (de 2 a 30).'],
+    'gente demais' => [true, 31, 'Informe quantas pessoas da família vão, contando com você (de 2 a 30).'],
+    'texto' => [true, 'cinco', 'Informe quantas pessoas da família vão, contando com você (de 2 a 30).'],
+    'evento sem família' => [false, 4, 'Este evento não aceita inscrição por família.'],
+]);
+
+it('BR-104 a família maior que as vagas de pessoas é recusada', function () {
+    partyEvent(['accepts_family' => true, 'max_people' => 4]);
+
+    postJson('/api/public/events/festa-de-fim-de-ano/register', partyBody(['family_size' => 5]))
+        ->assertConflict()->assertJsonPath('error.message', 'Não há mais o suficiente de: Vagas do evento.');
+    postJson('/api/public/events/festa-de-fim-de-ano/register', partyBody(['family_size' => 4]))->assertCreated();
+});
+
+it('BR-103 o evento que não pede a faixa etária inscreve sem ela, também nos acompanhantes', function () {
+    partyEvent(['asks_age_band' => false, 'max_companions' => 1]);
+
+    postJson('/api/public/events/festa-de-fim-de-ano/register', partyBody([
+        'age_band' => null,
+        'companions' => [['name' => 'Bia Souza']],
+    ]))->assertCreated();
+
+    $answers = collect(EventRegistration::query()->sole()->answers)->pluck('value', 'key');
+    expect($answers['faixa_etaria'])->toBeNull()->and($answers['acompanhantes'])->toBe('Bia Souza');
 });
 
 it('BR-103 valida a escolha contra as regras do evento', function (array $config, array $party, string $field, string $message) {
@@ -190,11 +251,11 @@ it('BR-103 aceita "não consigo contribuir agora" quando o evento permite, sem t
     partyEvent();
 
     postJson('/api/public/events/festa-de-fim-de-ano/register', partyBody(['observation' => 'NAO_CONSIGO', 'contribution' => 'AMBOS']))
-        ->assertCreated()->assertJsonPath('data.party', ['items' => [], 'pix_cents' => null, 'companions' => []]);
+        ->assertCreated()->assertJsonPath('data.party', ['items' => [], 'pix_cents' => null, 'companions' => [], 'family_size' => null]);
 
     $registration = EventRegistration::query()->sole();
     expect($registration->party_pix_cents)->toBeNull()
-        ->and($registration->answers[2]['value'])->toBe('Não consegue contribuir')
+        ->and($registration->answers[3]['value'])->toBe('Não consegue contribuir')
         ->and(DB::table('event_registration_items')->count())->toBe(0);
 });
 
@@ -270,9 +331,10 @@ it('a lista e o CSV de inscritos mostram as colunas da confraternização', func
 
     asStaff('COMUNICACAO');
     getJson("/api/admin/events/{$event->id}/registrations")->assertOk()
-        ->assertJsonPath('data.0.answers.2.value', 'Itens: 3× Carvão');
+        ->assertJsonPath('data.0.answers.3.value', 'Itens: 3× Carvão');
 
     $csv = $this->get("/api/admin/events/{$event->id}/registrations/export.csv")->assertOk()->streamedContent();
-    expect($csv)->toContain('Faixa etária;Participante;Contribuição;Acompanhantes')
+    expect($csv)->toContain('Quem fez a inscrição')
+        ->and($csv)->toContain('Pessoas da família;Faixa etária;Participante;Contribuição;Acompanhantes')
         ->and($csv)->toContain('Jovem;Membro;Itens: 3× Carvão;');
 });

@@ -95,6 +95,8 @@ export const partySettingsSchema = z.object({
   age_bands: z.array(z.enum(AGE_BANDS)),
   max_people: z.string(),
   max_companions: z.string(),
+  asks_age_band: z.boolean(),
+  accepts_family: z.boolean(),
 });
 
 /** Um item da confraternização como a tela o edita; `id` nulo é item novo, `used` vem do servidor. */
@@ -139,7 +141,8 @@ function checkParty(
   if (!wholeBetween(party.max_companions, 0, PARTY_LIMITS.companions)) {
     issue(["party", "max_companions"], partyRules.maxCompanions);
   }
-  if (party.age_bands.length === 0) issue(["party", "age_bands"], partyRules.ageBands);
+  if (party.asks_age_band && party.age_bands.length === 0)
+    issue(["party", "age_bands"], partyRules.ageBands);
 
   if (items.length > PARTY_LIMITS.items) issue(["party_items"], partyRules.itemsMax);
   const seen = new Set<string>();

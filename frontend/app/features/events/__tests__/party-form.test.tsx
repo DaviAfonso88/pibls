@@ -29,7 +29,9 @@ function partyInfo(overrides: Record<string, unknown> = {}) {
     pix_slots_left: 9,
     accepts_no_contribution: true,
     age_bands: ["CRIANCA", "JOVEM", "ADULTO"],
+    asks_age_band: true,
     max_companions: 2,
+    accepts_family: false,
     people_left: null,
     items: [
       { id: 1, name: "Refrigerante 2 L", category: "BEBIDA", remaining: 8 },
@@ -261,6 +263,59 @@ describe("formulário da confraternização", () => {
     expect(decodeURIComponent(href)).toContain("*Fiquei de levar:*\n• 2× Refrigerante 2 L");
     expect(done).toHaveTextContent("20.969.119/0001-84");
     expect(within(done).getByRole("button", { name: party.copyKey })).toBeVisible();
+  });
+
+  it("BR-110 inscreve a família pela quantidade e avisa para levar o compatível, também na confirmação", async () => {
+    const user = userEvent.setup();
+    const { bodies } = mockEvent(eventFixture({ accepts_family: true }), () =>
+      HttpResponse.json(
+        {
+          data: {
+            ...receipt.data,
+            party: { ...receipt.data.party, companions: [], family_size: 5 },
+          },
+        },
+        { status: 201 },
+      ),
+    );
+    const { container } = renderEvent();
+    await screen.findByRole("group", { name: party.ageBand });
+    await fillPerson(user);
+    expect(screen.queryByText(party.familyNoticeTitle)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: new RegExp(party.family) }));
+    expect(screen.queryByRole("button", { name: party.addCompanion })).not.toBeInTheDocument();
+    expect(screen.getByText(party.familyNotice(null))).toBeVisible();
+    await user.click(screen.getByRole("radio", { name: /^Levar itens/ }));
+    await user.click(screen.getByRole("checkbox", { name: /Refrigerante 2 L/ }));
+    await user.click(screen.getByRole("checkbox", { name: /Li e concordo/ }));
+    await user.click(submit());
+
+    const size = screen.getByRole("textbox", { name: party.familySize });
+    expect(await screen.findByText(party.rules.familySize(30))).toBeVisible();
+    expect(size).toHaveFocus();
+    expect(bodies).toHaveLength(0);
+
+    await user.type(size, "5a");
+    expect(size).toHaveValue("5");
+    expect(screen.getByText(party.familyNotice(5))).toBeVisible();
+    await expectNoA11yViolations(container);
+    await user.click(submit());
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]?.party).toMatchObject({ family_size: 5, companions: [] });
+    const done = await successPanel();
+    expect(done).toHaveTextContent(party.successFamily(5));
+    expect(done).toHaveTextContent(party.familyNotice(5));
+  });
+
+  it("sem pedir a faixa etária, o formulário não pergunta a idade", async () => {
+    mockEvent(eventFixture({ asks_age_band: false }));
+    renderEvent();
+    expect(await screen.findByRole("group", { name: party.youAre })).toBeVisible();
+    expect(screen.queryByRole("group", { name: party.ageBand })).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: party.addCompanion }));
+    expect(screen.queryByLabelText(party.companionAgeBand)).not.toBeInTheDocument();
   });
 
   it("BR-104 quando falta item, avisa o que faltou, recarrega o estoque e ajusta a escolha", async () => {

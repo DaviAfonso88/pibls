@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { MinusIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { MinusIcon, PlusIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { ApiError, isApiError } from "~/shared/http/errors";
@@ -22,9 +22,12 @@ import {
   AGE_BAND_LABELS,
   CATEGORY_LABELS,
   PARTY_CATEGORIES,
+  PARTY_LIMITS,
   addCompanion,
   companionLimit,
   emptyPartyDraft,
+  familyLimit,
+  familySizeOf,
   fitToAvailability,
   formatMoney,
   nothingLeft,
@@ -166,6 +169,7 @@ function errorOrder(errors: Record<string, string>, draft: PartyDraft): string[]
     "age_band",
     "participant_type",
     "invited_by",
+    "family_size",
     ...draft.companions.flatMap((_, index) => [
       `companions.${index}.name`,
       `companions.${index}.age_band`,
@@ -180,7 +184,7 @@ function errorOrder(errors: Record<string, string>, draft: PartyDraft): string[]
 
 /**
  * O formulário da confraternização (ADR-031), no lugar das perguntas do evento: seus dados (faixa etária, membro ou
- * convidado), acompanhantes e a contribuição (itens da lista com a quantidade, Pix, os dois ou "não consigo contribuir
+ * convidado), acompanhantes ou família (ADR-032) e a contribuição (itens da lista com a quantidade, Pix, os dois ou "não consigo contribuir
  * agora"). A conferência local usa as frases do servidor (BR-103, BR-105); a falta de estoque (BR-104) só o servidor
  * sabe: a resposta diz o que faltou, a página recarrega o estoque e a escolha se ajusta ao que ainda existe.
  */
@@ -200,7 +204,9 @@ export default function PartyForm({
     pix_slots_left: 0,
     accepts_no_contribution: true,
     age_bands: [],
+    asks_age_band: true,
     max_companions: 0,
+    accepts_family: false,
     people_left: null,
     items: [],
   };
@@ -349,7 +355,9 @@ export default function PartyForm({
   const people = peopleCount(draft);
   const spots = info.people_left ?? null;
   const maxCompanions = companionLimit(info);
-  const hasCompanionStep = info.max_companions > 0;
+  const takesCompanions = info.max_companions > 0;
+  const hasPeopleStep = takesCompanions || info.accepts_family;
+  const familyFits = familyLimit(info) >= PARTY_LIMITS.familyMin;
   const ageOptions: Choice<AgeBand>[] = info.age_bands.map((band) => ({
     value: band,
     label: AGE_BAND_LABELS[band],
@@ -436,15 +444,17 @@ export default function PartyForm({
             )}
           </FormField>
         ) : null}
-        <ChoiceCards
-          name="faixa"
-          legend={party.ageBand}
-          value={draft.age_band}
-          onChange={(age_band) => patch({ age_band })}
-          options={ageOptions}
-          error={errorsOfParty.age_band}
-          fieldKey="age_band"
-        />
+        {info.asks_age_band ? (
+          <ChoiceCards
+            name="faixa"
+            legend={party.ageBand}
+            value={draft.age_band}
+            onChange={(age_band) => patch({ age_band })}
+            options={ageOptions}
+            error={errorsOfParty.age_band}
+            fieldKey="age_band"
+          />
+        ) : null}
         <ChoiceCards<ParticipantType>
           name="tipo"
           legend={party.youAre}
@@ -474,13 +484,64 @@ export default function PartyForm({
         ) : null}
       </Section>
 
-      {hasCompanionStep ? (
+      {hasPeopleStep ? (
         <Section
           step={2}
-          title={party.companions}
-          description={party.companionsIntro(info.max_companions, spots)}
+          title={info.accepts_family ? party.whoGoes : party.companions}
+          description={
+            takesCompanions && !draft.family
+              ? party.companionsIntro(info.max_companions, spots)
+              : undefined
+          }
         >
-          {draft.companions.map((companion, index) => {
+          {info.accepts_family ? (
+            <ChoiceCards<"INDIVIDUAL" | "FAMILIA">
+              name="inscricao-para"
+              legend={party.registrationFor}
+              value={draft.family ? "FAMILIA" : "INDIVIDUAL"}
+              onChange={(kind) => patch({ family: kind === "FAMILIA" })}
+              options={[
+                {
+                  value: "INDIVIDUAL",
+                  label: party.individual,
+                  hint: takesCompanions ? party.individualWithCompanions : party.individualHint,
+                },
+                {
+                  value: "FAMILIA",
+                  label: party.family,
+                  hint: familyFits ? party.familyHint : party.familyFull,
+                  disabled: !familyFits,
+                },
+              ]}
+            />
+          ) : null}
+          {draft.family ? (
+            <div data-party-field="family_size">
+              <FormField
+                id="family_size"
+                label={party.familySize}
+                hint={party.familySizeHint}
+                error={errorsOfParty.family_size}
+              >
+                {(controlProps) => (
+                  <Input
+                    {...controlProps}
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="off"
+                    maxLength={2}
+                    className="max-w-32"
+                    value={draft.family_size}
+                    onChange={(change) =>
+                      patch({ family_size: change.target.value.replace(/\D/g, "") })
+                    }
+                  />
+                )}
+              </FormField>
+            </div>
+          ) : null}
+          {(draft.family ? [] : draft.companions).map((companion, index) => {
             const nameError = errorsOfParty[`companions.${index}.name`];
             const bandError = errorsOfParty[`companions.${index}.age_band`];
             return (
@@ -527,39 +588,41 @@ export default function PartyForm({
                       )}
                     </FormField>
                   </div>
-                  <div data-party-field={`companions.${index}.age_band`}>
-                    <FormField
-                      id={`acompanhante-faixa-${companion.uid}`}
-                      label={party.companionAgeBand}
-                      error={bandError}
-                    >
-                      {(controlProps) => (
-                        <NativeSelect
-                          {...controlProps}
-                          className="w-full"
-                          value={companion.age_band}
-                          onChange={(change) =>
-                            setCompanion(companion.uid, {
-                              age_band:
-                                info.age_bands.find((band) => band === change.target.value) ?? "",
-                            })
-                          }
-                        >
-                          <NativeSelectOption value="">{party.select}</NativeSelectOption>
-                          {ageOptions.map((option) => (
-                            <NativeSelectOption key={option.value} value={option.value}>
-                              {option.label}
-                            </NativeSelectOption>
-                          ))}
-                        </NativeSelect>
-                      )}
-                    </FormField>
-                  </div>
+                  {info.asks_age_band ? (
+                    <div data-party-field={`companions.${index}.age_band`}>
+                      <FormField
+                        id={`acompanhante-faixa-${companion.uid}`}
+                        label={party.companionAgeBand}
+                        error={bandError}
+                      >
+                        {(controlProps) => (
+                          <NativeSelect
+                            {...controlProps}
+                            className="w-full"
+                            value={companion.age_band}
+                            onChange={(change) =>
+                              setCompanion(companion.uid, {
+                                age_band:
+                                  info.age_bands.find((band) => band === change.target.value) ?? "",
+                              })
+                            }
+                          >
+                            <NativeSelectOption value="">{party.select}</NativeSelectOption>
+                            {ageOptions.map((option) => (
+                              <NativeSelectOption key={option.value} value={option.value}>
+                                {option.label}
+                              </NativeSelectOption>
+                            ))}
+                          </NativeSelect>
+                        )}
+                      </FormField>
+                    </div>
+                  ) : null}
                 </div>
               </div>
             );
           })}
-          {draft.companions.length < maxCompanions ? (
+          {!draft.family && draft.companions.length < maxCompanions ? (
             <Button
               type="button"
               variant="outline"
@@ -579,7 +642,7 @@ export default function PartyForm({
         </Section>
       ) : null}
 
-      <Section step={hasCompanionStep ? 3 : 2} title={party.contribution}>
+      <Section step={hasPeopleStep ? 3 : 2} title={party.contribution}>
         {info.accepts_no_contribution ? (
           <ChoiceCards<PartyDraft["observation"]>
             name="observacao"
@@ -601,6 +664,15 @@ export default function PartyForm({
 
         {draft.observation === "NORMAL" ? (
           <>
+            {draft.family ? (
+              <div className="flex items-start gap-3 rounded-xl border border-warning-foreground/30 bg-warning p-4 text-warning-foreground">
+                <UsersIcon aria-hidden="true" className="mt-0.5 size-5 flex-none" />
+                <div className="flex min-w-0 flex-col gap-1">
+                  <p className="m-0 font-bold">{party.familyNoticeTitle}</p>
+                  <p className="m-0 text-[15px]">{party.familyNotice(familySizeOf(draft))}</p>
+                </div>
+              </div>
+            ) : null}
             {info.accepts_pix ? (
               <ChoiceCards
                 name="contribuicao"

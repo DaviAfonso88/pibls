@@ -4,6 +4,7 @@ import {
   companionLimit,
   displayPixKey,
   emptyPartyDraft,
+  familyLimit,
   fitToAvailability,
   formatMoney,
   itemText,
@@ -11,6 +12,7 @@ import {
   partyErrors,
   partyPayload,
   partyReminderText,
+  peopleCount,
   peopleFull,
   pixTotal,
   whatsappToPhone,
@@ -26,6 +28,7 @@ import {
 } from "../party-admin";
 import { partyMessages } from "../party-messages";
 import type { PublicParty } from "../public-api";
+import { registrationColumns } from "../registration-columns";
 
 /*
  * A confraternização sem tela (ADR-031): a conferência com as frases do servidor (BR-103, BR-105), o corpo do envio, o
@@ -43,7 +46,9 @@ function party(overrides: Partial<PublicParty> = {}): PublicParty {
     pix_slots_left: 9,
     accepts_no_contribution: true,
     age_bands: ["JOVEM", "ADULTO"],
+    asks_age_band: true,
     max_companions: 2,
+    accepts_family: false,
     people_left: null,
     items: [
       { id: 1, name: "Refrigerante 2 L", category: "BEBIDA", remaining: 8 },
@@ -62,6 +67,8 @@ function draft(overrides: Partial<PartyDraft> = {}): PartyDraft {
     contribution: "ITENS",
     items: { 1: 2 },
     companions: [],
+    family: false,
+    family_size: "",
     ...overrides,
   };
 }
@@ -120,6 +127,42 @@ describe("conferência antes do envio", () => {
         party(),
       ).companions,
     ).toBe(rules.companionsRepeated);
+  });
+});
+
+describe("família e faixa etária opcional", () => {
+  const companions = [{ uid: 1, name: "", age_band: "" as const }];
+
+  it("BR-110 a família informa de 2 a 30 pessoas, sem passar das vagas, e dispensa os acompanhantes", () => {
+    for (const family_size of ["", "0", "1", "31"]) {
+      expect(partyErrors(draft({ family: true, family_size, companions }), party())).toEqual({
+        family_size: rules.familySize(30),
+      });
+    }
+    expect(partyErrors(draft({ family: true, family_size: "30", companions }), party())).toEqual(
+      {},
+    );
+    expect(
+      partyErrors(draft({ family: true, family_size: "5" }), party({ people_left: 4 })),
+    ).toEqual({ family_size: rules.familySize(4) });
+    expect(familyLimit(party({ people_left: 1 }))).toBe(1);
+  });
+
+  it("BR-110 envia a quantidade no lugar dos acompanhantes e conta todos", () => {
+    const family = draft({ family: true, family_size: "5", companions });
+    expect(partyPayload(family)).toMatchObject({ family_size: 5, companions: [] });
+    expect(peopleCount(family)).toBe(5);
+    // De volta à individual, a quantidade digitada não vai
+    expect(partyPayload({ ...family, family: false, companions: [] })).not.toHaveProperty(
+      "family_size",
+    );
+  });
+
+  it("BR-103 sem pedir a faixa etária, ninguém a informa", () => {
+    const noAge = draft({ age_band: "", companions: [{ uid: 1, name: "Bia", age_band: "" }] });
+    expect(partyErrors(noAge, party({ asks_age_band: false }))).toEqual({});
+    expect(partyPayload(noAge)).not.toHaveProperty("age_band");
+    expect(partyPayload(noAge).companions).toEqual([{ name: "Bia" }]);
   });
 });
 
@@ -237,6 +280,14 @@ describe("textos", () => {
     expect(own).toContain("Onde: Salão social");
     expect(own).not.toContain("Esperamos você!");
 
+    expect(
+      partyReminderText({
+        ...base,
+        from: "own",
+        commitment: { ...base.commitment, companions: [], familySize: 5 },
+      }),
+    ).toContain("*Família:* 5 pessoas");
+
     const team = partyReminderText({ ...base, from: "team", pixKey: null });
     expect(team).toMatch(/^Oi, Ana! Aqui é da PIB Lagoa Santa\./);
     expect(team).toContain("*Você ficou de levar:*");
@@ -249,6 +300,31 @@ describe("textos", () => {
 });
 
 describe("regras no painel", () => {
+  it("BR-110 os inscritos mostram quem fez a inscrição e quantas pessoas da família", () => {
+    const columns = registrationColumns({
+      form_model: "FESTA",
+      has_minors: false,
+      form_schema: [],
+    });
+    const registration = {
+      id: 1,
+      created_at: "2026-12-10T13:00:00Z",
+      participant_name: "Ana Souza",
+      phone: null,
+      email: null,
+      guardian_name: null,
+      guardian_phone: null,
+      answers: [{ key: "familia", label: "Pessoas da família", type: "TEXT" as const, value: "5" }],
+    };
+    const cell = (header: string, answers = registration.answers) =>
+      columns.find((column) => column.header === header)?.text({ ...registration, answers });
+
+    expect(cell("Quem fez a inscrição")).toBe("Ana Souza");
+    expect(cell("Pessoas da família")).toBe("5");
+    // Inscrição individual ou de antes da ADR-032
+    expect(cell("Pessoas da família", [])).toBe("");
+  });
+
   it("lê e escreve o valor do Pix em reais", () => {
     expect(parseMoneyCents("40")).toBe(4000);
     expect(parseMoneyCents("40,5")).toBe(4050);

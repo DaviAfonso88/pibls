@@ -36,6 +36,8 @@ const partyConfig = {
   age_bands: ["CRIANCA", "ADOLESCENTE", "JOVEM", "ADULTO"],
   max_people: 0,
   max_companions: 2,
+  asks_age_band: true,
+  accepts_family: false,
 };
 
 function partyEvent(overrides: Record<string, unknown> = {}) {
@@ -145,6 +147,39 @@ describe("cadastro da confraternização", () => {
       },
       party_items: [{ name: "Carne (1 kg)", category: "COMIDA", quantity: 6 }],
     });
+  }, 30_000);
+
+  it("a opção das faixas etárias abre e fecha a lista, e a de família vai no envio", async () => {
+    let sent: Record<string, unknown> | null = null;
+    server.use(
+      http.post("*/api/admin/events", async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ data: partyEvent({ is_published: false }) }, { status: 201 });
+      }),
+      http.get("*/api/admin/events/9", () => HttpResponse.json({ data: partyEvent() })),
+    );
+    const user = userEvent.setup();
+    renderAdmin("/admin/eventos/novo");
+    await fillBasics(user);
+    await user.click(screen.getByRole("radio", { name: new RegExp(model.party) }));
+
+    const asksAge = screen.getByRole("checkbox", { name: new RegExp(`^${editor.asksAgeBand}`) });
+    expect(asksAge).toBeChecked();
+    // Sem nenhuma faixa marcada não salva; com a opção desligada, a lista some e o erro não vale mais
+    for (const band of ["Criança", "Adolescente", "Jovem", "Adulto"]) {
+      await user.click(screen.getByRole("checkbox", { name: band }));
+    }
+    await user.click(screen.getByRole("button", { name: "Salvar rascunho" }));
+    expect(await screen.findByText(rules.ageBands)).toBeVisible();
+    await user.click(asksAge);
+    expect(screen.queryByRole("group", { name: editor.ageBands })).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("checkbox", { name: new RegExp(`^${editor.acceptsFamily}`) }),
+    );
+    await user.click(screen.getByRole("button", { name: "Salvar rascunho" }));
+
+    await waitFor(() => expect(sent).not.toBeNull());
+    expect(sent).toMatchObject({ party_config: { asks_age_band: false, accepts_family: true } });
   }, 30_000);
 
   it("BR-108 sem item e sem Pix, não envia e diz o que falta", async () => {

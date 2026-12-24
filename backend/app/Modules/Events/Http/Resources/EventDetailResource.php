@@ -61,7 +61,9 @@ class EventDetailResource extends EventSummaryResource
             'pix_slots_left' => $availability->pixLeft(),
             'accepts_no_contribution' => $config->acceptsNoContribution,
             'age_bands' => $config->toArray()['age_bands'],
+            'asks_age_band' => $config->asksAgeBand,
             'max_companions' => $config->maxCompanions,
+            'accepts_family' => $config->acceptsFamily,
             'people_left' => $availability->peopleLeft(),
             'items' => array_map(fn (array $item): array => [
                 'id' => $item['id'],

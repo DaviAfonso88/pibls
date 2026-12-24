@@ -11,7 +11,7 @@ import {
 // do LocalDevelopmentSeeder, que cria o evento pela API do painel. Com `FEATURE_EVENTS` desligada a suíte é pulada.
 //
 // Variáveis: E2E_USERS_PASSWORD (a TEST_USERS_PASSWORD do backend). Sem ela, a suíte é pulada. No Docker local, rode com
-// E2E_TEST_TIMEOUT=240000 e E2E_EXPECT_TIMEOUT=45000. Envia 2 inscrições e faz 1 login.
+// E2E_TEST_TIMEOUT=240000 e E2E_EXPECT_TIMEOUT=45000. Envia 3 inscrições e faz 1 login.
 
 const PASSWORD = process.env.E2E_USERS_PASSWORD;
 
@@ -91,6 +91,7 @@ test.describe("confraternização @adr031", () => {
           age_bands: ["JOVEM", "ADULTO"],
           max_people: 0,
           max_companions: 1,
+          accepts_family: true,
         },
         party_items: [
           { name: "Refrigerante 2 L", category: "BEBIDA", quantity: 3 },
@@ -202,6 +203,52 @@ test.describe("confraternização @adr031", () => {
         message: "Não há mais o suficiente de: Refrigerante 2 L.",
       }),
     );
+  });
+
+  test("BR-110 inscreve a família, avisa a quantidade e mostra o total nos inscritos", async ({
+    page,
+  }) => {
+    await page.goto(`/eventos/${slug}`);
+    await page.getByLabel("Nome completo").fill("Carla Teste Familia");
+    await page.getByLabel("Telefone", { exact: true }).fill(phone());
+    await page.getByRole("radio", { name: "Adulto" }).check();
+    await page.getByRole("radio", { name: "Sou membro da PIB" }).check();
+    await page.getByRole("radio", { name: /^Para a família/ }).check();
+    await page.getByLabel("Quantas pessoas da família vão?").fill("5");
+    await page.getByRole("radio", { name: /^Levar itens/ }).check();
+    await page.getByRole("checkbox", { name: /Carvão/ }).click();
+    await expect(
+      page.getByText(
+        "Vocês são 5 pessoas. Leve uma quantidade compatível com esse número.",
+      ),
+    ).toBeVisible();
+    await page.getByRole("checkbox", { name: /Li e concordo/ }).click();
+
+    const axe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(axe.violations.map((violation) => violation.id)).toEqual([]);
+
+    await page.getByRole("button", { name: "Confirmar inscrição" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "Inscrição confirmada!" }),
+    ).toContainText("Inscrição da família: 5 pessoas.");
+
+    // A tabela do painel é do desktop; em 360 px a lista vira cartões
+    await admin.setViewportSize({ width: 1280, height: 800 });
+    await admin.goto(`/admin/eventos/${eventId}/inscritos`);
+    await expect(
+      admin.getByRole("columnheader", { name: "Quem fez a inscrição" }),
+    ).toBeVisible();
+    await expect(
+      admin.getByRole("columnheader", { name: "Pessoas da família" }),
+    ).toBeVisible();
+    const row = admin
+      .getByRole("row")
+      .filter({ hasText: "Carla Teste Familia" });
+    await expect(
+      row.getByRole("cell", { name: "5", exact: true }),
+    ).toBeVisible();
   });
 
   test("BR-106 o painel mostra o estoque e reabastece", async () => {

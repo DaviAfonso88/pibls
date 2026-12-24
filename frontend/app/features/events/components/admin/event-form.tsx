@@ -146,6 +146,9 @@ const draftShape = z.object({
       age_bands: z.array(z.enum(AGE_BANDS)),
       max_people: z.string(),
       max_companions: z.string(),
+      // Rascunho de antes da ADR-032: pede a faixa etária e não aceita família
+      asks_age_band: z.boolean().default(true),
+      accepts_family: z.boolean().default(false),
     })
     .default(defaultPartySettings),
   party_items: z

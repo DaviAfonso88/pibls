@@ -73,6 +73,8 @@ const eventParser = object({
       age_bands: array(oneOf(AGE_BANDS)),
       max_people: number,
       max_companions: number,
+      asks_age_band: boolean,
+      accepts_family: boolean,
     }),
   ),
   party_items: nullish(
@@ -189,6 +191,8 @@ export interface PartyConfigInput {
   age_bands: AgeBand[];
   max_people: number;
   max_companions: number;
+  asks_age_band: boolean;
+  accepts_family: boolean;
 }
 
 /** Um item da confraternização; sem `id`, é novo. */

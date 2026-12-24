@@ -3270,6 +3270,7 @@ export interface operations {
                                 }[];
                                 pix_cents: number | null;
                                 companions: unknown[];
+                                family_size: number | null;
                             };
                         };
                     };

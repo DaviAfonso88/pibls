@@ -82,7 +82,7 @@ function CheckRow({
 
 /**
  * As regras e os itens da confraternização (ADR-031), no lugar do construtor de perguntas: participantes e acompanhantes,
- * faixas etárias aceitas, a contribuição com Pix (valor, vagas, por pessoa), "Não consigo contribuir agora" e a lista de
+ * faixas etárias aceitas (que abrem ao marcar a opção), inscrição por família (ADR-032), a contribuição com Pix (valor, vagas, por pessoa), "Não consigo contribuir agora" e a lista de
  * itens por categoria com a quantidade que o evento precisa. Item já escolhido mostra quantos foram e não tem o botão de
  * remover (BR-107); o servidor confere do mesmo jeito.
  */
@@ -157,29 +157,45 @@ export function PartyEditor({
             />
           )}
         </FormField>
-        <fieldset
-          className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0 sm:col-span-2"
-          aria-describedby={errors.party?.age_bands ? "festa-faixas-erro" : undefined}
-        >
-          <legend className="mb-1 p-0 font-bold">{text.ageBands}</legend>
-          <div className="grid gap-x-4 sm:grid-cols-4" data-field="party.age_bands">
-            {AGE_BANDS.map((band) => (
-              <CheckRow
-                key={band}
-                id={`festa-faixa-${band}`}
-                label={AGE_BAND_LABELS[band]}
-                checked={party.age_bands.includes(band)}
-                onChange={(change) => toggleBand(band, change.target.checked)}
-                disabled={disabled}
-              />
-            ))}
-          </div>
-          {errors.party?.age_bands?.message ? (
-            <p id="festa-faixas-erro" className="m-0 text-sm font-semibold text-destructive">
-              {errors.party.age_bands.message}
-            </p>
-          ) : null}
-        </fieldset>
+        <div className="sm:col-span-2">
+          <CheckRow
+            id="festa-aceita-familia"
+            label={text.acceptsFamily}
+            hint={text.acceptsFamilyHint}
+            {...register("party.accepts_family")}
+          />
+          <CheckRow
+            id="festa-pede-faixa"
+            label={text.asksAgeBand}
+            hint={text.asksAgeBandHint}
+            {...register("party.asks_age_band")}
+          />
+        </div>
+        {party.asks_age_band ? (
+          <fieldset
+            className="m-0 ml-7 flex min-w-0 flex-col gap-1 border-0 p-0 sm:col-span-2"
+            aria-describedby={errors.party?.age_bands ? "festa-faixas-erro" : undefined}
+          >
+            <legend className="mb-1 p-0 font-bold">{text.ageBands}</legend>
+            <div className="grid gap-x-4 sm:grid-cols-4" data-field="party.age_bands">
+              {AGE_BANDS.map((band) => (
+                <CheckRow
+                  key={band}
+                  id={`festa-faixa-${band}`}
+                  label={AGE_BAND_LABELS[band]}
+                  checked={party.age_bands.includes(band)}
+                  onChange={(change) => toggleBand(band, change.target.checked)}
+                  disabled={disabled}
+                />
+              ))}
+            </div>
+            {errors.party?.age_bands?.message ? (
+              <p id="festa-faixas-erro" className="m-0 text-sm font-semibold text-destructive">
+                {errors.party.age_bands.message}
+              </p>
+            ) : null}
+          </fieldset>
+        ) : null}
       </fieldset>
 
       <fieldset className="m-0 grid min-w-0 gap-4 border-0 p-0 sm:grid-cols-2" disabled={disabled}>

@@ -12,8 +12,8 @@ use App\Shared\ValueObjects\PersonName;
 
 /**
  * O que uma pessoa escolheu ao se inscrever numa confraternização (ADR-031; BR-103, BR-105): faixa etária, se é membro ou
- * convidado (e de quem), os acompanhantes e a contribuição (itens com quantidade, Pix, os dois ou nenhuma). Validado contra
- * a configuração e os itens do evento lidos sob o bloqueio dele. Se as unidades ainda existem é outra regra (BR-104), da
+ * convidado (e de quem), os acompanhantes ou o tamanho da família (BR-110, ADR-032) e a contribuição (itens com quantidade,
+ * Pix, os dois ou nenhuma). A faixa etária é nula quando o evento não a pede. Validado contra a configuração e os itens do evento lidos sob o bloqueio dele. Se as unidades ainda existem é outra regra (BR-104), da
  * `PartyAvailability`.
  *
  * Nas respostas da inscrição (cifradas, ADR-016) fica o texto que a equipe lê; a escolha dos itens também vai para
@@ -25,8 +25,14 @@ final readonly class PartyRegistration
 
     public const MAX_INVITED_BY = 100;
 
+    /** A família conta com quem faz a inscrição: menos de dois é inscrição individual. */
+    public const MIN_FAMILY = 2;
+
+    public const MAX_FAMILY = 30;
+
     /** As colunas da lista de inscritos, do PDF e do CSV de um evento Festa: `key` => rótulo. */
     public const COLUMNS = [
+        'familia' => 'Pessoas da família',
         'faixa_etaria' => 'Faixa etária',
         'participante' => 'Participante',
         'contribuicao' => 'Contribuição',
@@ -35,15 +41,16 @@ final readonly class PartyRegistration
 
     /**
      * @param  array<int, int>  $items  id do item => unidades
-     * @param  list<array{name: string, age_band: PartyAgeBand}>  $companions
+     * @param  list<array{name: string, age_band: PartyAgeBand|null}>  $companions
      */
     private function __construct(
-        public PartyAgeBand $ageBand,
+        public ?PartyAgeBand $ageBand,
         public PartyParticipantType $participantType,
         public ?string $invitedBy,
         public ?PartyContribution $contribution,
         public array $items,
         public array $companions,
+        public ?int $familySize,
     ) {}
 
     /**
@@ -57,7 +64,7 @@ final readonly class PartyRegistration
         $errors = [];
 
         $ageBand = self::band($input['age_band'] ?? null, $config);
-        if ($ageBand === null) {
+        if ($ageBand === null && $config->asksAgeBand) {
             $errors['age_band'] = self::message('business.BR-103.0');
         }
 
@@ -71,10 +78,12 @@ final readonly class PartyRegistration
             $errors['invited_by'] = self::message('business.BR-103.2');
         }
 
-        $companions = self::companions($input['companions'] ?? [], $config, $errors);
+        $familySize = self::familySize($input['family_size'] ?? null, $config, $errors);
+        // Na inscrição por família vale só a quantidade: acompanhante com nome é da individual
+        $companions = $familySize === null ? self::companions($input['companions'] ?? [], $config, $errors) : [];
         [$contribution, $items] = self::contribution($input, $config, $itemNames, $errors);
 
-        if ($errors !== [] || $ageBand === null || $type === null) {
+        if ($errors !== [] || $type === null) {
             throw new InvalidRegistrationAnswers($errors);
         }
 
@@ -85,13 +94,14 @@ final readonly class PartyRegistration
             $contribution,
             $items,
             $companions,
+            $familySize,
         );
     }
 
-    /** O titular mais os acompanhantes: é o que conta no limite de pessoas do evento. */
+    /** A família inteira ou o titular mais os acompanhantes: é o que conta no limite de pessoas do evento. */
     public function people(): int
     {
-        return 1 + count($this->companions);
+        return $this->familySize ?? 1 + count($this->companions);
     }
 
     public function paysPix(): bool
@@ -123,12 +133,16 @@ final readonly class PartyRegistration
             : 'Membro';
 
         $values = [
-            'faixa_etaria' => $this->ageBand->label(),
+            'familia' => $this->familySize === null ? null : (string) $this->familySize,
+            'faixa_etaria' => $this->ageBand?->label(),
             'participante' => $participant,
             'contribuicao' => $this->contributionText($config, $itemNames),
             'acompanhantes' => $this->companions === []
                 ? null
-                : implode(', ', array_map(fn (array $c): string => "{$c['name']} ({$c['age_band']->label()})", $this->companions)),
+                : implode(', ', array_map(
+                    fn (array $c): string => $c['age_band'] === null ? $c['name'] : "{$c['name']} ({$c['age_band']->label()})",
+                    $this->companions,
+                )),
         ];
 
         $answers = [];
@@ -140,11 +154,11 @@ final readonly class PartyRegistration
     }
 
     /**
-     * O que a tela de confirmação mostra e o lembrete do WhatsApp leva: os itens (nome e unidades), o valor do Pix e os
-     * nomes dos acompanhantes.
+     * O que a tela de confirmação mostra e o lembrete do WhatsApp leva: os itens (nome e unidades), o valor do Pix, os
+     * nomes dos acompanhantes e quantos são da família (nulo na inscrição individual).
      *
      * @param  array<int, string>  $itemNames
-     * @return array{items: list<array{name: string, quantity: int}>, pix_cents: int|null, companions: list<string>}
+     * @return array{items: list<array{name: string, quantity: int}>, pix_cents: int|null, companions: list<string>, family_size: int|null}
      */
     public function receipt(PartyConfig $config, array $itemNames): array
     {
@@ -157,6 +171,7 @@ final readonly class PartyRegistration
             'items' => $items,
             'pix_cents' => $this->pixCents($config),
             'companions' => array_map(fn (array $c): string => $c['name'], $this->companions),
+            'family_size' => $this->familySize,
         ];
     }
 
@@ -200,14 +215,41 @@ final readonly class PartyRegistration
 
     private static function band(mixed $value, PartyConfig $config): ?PartyAgeBand
     {
-        $band = is_string($value) ? PartyAgeBand::tryFrom($value) : null;
+        // O evento que não pede a faixa etária descarta o que vier
+        $band = $config->asksAgeBand && is_string($value) ? PartyAgeBand::tryFrom($value) : null;
 
         return $band !== null && $config->accepts($band) ? $band : null;
     }
 
     /**
+     * BR-110: quantas pessoas da família vão, contando quem se inscreve; nulo é inscrição individual.
+     *
      * @param  array<string, string>  $errors
-     * @return list<array{name: string, age_band: PartyAgeBand}>
+     */
+    private static function familySize(mixed $value, PartyConfig $config, array &$errors): ?int
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (! $config->acceptsFamily) {
+            $errors['family_size'] = self::message('business.BR-110.1');
+
+            return null;
+        }
+
+        if (! is_int($value) || $value < self::MIN_FAMILY || $value > self::MAX_FAMILY) {
+            $errors['family_size'] = self::message('business.BR-110.0');
+
+            return null;
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param  array<string, string>  $errors
+     * @return list<array{name: string, age_band: PartyAgeBand|null}>
      */
     private static function companions(mixed $rows, PartyConfig $config, array &$errors): array
     {
@@ -236,10 +278,10 @@ final readonly class PartyRegistration
             if ($name === null) {
                 $errors["companions.{$index}.name"] = self::message('business.BR-105.0');
             }
-            if ($band === null) {
+            if ($band === null && $config->asksAgeBand) {
                 $errors["companions.{$index}.age_band"] = self::message('business.BR-103.0');
             }
-            if ($name === null || $band === null) {
+            if ($name === null || ($band === null && $config->asksAgeBand)) {
                 continue;
             }
 
