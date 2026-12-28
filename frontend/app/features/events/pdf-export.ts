@@ -3,7 +3,7 @@ import { formatDateTime, formatDate } from "~/shared/format";
 import { renderPdf } from "~/shared/lib/pdf";
 import type { AdminEvent } from "./admin-api";
 import { formatWhen } from "./event-presentation";
-import { registrationColumns } from "./registration-columns";
+import { registrationColumns, type RegistrationColumn } from "./registration-columns";
 import type { AdminRegistration } from "./registrations-api";
 
 /**
@@ -17,10 +17,63 @@ import type { AdminRegistration } from "./registrations-api";
 export type PdfEvent = Pick<
   AdminEvent,
   "title" | "starts_at" | "ends_at" | "location" | "has_minors" | "form_schema" | "max_spots"
->;
+> &
+  Partial<Pick<AdminEvent, "form_model">>;
 
 const HEADER_FILL = "#EAF3F5";
 const RULE_COLOR = "#A8A29E";
+
+const FONT_SIZE = 9;
+const CELL_PADDING = 4;
+const PAGE_MARGIN = 28;
+/** A largura útil do A4 deitado (841,89 pt), sem as margens. */
+const TABLE_WIDTH = 841.89 - 2 * PAGE_MARGIN;
+
+/** Colunas de conteúdo curto e previsível: largura fixa, em pontos, com a fonte de 9. */
+const FIXED_WIDTHS: Partial<Record<string, number>> = {
+  created_at: 54,
+  phone: 74,
+  guardian_phone: 74,
+  "answer-familia": 40,
+  "answer-faixa_etaria": 56,
+};
+/** Quanto do espaço que sobra cada coluna de texto recebe; as que não estão aqui recebem 1. */
+const FLEX_WEIGHTS: Partial<Record<string, number>> = {
+  participant_name: 1.3,
+  email: 1.6,
+  guardian_name: 1.2,
+  "answer-participante": 1.25,
+  "answer-contribuicao": 1.8,
+  "answer-acompanhantes": 1.6,
+};
+/** O mínimo de uma coluna de peso 1. Se não couber, a tabela inteira (fonte, margens e colunas) diminui. */
+const MIN_FLEX_WIDTH = 40;
+
+/**
+ * As larguras das colunas, em pontos, somando sempre a largura da folha. Não dá para usar `"*"` do `pdfmake`: ele iguala
+ * todas à coluna com a palavra mais comprida (um e-mail, por exemplo) e a tabela passa da borda. Com número, ele quebra
+ * a palavra dentro da coluna.
+ */
+function tableMetrics(columns: readonly RegistrationColumn[]): { scale: number; widths: number[] } {
+  const weightOf = (id: string) => FLEX_WEIGHTS[id] ?? 1;
+  const padding = 2 * CELL_PADDING * columns.length;
+  const fixed = columns.reduce((sum, { id }) => sum + (FIXED_WIDTHS[id] ?? 0), 0);
+  const weights = columns.reduce(
+    (sum, { id }) => (FIXED_WIDTHS[id] === undefined ? sum + weightOf(id) : sum),
+    0,
+  );
+
+  const scale = Math.min(1, TABLE_WIDTH / (padding + fixed + weights * MIN_FLEX_WIDTH));
+  const unit = (TABLE_WIDTH - (padding + fixed) * scale) / weights;
+
+  return {
+    scale,
+    widths: columns.map(({ id }) => {
+      const width = FIXED_WIDTHS[id];
+      return width === undefined ? unit * weightOf(id) : width * scale;
+    }),
+  };
+}
 
 /** `inscritos-<slug>-AAAAMMDD.pdf`, com a data de hoje em São Paulo (a mesma regra do CSV). */
 export function pdfFilename(slug: string, now: Date): string {
@@ -42,6 +95,7 @@ export function buildRegistrationsDocument(
   now: Date,
 ): TDocumentDefinitions {
   const columns = registrationColumns(event);
+  const { scale, widths } = tableMetrics(columns);
 
   const header: TableCell[] = columns.map((column) => ({
     text: column.header,
@@ -69,9 +123,9 @@ export function buildRegistrationsDocument(
   return {
     pageSize: "A4",
     pageOrientation: "landscape",
-    pageMargins: [28, 32, 28, 40],
+    pageMargins: [PAGE_MARGIN, 32, PAGE_MARGIN, 40],
     info: { title: `Inscritos — ${event.title}`, subject: "Inscrições do evento" },
-    defaultStyle: { fontSize: 9, lineHeight: 1.15 },
+    defaultStyle: { fontSize: FONT_SIZE, lineHeight: 1.15 },
     styles: {
       title: { fontSize: 16, bold: true, margin: [0, 0, 0, 4] },
       meta: { fontSize: 10, margin: [0, 0, 0, 2] },
@@ -79,12 +133,10 @@ export function buildRegistrationsDocument(
     content: [
       ...intro,
       {
+        fontSize: FONT_SIZE * scale,
         table: {
           headerRows: 1,
-          // Nome, e-mail e respostas dividem o espaço; data e telefones ficam do tamanho do texto
-          widths: columns.map((column) =>
-            ["created_at", "phone", "guardian_phone"].includes(column.id) ? "auto" : "*",
-          ),
+          widths,
           body,
         },
         layout: {
@@ -92,6 +144,8 @@ export function buildRegistrationsDocument(
           vLineWidth: () => 0,
           hLineWidth: (index: number, node: { table: { body: unknown[] } }) =>
             index === 0 || index === node.table.body.length ? 0.8 : 0.4,
+          paddingLeft: () => CELL_PADDING * scale,
+          paddingRight: () => CELL_PADDING * scale,
           paddingTop: () => 4,
           paddingBottom: () => 4,
         },
@@ -101,7 +155,7 @@ export function buildRegistrationsDocument(
       text: `Página ${currentPage} de ${pageCount}`,
       alignment: "right",
       fontSize: 8,
-      margin: [28, 12, 28, 0],
+      margin: [PAGE_MARGIN, 12, PAGE_MARGIN, 0],
     }),
   };
 }

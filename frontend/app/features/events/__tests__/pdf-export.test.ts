@@ -178,6 +178,59 @@ describe("definição do documento", () => {
   });
 });
 
+describe("largura da tabela", () => {
+  /** O A4 deitado tem 841,89 pt; com margens de 28, sobram 785,89 para as colunas e as margens das células. */
+  const PRINTABLE = 785.89;
+
+  function occupiedWidth(pdfEvent: PdfEvent): number {
+    const definition = buildRegistrationsDocument(pdfEvent, [registration(1)], NOW);
+    const node = (definition.content as { table?: unknown; layout?: unknown }[]).find(
+      (item) => item.table !== undefined,
+    );
+    const layout = node?.layout as { paddingLeft: () => number; paddingRight: () => number };
+    const widths = tableOf(definition).widths as number[];
+    const cellPadding = layout.paddingLeft() + layout.paddingRight();
+
+    expect(widths.every((width) => typeof width === "number" && width > 0)).toBe(true);
+    return widths.reduce((sum, width) => sum + width + cellPadding, 0);
+  }
+
+  it.each([
+    ["confraternização", { form_model: "FESTA", has_minors: false, form_schema: [] }],
+    ["confraternização com menores", { form_model: "FESTA", has_minors: true, form_schema: [] }],
+    ["evento com perguntas", {}],
+    ["evento sem perguntas", { has_minors: false, form_schema: [] }],
+    [
+      "evento com 30 perguntas",
+      {
+        form_schema: Array.from({ length: 30 }, (_, i) => field(`p${i}`, `Pergunta ${i}`, "TEXT")),
+      },
+    ],
+  ] satisfies [string, Partial<PdfEvent>][])(
+    "%s: ocupa a folha sem passar da borda",
+    (_, overrides) => {
+      expect(occupiedWidth({ ...event, ...overrides })).toBeCloseTo(PRINTABLE, 1);
+    },
+  );
+
+  it("a confraternização traz as colunas dela, inclusive a contribuição", () => {
+    const party: PdfEvent = { ...event, form_model: "FESTA", has_minors: false, form_schema: [] };
+    const table = tableOf(buildRegistrationsDocument(party, [], NOW));
+
+    expect(rowTexts(table.body[0])).toEqual([
+      "Inscrito em",
+      "Quem fez a inscrição",
+      "Telefone",
+      "E-mail",
+      "Pessoas da família",
+      "Faixa etária",
+      "Participante",
+      "Contribuição",
+      "Acompanhantes",
+    ]);
+  });
+});
+
 describe("nome do arquivo", () => {
   it("segue o do CSV, com a data de hoje em São Paulo", () => {
     expect(pdfFilename("retiro", NOW)).toBe("inscritos-retiro-20261110.pdf");
