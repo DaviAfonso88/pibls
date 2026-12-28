@@ -145,6 +145,11 @@
     -webkit-tap-highlight-color: color-mix(in srgb, var(--primary) 15%, transparent);
   }
 
+  /* O cabeçalho do site é fixo (68 px): âncora e foco param abaixo dele. O painel não tem esse cabeçalho. */
+  html:has([data-site-header]) {
+    scroll-padding-top: 5.5rem;
+  }
+
   ::selection {
     background-color: color-mix(in srgb, var(--info-border) 40%, transparent);
   }

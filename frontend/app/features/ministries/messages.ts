@@ -3,7 +3,6 @@
  * toda rota (orçamento de bundle, RNF-05); os textos antigos da página continuam lá.
  */
 export const ministriesMessages = {
-  eyebrow: "Sirva com a gente",
   countLabel: "ministérios em atividade",
   listTitle: "Conheça cada ministério",
   when: "Quando",

@@ -138,6 +138,24 @@ test.describe("página inicial @us1", () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
+  test("o menu do celular abre com todos os itens e leva à página", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Navegação principal" });
+    const about = nav.getByRole("link", { name: "Quem somos" });
+    await expect(about).toBeHidden();
+
+    await nav.getByRole("button", { name: "Menu" }).click();
+    await expect(about).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Contato" })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+
+    await about.click();
+    await expect(page).toHaveURL(/\/quem-somos$/);
+    await expect(about).toBeHidden();
+  });
+
   test("FR-011 mostra o aviso 'desatualizado' quando o arquivo e a API falham e há snapshot no build", async ({
     page,
   }) => {

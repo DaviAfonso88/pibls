@@ -45,10 +45,10 @@ describe("Início", () => {
     const items = await within(schedule).findAllByRole("listitem");
     // Domingo primeiro, e dentro do dia por horário; Sexta é recorrência mensal
     expect(items.map((item) => item.textContent)).toEqual([
-      "Dom09h00EBDPresencial",
-      "Dom10h10Culto MatinalPresencial e YouTube",
-      "Qui20h00Culto de OraçãoPresencial e online",
-      "Sex19h30Culto Salt1ª sexta-feira do mês · Presencial",
+      "09h00EBDPresencial",
+      "10h10Culto MatinalPresencial e YouTube",
+      "20h00Culto de OraçãoPresencial e online",
+      "19h30Culto Salt1ª sexta-feira do mês · Presencial",
     ]);
     expect(within(schedule).getByText("09h00")).toBeVisible();
     expect(within(schedule).getByText("1ª sexta-feira do mês · Presencial")).toBeVisible();

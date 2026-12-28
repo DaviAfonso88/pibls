@@ -3,7 +3,7 @@
  * outras páginas públicas (orçamento de bundle, RNF-05): só essas três telas os usam.
  */
 export const homeMessages = {
-  homeEyebrow: (since: number): string => `Igreja batista em Lagoa Santa desde ${since}`,
+  homeSince: (since: number): string => `Igreja batista em Lagoa Santa desde ${since}`,
   homeTitle: "Seja bem-vindo. Aqui as pessoas importam.",
   homeLead:
     "Venha como você está. Tem lugar para você e para a sua família, inclusive para as crianças.",
@@ -17,7 +17,6 @@ export const homeMessages = {
   scheduleHint: "Todos os cultos são abertos. Não é preciso avisar antes.",
   seeGroups: "Ver grupos e Células de CL",
   /** Convite para a Ficha de Visitante: as opções são as que o formulário oferece. */
-  visitorEyebrow: "Ficha de Visitante",
   visitorTitle: "É visitante? A gente quer conhecer você.",
   visitorLead:
     "Deixe seu contato na ficha e a equipe de acolhimento fala com você pelo WhatsApp. Se quiser, peça também para:",
@@ -26,7 +25,6 @@ export const homeMessages = {
   visitorPrivacy:
     "Seus dados ficam só com a equipe da igreja e são usados apenas para falar com você.",
   liveAndContact: "Transmissões e atendimento",
-  youtubeEyebrow: "Batista em Lagoa Santa no YouTube",
   watchServices: "Assista aos cultos",
   watchServicesHint:
     "Os cultos de domingo são transmitidos ao vivo. As mensagens gravadas e o quadro Palavra Viva ficam no canal, para rever quando quiser.",
@@ -53,7 +51,6 @@ export const homeMessages = {
   prayerPrivacy: "Seu pedido é lido apenas pela equipe de oração. Ele não aparece no site.",
   prayerCta: "Fazer um pedido de oração",
   /** Seção da Juventude Salt, que tem site próprio (o lema e os pilares vêm do site deles). */
-  youthEyebrow: "Jovens e adolescentes",
   youthLead:
     "Uma juventude que vive a fé com propósito, amizade e impacto, conectando pessoas e transformando vidas.",
   youthPillarsLabel: "Pilares da Juventude",
@@ -81,25 +78,20 @@ export const directionsMessages = {
 
 export const aboutMessages = {
   aboutTitle: "Quem somos",
-  aboutEyebrow: "Igreja batista em Lagoa Santa",
   aboutIntro:
     "Desde 13 de janeiro de 1985, quando a igreja nasceu no bairro Promissão, em Lagoa Santa.",
   onThisPage: "Nesta página",
   yearsOfFaith: "anos de fé e serviço",
   ourHistory: "Nossa história",
-  historyEyebrow: "Desde 1985",
   historyIntro: "Da fundação no bairro Promissão à reconstrução do templo, os marcos da caminhada.",
   supportRebuild: "Apoie a reconstrução do templo",
   titularPastor: "Pastor titular",
-  pastorEyebrow: "Liderança",
   pastorEducation: "Formação",
   formerPastors: "Pastores que serviram a igreja",
   formerPastorsHint: (twoTerms: string): string =>
     `Na ordem do Guia Institucional. O Pr. ${twoTerms} pastoreou a igreja em duas ocasiões.`,
   howWeAre: "Como somos",
-  howWeAreEyebrow: "Nossa identidade",
   whatWeBelieve: "No que cremos",
-  creedEyebrow: "Doutrina",
   creedText:
     "Somos uma igreja batista filiada à Convenção Batista Brasileira (CBB) e seguimos a sua Declaração Doutrinária.",
   readCreed: "Ler a Declaração de Fé",

@@ -3,10 +3,9 @@ import { useSearchParams } from "react-router";
 import { groupsAndCells } from "~/features/ministries/profiles";
 import { useMinistries } from "~/features/ministries/api";
 import { FormPage, LazyForm } from "~/shared/layout/form-page";
-import { PageHeader } from "~/shared/layout/page-header";
+import { PhotoHero } from "~/shared/layout/photo-hero";
 import { photos } from "~/content/photos";
 import { pageMeta } from "~/shared/seo/meta";
-import { Photo } from "~/shared/ui/photo";
 import { leadMessages } from "~/features/leads/messages";
 
 const VisitorForm = lazy(() => import("~/features/leads/components/visitor-form"));
@@ -31,20 +30,11 @@ export default function SouVisitante() {
 
   return (
     <>
-      <PageHeader
-        narrow
-        eyebrow={leadMessages.visitorEyebrow}
+      <PhotoHero
         title={leadMessages.visitorTitle}
         intro={leadMessages.visitorIntro}
-        media={
-          <Photo
-            photo={photos.visitor}
-            priority
-            sizes="(min-width: 704px) 640px, calc(100vw - 2rem)"
-            className="aspect-21/9 rounded-2xl"
-            imgClassName="object-[20%_30%]"
-          />
-        }
+        photo={photos.visitor}
+        imgClassName="object-[20%_30%]"
       />
       <FormPage>
         {/* A chave refaz o formulário se o catálogo chegar depois: o grupo da URL entra preenchido */}

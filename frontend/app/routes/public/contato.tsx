@@ -42,7 +42,7 @@ export default function Contato() {
       <PageHeader narrow title={leadMessages.contactTitle} intro={leadMessages.contactIntro} />
       <FormPage>
         {whatsapp ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-border px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-5 py-4">
             <span className="flex flex-col">
               <span className="font-bold">{leadMessages.preferWhatsapp}</span>
               <span className="text-[15px] text-muted-foreground">

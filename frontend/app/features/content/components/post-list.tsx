@@ -42,7 +42,7 @@ function PostCard({ post }: { post: PostSummary }) {
     <li className="flex">
       <Link
         to={postPath(post.slug)}
-        className="group flex w-full flex-col gap-2 rounded-2xl border border-border bg-card p-5 text-foreground no-underline transition-colors hover:border-border-strong hover:bg-muted"
+        className="group flex w-full flex-col gap-2 rounded-xl border border-border bg-card p-5 text-foreground no-underline transition-colors hover:border-border-strong hover:bg-muted"
       >
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           <time dateTime={post.published_at}>{publishedDate(post.published_at)}</time>
@@ -135,7 +135,7 @@ export function PostList() {
   const total = query.data?.meta.total ?? 0;
 
   return (
-    <section aria-label={text.postsListLabel} className="container pt-6 pb-12">
+    <section aria-label={text.postsListLabel} className="container pt-10 pb-16">
       <div className="flex flex-col gap-5">
         {nothingPublished ? null : <PostSearch search={search} />}
 

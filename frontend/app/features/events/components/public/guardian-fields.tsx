@@ -19,7 +19,7 @@ export function GuardianFields({ form }: { form: UseFormReturn<RegistrationValue
   } = form;
 
   return (
-    <fieldset className="m-0 flex min-w-0 flex-col gap-3.5 rounded-[14px] border border-info-border bg-info p-4">
+    <fieldset className="m-0 flex min-w-0 flex-col gap-3.5 rounded-xl border border-info-border bg-info p-4">
       <legend className="px-1.5 font-extrabold text-info-foreground">{text.guardianLegend}</legend>
       <FormField id="guardian_name" label={text.guardianName} error={errors.guardian_name?.message}>
         {(control) => <Input {...control} {...register("guardian_name")} />}

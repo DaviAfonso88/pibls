@@ -36,7 +36,7 @@ function MorePosts({ currentSlug }: { currentSlug: string }) {
           <Link
             key={post.id}
             to={postPath(post.slug)}
-            className="flex flex-col gap-1 rounded-2xl border border-border bg-background px-5 py-4 text-foreground no-underline hover:bg-accent"
+            className="flex flex-col gap-1 rounded-xl border border-border bg-background px-5 py-4 text-foreground no-underline hover:bg-accent"
           >
             <span className="text-sm text-muted-foreground">
               {formatIsoDate(post.published_at.slice(0, 10))}

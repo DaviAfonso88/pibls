@@ -26,7 +26,7 @@ export function meta() {
 }
 
 const card =
-  "flex min-w-[min(100%,21rem)] flex-1 flex-col gap-4 rounded-2xl border border-border p-6";
+  "flex min-w-[min(100%,21rem)] flex-1 flex-col gap-4 rounded-xl border border-border p-6";
 
 export default function ComoChegar() {
   const { settings, isPending, isError, isFetching, refetch } = usePublicSettings();
@@ -45,7 +45,7 @@ export default function ComoChegar() {
         intro={directionsMessages.directionsIntro}
       />
 
-      <div className="container flex flex-wrap items-start gap-4 pt-8 pb-12">
+      <div className="container flex flex-wrap items-start gap-6 pt-10 pb-16">
         {isError ? (
           <ErrorState
             className="flex-1"
@@ -142,7 +142,7 @@ export default function ComoChegar() {
 
             <section
               aria-labelledby="primeira-visita"
-              className="flex min-w-[min(100%,21rem)] flex-1 flex-col gap-2.5 rounded-2xl border border-info-border bg-info p-6 text-info-foreground"
+              className="flex min-w-[min(100%,21rem)] flex-1 flex-col gap-2.5 rounded-xl border border-info-border bg-info p-6 text-info-foreground"
             >
               <Photo
                 photo={photos.firstVisit}

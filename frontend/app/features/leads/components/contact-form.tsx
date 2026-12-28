@@ -58,7 +58,7 @@ export default function ContactForm({
         noValidate
         aria-label={leadMessages.contactTitle}
         onSubmit={form.handleSubmit(lead.submit)}
-        className="flex flex-col gap-[18px] rounded-2xl border border-border p-6"
+        className="flex flex-col gap-[18px] rounded-xl border border-border p-6"
       >
         <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
           <legend className="mb-2 font-bold">{leadMessages.whoToTalkTo}</legend>

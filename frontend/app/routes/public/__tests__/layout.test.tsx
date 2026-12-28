@@ -150,6 +150,26 @@ describe("layout público", () => {
     );
   });
 
+  it("abre o menu do celular pelo botão e fecha com Esc ou ao escolher uma página", async () => {
+    server.use(http.get("*/data/settings.json", () => HttpResponse.json(settings(false))));
+    renderSite();
+    const nav = screen.getByRole("navigation", { name: "Navegação principal" });
+    const toggle = within(nav).getByRole("button", { name: "Menu" });
+
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    await userEvent.tab();
+    await userEvent.keyboard("{Escape}");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
+
+    await userEvent.click(toggle);
+    await userEvent.click(within(nav).getByRole("link", { name: "Contato" }));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("esconde Eventos enquanto a flag estiver desligada, inclusive antes de as configurações chegarem", async () => {
     server.use(http.get("*/data/settings.json", () => HttpResponse.json(settings(false))));
     renderSite();

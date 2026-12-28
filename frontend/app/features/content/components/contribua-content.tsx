@@ -18,7 +18,7 @@ function PixCard({ pix }: { pix: Pix }) {
   return (
     <section
       aria-labelledby="pix"
-      className="flex min-w-[min(100%,21rem)] flex-[1_1_21rem] flex-col gap-4 rounded-2xl border border-border p-6"
+      className="flex min-w-[min(100%,21rem)] flex-[1_1_21rem] flex-col gap-4 rounded-xl border border-border p-6"
     >
       <h2 id="pix" className="m-0 text-[22px] leading-tight">
         {text.pixHeading}
@@ -79,7 +79,7 @@ function Steps({ beneficiary }: { beneficiary: string }) {
         {text.stepsHeading}
       </h2>
       <ol className="m-0 flex list-none flex-col gap-3 p-0">
-        <li className="flex items-start gap-3.5 rounded-[14px] border border-border bg-muted p-4">
+        <li className="flex items-start gap-3.5 rounded-xl border border-border bg-muted p-4">
           <span aria-hidden="true" className={STEP_NUMBER}>
             1
           </span>
@@ -87,13 +87,13 @@ function Steps({ beneficiary }: { beneficiary: string }) {
             {text.step1} <strong>{text.step1Strong}</strong>.
           </span>
         </li>
-        <li className="flex items-start gap-3.5 rounded-[14px] border border-border bg-muted p-4">
+        <li className="flex items-start gap-3.5 rounded-xl border border-border bg-muted p-4">
           <span aria-hidden="true" className={STEP_NUMBER}>
             2
           </span>
           <span>{text.step2}</span>
         </li>
-        <li className="flex items-start gap-3.5 rounded-[14px] border border-border bg-muted p-4">
+        <li className="flex items-start gap-3.5 rounded-xl border border-border bg-muted p-4">
           <span aria-hidden="true" className={STEP_NUMBER}>
             3
           </span>
@@ -102,7 +102,7 @@ function Steps({ beneficiary }: { beneficiary: string }) {
           </span>
         </li>
       </ol>
-      <figure className="m-0 mt-2 rounded-[14px] border border-info-border bg-info p-5 text-info-foreground">
+      <figure className="m-0 mt-2 rounded-xl border border-info-border bg-info p-5 text-info-foreground">
         <blockquote className="m-0 text-[19px] italic">“{text.verse}”</blockquote>
         <figcaption className="mt-1.5 text-sm font-bold">{text.verseRef}</figcaption>
       </figure>
@@ -144,7 +144,7 @@ export function ContribuaContent() {
   if (!pix?.pix_key) {
     return (
       <section className="container py-8">
-        <p className="m-0 rounded-2xl border border-border p-6" role="status">
+        <p className="m-0 rounded-xl border border-border p-6" role="status">
           {text.unavailable}
         </p>
       </section>
@@ -152,22 +152,17 @@ export function ContribuaContent() {
   }
 
   return (
-    <div className="container flex flex-wrap items-start gap-4 pt-6 pb-12">
+    <div className="container flex flex-wrap items-start gap-6 pt-10 pb-16">
       <PixCard pix={pix} />
       <Steps beneficiary={pix.beneficiary_name ?? ""} />
       {campaign ? (
         <section
           aria-labelledby="campanha"
-          className="flex flex-[1_1_100%] flex-col gap-2.5 rounded-2xl bg-footer p-6 text-footer-text"
+          className="flex flex-[1_1_100%] flex-col gap-2.5 rounded-xl bg-footer p-6 text-footer-text"
         >
-          <p className="m-0 text-[13px] font-bold tracking-widest text-highlight uppercase">
-            {text.campaign}
-          </p>
-          {campaign.title ? (
-            <h2 id="campanha" className="m-0 text-[22px] leading-tight text-footer-foreground">
-              {campaign.title}
-            </h2>
-          ) : null}
+          <h2 id="campanha" className="m-0 text-[22px] leading-tight text-footer-foreground">
+            {campaign.title ?? text.campaign}
+          </h2>
           {campaign.text ? <p className="m-0">{campaign.text}</p> : null}
         </section>
       ) : null}

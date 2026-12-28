@@ -47,7 +47,7 @@ export default function MemberForm() {
         noValidate
         aria-label={leadMessages.memberTitle}
         onSubmit={form.handleSubmit(lead.submit)}
-        className="flex flex-col gap-[18px] rounded-2xl border border-border p-6"
+        className="flex flex-col gap-[18px] rounded-xl border border-border p-6"
       >
         <FormField id="name" label={leadMessages.name} error={errors.name?.message}>
           {(control) => <Input {...control} autoComplete="name" {...register("name")} />}

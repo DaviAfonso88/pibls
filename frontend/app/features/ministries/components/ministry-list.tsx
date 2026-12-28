@@ -52,8 +52,8 @@ export function MinistryList({ items }: { items: readonly Ministry[] }) {
     <ul className="m-0 grid list-none items-start gap-3 p-0 md:grid-cols-2">
       {items.map((ministry) => (
         <li key={ministry.id}>
-          <details className="group rounded-2xl border border-border bg-background transition-[border-color,box-shadow] open:border-info-border open:shadow-lg open:shadow-primary/5">
-            <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-5 py-3 text-lg font-bold transition-colors hover:text-primary [&::-webkit-details-marker]:hidden">
+          <details className="group rounded-xl border border-border bg-background transition-[border-color,box-shadow] open:border-info-border open:shadow-lg open:shadow-primary/5">
+            <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-5 py-3 text-lg font-bold transition-colors hover:text-primary [&::-webkit-details-marker]:hidden">
               <span className="min-w-0 break-words">{ministry.name}</span>
               <span
                 aria-hidden="true"
